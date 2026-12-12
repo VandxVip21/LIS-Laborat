@@ -7,6 +7,9 @@ import AppLayout from '@/layouts/AppLayout.vue'
 const route = useRoute()
 const polos = computed(() => route.meta.polos)
 
+// Locale Indonesia tanpa placeholder bawaan "Mohon isi" di setiap kolom.
+const locale = { ...idID, Input: { ...idID.Input, placeholder: '' } }
+
 const tema: GlobalThemeOverrides = {
   common: {
     fontFamily: 'Lato, "Segoe UI", system-ui, sans-serif',
@@ -37,7 +40,7 @@ const tema: GlobalThemeOverrides = {
 </script>
 
 <template>
-  <NConfigProvider :theme-overrides="tema" :locale="idID" :date-locale="dateIdID">
+  <NConfigProvider :theme-overrides="tema" :locale="locale" :date-locale="dateIdID">
     <NMessageProvider placement="top-right" :duration="4000">
       <NDialogProvider>
         <RouterView v-if="polos" />

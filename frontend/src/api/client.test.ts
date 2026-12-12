@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { api, GalatApi, pasangRouter, SesiHabis } from './client'
+import { api, GalatApi, get, pasangRouter, SesiHabis } from './client'
 
 function balas(status: number, body: unknown) {
   return vi.fn().mockResolvedValue(new Response(status === 204 ? null : JSON.stringify(body), {
@@ -39,6 +39,15 @@ describe('api', () => {
     expect(init.headers['X-Requested-With']).toBe('lis')
     expect(init.credentials).toBe('same-origin')
     expect(init.body).toBe('{"a":1}')
+  })
+
+  it('permintaan latar (polling) memberi header X-Lis-Latar, permintaan biasa tidak', async () => {
+    const f = balas(200, [])
+    vi.stubGlobal('fetch', f)
+    await get('/hasil/daftar?tahap=isi', { latar: true })
+    await get('/hasil/daftar?tahap=isi')
+    expect(f.mock.calls[0][1].headers['X-Lis-Latar']).toBe('1')
+    expect(f.mock.calls[1][1].headers['X-Lis-Latar']).toBeUndefined()
   })
 
   it('409 melempar GalatApi dengan kode dan data tambahan', async () => {

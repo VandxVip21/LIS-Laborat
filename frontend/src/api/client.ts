@@ -33,13 +33,22 @@ function pesanDari(body: unknown, status: number): string {
   return status >= 500 ? 'Server bermasalah. Coba lagi, atau hubungi admin.' : `Permintaan gagal (${status}).`
 }
 
-export async function api<T = unknown>(method: string, path: string, body?: unknown): Promise<T> {
+export interface OpsiApi {
+  /** Polling otomatis: tidak dihitung sebagai aktivitas, jadi tidak memperpanjang sesi. */
+  latar?: boolean
+}
+
+export async function api<T = unknown>(method: string, path: string, body?: unknown, opsi: OpsiApi = {}): Promise<T> {
   let res: Response
   try {
     res = await fetch(`/api/v1${path}`, {
       method,
       credentials: 'same-origin',
-      headers: { 'X-Requested-With': 'lis', ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}) },
+      headers: {
+        'X-Requested-With': 'lis',
+        ...(body !== undefined ? { 'Content-Type': 'application/json' } : {}),
+        ...(opsi.latar ? { 'X-Lis-Latar': '1' } : {}),
+      },
       body: body !== undefined ? JSON.stringify(body) : undefined,
     })
   } catch {
@@ -60,6 +69,6 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   throw new GalatApi(res.status, pesan, (kode as string) ?? null, ekstra)
 }
 
-export const get = <T>(path: string) => api<T>('GET', path)
+export const get = <T>(path: string, opsi?: OpsiApi) => api<T>('GET', path, undefined, opsi)
 export const post = <T>(path: string, body?: unknown) => api<T>('POST', path, body ?? {})
 export const put = <T>(path: string, body?: unknown) => api<T>('PUT', path, body ?? {})

@@ -32,8 +32,10 @@ async def pengguna_aktif(request: Request, db: AsyncSession = Depends(get_db)) -
     user = await db.get(User, sesi.user_id)
     if user is None or not user.aktif:
         raise BelumMasuk("SESI_HABIS", "Akun tidak aktif.")
-    sesi.kedaluwarsa = sekarang + timedelta(hours=get_settings().sesi_idle_jam)
-    await db.commit()
+    # Permintaan latar (polling otomatis) tidak dihitung sebagai aktivitas pengguna.
+    if request.headers.get("x-lis-latar") != "1":
+        sesi.kedaluwarsa = sekarang + timedelta(hours=get_settings().sesi_idle_jam)
+        await db.commit()
     if user.wajib_ganti_password and not request.url.path.startswith("/api/v1/auth/"):
         raise Ditolak("WAJIB_GANTI_PASSWORD", "Ganti password terlebih dahulu.")
     return user

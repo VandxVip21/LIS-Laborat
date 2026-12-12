@@ -14,8 +14,8 @@ const sibuk = ref(false)
 const terakhir = ref<HasilScan | null>(null)
 let jeda: ReturnType<typeof setInterval>
 
-async function muat() { daftar.value = await get<OrderSampling[]>('/sampling/daftar') }
-onMounted(() => { muat(); jeda = setInterval(muat, 30_000) })
+async function muat(latar = false) { daftar.value = await get<OrderSampling[]>('/sampling/daftar', { latar }) }
+onMounted(() => { muat(); jeda = setInterval(() => muat(true), 30_000) })
 onBeforeUnmount(() => clearInterval(jeda))
 
 async function ambil(barcode: string) {

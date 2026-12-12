@@ -67,7 +67,7 @@ Jalankan `uv run uvicorn lis.main:app --host 127.0.0.1 --port 8000` di belakang 
 
 ## Keamanan sesi
 
-- Sesi disimpan di cookie `lis_sesi` (HttpOnly, SameSite=Strict). Sesi berakhir setelah 8 jam tanpa aktivitas.
+- Sesi disimpan di cookie `lis_sesi` (HttpOnly, SameSite=Strict). Sesi berakhir setelah 8 jam tanpa aktivitas. Pembaruan otomatis daftar Hasil dan Sampling tidak dihitung sebagai aktivitas, jadi PC yang ditinggal tetap keluar sendiri.
 - Lima kali salah password mengunci akun selama 15 menit.
 - Akun baru dan password yang direset admin wajib diganti saat masuk berikutnya.
 - Setiap masuk, keluar, pendaftaran pasien, order, pembatalan, cetak, perubahan master, dan koreksi hasil dicatat di **Audit log**.
@@ -151,7 +151,7 @@ Hanya dokter Sp.PK yang bisa mengoreksi hasil yang sudah divalidasi, dan alasann
 ## Pengujian
 
 ```bash
-cd backend && uv run pytest -q                 # 154 tes API dan aturan bisnis (butuh database lis_test)
+cd backend && uv run pytest -q                 # 155 tes API dan aturan bisnis (butuh database lis_test)
 cd frontend && npx vitest run                  # tes unit frontend
 cd frontend && npm run build && npx playwright test   # alur lengkap di Chrome
 ```

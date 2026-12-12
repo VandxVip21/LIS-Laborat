@@ -15,9 +15,9 @@ const galat = ref('')
 const dimuat = ref(false)
 let jeda: ReturnType<typeof setInterval>
 
-async function muat() {
+async function muat(latar = false) {
   try {
-    daftar.value = await get<OrderKerja[]>(`/hasil/daftar?tahap=${tahap.value}`)
+    daftar.value = await get<OrderKerja[]>(`/hasil/daftar?tahap=${tahap.value}`, { latar })
     galat.value = ''
   } catch (e) {
     galat.value = (e as Error).message
@@ -26,7 +26,7 @@ async function muat() {
   }
 }
 watch(tahap, (t) => { router.replace({ query: { tahap: t } }); dimuat.value = false; daftar.value = []; muat() })
-onMounted(() => { muat(); jeda = setInterval(muat, 30_000) })
+onMounted(() => { muat(); jeda = setInterval(() => muat(true), 30_000) })
 onBeforeUnmount(() => clearInterval(jeda))
 
 const KOSONG: Record<Tahap, string> = {

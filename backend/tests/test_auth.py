@@ -66,6 +66,18 @@ async def test_sesi_diperpanjang(masuk, db):
     assert sisa > timedelta(hours=7)
 
 
+async def test_permintaan_latar_tidak_memperpanjang_sesi(masuk, db):
+    """Polling otomatis (header X-Lis-Latar) tidak boleh membuat sesi di PC yang ditinggal hidup terus."""
+    c = await masuk("ANALIS")
+    await db.execute(update(Sesi).values(kedaluwarsa=datetime.now(UTC) + timedelta(minutes=5)))
+    await db.commit()
+    r = await c.get("/auth/saya", headers={"X-Lis-Latar": "1"})
+    assert r.status_code == 200
+    db.expire_all()
+    sisa = (await db.execute(select(Sesi.kedaluwarsa))).scalar() - datetime.now(UTC)
+    assert sisa < timedelta(minutes=6)
+
+
 async def test_keluar_menghapus_sesi(masuk, db):
     c = await masuk("ANALIS")
     assert (await c.post("/auth/keluar")).status_code == 204

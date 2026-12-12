@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lis.core.auth import butuh_peran
 from lis.core.db import get_db
 from lis.models import User
-from lis.schemas.hasil import HasilBaris, OrderKerja, SimpanHasil, Tahap
+from lis.schemas.hasil import DaftarHasil, HasilBaris, Kembalikan, Koreksi, LaporKritis, OrderKerja, SimpanHasil, Tahap
 from lis.services import hasil as svc
 
 router = APIRouter(prefix="/hasil", tags=["hasil"])
@@ -27,3 +27,38 @@ async def simpan(order_id: int, data: SimpanHasil, db: AsyncSession = Depends(ge
     await svc.simpan_hasil(db, order_id, data.entri, u)
     await db.commit()
     return await svc.baris_hasil(db, order_id)
+
+
+verifikator = butuh_peran("ANALIS", "DOKTER_PK")
+dokter = butuh_peran("DOKTER_PK")
+
+
+async def _selesai(db: AsyncSession, order_id: int) -> list[HasilBaris]:
+    await db.commit()
+    return await svc.baris_hasil(db, order_id)
+
+
+@router.post("/verifikasi", response_model=list[HasilBaris])
+async def verifikasi(data: DaftarHasil, db: AsyncSession = Depends(get_db), u: User = Depends(verifikator)):
+    return await _selesai(db, await svc.verifikasi(db, data.hasil_ids, u))
+
+
+@router.post("/{hasil_id}/lapor-kritis", response_model=list[HasilBaris])
+async def lapor_kritis(hasil_id: int, data: LaporKritis, db: AsyncSession = Depends(get_db),
+                       u: User = Depends(verifikator)):
+    return await _selesai(db, await svc.lapor_kritis(db, hasil_id, data, u))
+
+
+@router.post("/validasi", response_model=list[HasilBaris])
+async def validasi(data: DaftarHasil, db: AsyncSession = Depends(get_db), u: User = Depends(dokter)):
+    return await _selesai(db, await svc.validasi(db, data.hasil_ids, u))
+
+
+@router.post("/{hasil_id}/kembalikan", response_model=list[HasilBaris])
+async def kembalikan(hasil_id: int, data: Kembalikan, db: AsyncSession = Depends(get_db), u: User = Depends(dokter)):
+    return await _selesai(db, await svc.kembalikan(db, hasil_id, data.alasan, u))
+
+
+@router.post("/{hasil_id}/koreksi", response_model=list[HasilBaris])
+async def koreksi(hasil_id: int, data: Koreksi, db: AsyncSession = Depends(get_db), u: User = Depends(dokter)):
+    return await _selesai(db, await svc.koreksi(db, hasil_id, data.nilai, data.alasan, data.lapor, u))

@@ -222,3 +222,126 @@ async def daftar_kerja(db: AsyncSession, tahap: str) -> list[OrderKerja]:
     ]
     hasil.sort(key=lambda x: (not x.kritis_belum_lapor, x.prioritas != "CITO", x.tgl_order))
     return hasil
+
+
+# ------------------------------------------------------------------ verifikasi s.d. koreksi
+async def _ambil_hasil(db: AsyncSession, ids: list[int]) -> tuple[LabOrder, list[tuple[Hasil, LabTest]]]:
+    """Kunci order lalu hasil yang diminta. Semua hasil harus milik satu order."""
+    oids = set((await db.execute(select(Hasil.order_id).where(Hasil.id.in_(ids)))).scalars())
+    if not oids:
+        raise TidakDitemukan("TIDAK_DITEMUKAN", "Hasil tidak ditemukan.")
+    if len(oids) > 1:
+        raise TidakValid("BEDA_ORDER", "Hasil yang dipilih harus dari satu order.")
+    o = await ambil_order(db, oids.pop(), kunci=True)
+    baris = [(h, t) for h, t in await _hasil_order(db, o.id, kunci=True) if h.id in set(ids)]
+    if len(baris) != len(set(ids)):
+        raise TidakDitemukan("TIDAK_DITEMUKAN", "Hasil tidak ditemukan.")
+    return o, baris
+
+
+def _wajib_status(baris, status: str, aksi: str) -> None:
+    salah = [t.kode for h, t in baris if h.status != status]
+    if salah:
+        raise AturanDilanggar("STATUS_TIDAK_SESUAI", f"Hanya hasil berstatus {status} yang bisa {aksi}: "
+                              f"{', '.join(salah)}. Muat ulang halaman.", kode_tes=salah)
+
+
+async def _sudah_dilapor(db: AsyncSession, hasil_id: int) -> bool:
+    return (await db.execute(select(exists().where(NilaiKritisLapor.hasil_id == hasil_id)))).scalar()
+
+
+async def _status_semua(db: AsyncSession, order_id: int) -> set[str]:
+    return set((await db.execute(select(Hasil.status).where(Hasil.order_id == order_id))).scalars())
+
+
+async def verifikasi(db: AsyncSession, ids: list[int], user: User) -> int:
+    o, baris = await _ambil_hasil(db, ids)
+    _wajib_status(baris, "DRAFT", "diverifikasi")
+    belum = [t.kode for h, t in baris if h.flag in KRITIS and not await _sudah_dilapor(db, h.id)]
+    if belum:
+        raise AturanDilanggar("KRITIS_BELUM_DILAPOR", f"Laporkan nilai kritis dulu sebelum verifikasi: {', '.join(belum)}.",
+                              kode_tes=belum)
+    sekarang = datetime.now(UTC)
+    for h, _ in baris:
+        h.status, h.verified_by, h.verified_at = "VERIFIKASI", user.id, sekarang
+        db.add(riwayat(h, h.nilai, "DRAFT", None, user))
+    await db.flush()
+    if (await _status_semua(db, o.id)) <= {"VERIFIKASI", "VALIDASI"}:
+        o.status = "VERIFIKASI"
+    return o.id
+
+
+async def lapor_kritis(db: AsyncSession, hasil_id: int, data, user: User) -> int:
+    o, [(h, t)] = await _ambil_hasil(db, [hasil_id])
+    if h.flag not in KRITIS:
+        raise AturanDilanggar("BUKAN_KRITIS", f"{t.kode} bukan nilai kritis.")
+    db.add(NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id,
+                            **data.model_dump(exclude_none=True)))
+    return o.id
+
+
+async def validasi(db: AsyncSession, ids: list[int], user: User) -> int:
+    o, baris = await _ambil_hasil(db, ids)
+    _wajib_status(baris, "VERIFIKASI", "divalidasi")
+    sekarang = datetime.now(UTC)
+    for h, _ in baris:
+        h.status, h.validated_by, h.validated_at = "VALIDASI", user.id, sekarang
+        db.add(riwayat(h, h.nilai, "VERIFIKASI", None, user))
+    await db.flush()
+    if (await _status_semua(db, o.id)) == {"VALIDASI"}:
+        o.status, o.tgl_selesai = "SELESAI", sekarang
+    return o.id
+
+
+async def kembalikan(db: AsyncSession, hasil_id: int, alasan: str, user: User) -> int:
+    o, baris = await _ambil_hasil(db, [hasil_id])
+    _wajib_status(baris, "VERIFIKASI", "dikembalikan")
+    h, _ = baris[0]
+    h.status, h.verified_by, h.verified_at = "DRAFT", None, None
+    db.add(riwayat(h, h.nilai, "VERIFIKASI", alasan, user))
+    if o.status == "VERIFIKASI":
+        o.status = "PROSES"
+    return o.id
+
+
+async def koreksi(db: AsyncSession, hasil_id: int, nilai: str, alasan: str, lapor, user: User) -> int:
+    """Koreksi hasil tervalidasi oleh dokter Sp.PK: nilai baru langsung tervalidasi ulang, revisi+1.
+    Parameter HITUNG yang memakai nilai ini ikut dikoreksi."""
+    from lis.core.audit import catat_audit
+
+    o, [(h, t)] = await _ambil_hasil(db, [hasil_id])
+    _wajib_status([(h, t)], "VALIDASI", "dikoreksi")
+    if t.tipe_hasil == "HITUNG":
+        raise TidakValid("NILAI_TIDAK_VALID", f"{t.kode} dihitung otomatis. Koreksi komponennya.")
+    k = await konteks(db, o)
+    sekarang = datetime.now(UTC)
+
+    async def _terapkan(hh: Hasil, tt: LabTest, nilai_baru: str | None) -> bool:
+        lama = hh.nilai
+        await terapkan_nilai(db, k, hh, tt, nilai_baru)
+        if hh.nilai == lama:
+            return False
+        if hh.flag in KRITIS and not await _sudah_dilapor(db, hh.id):
+            if lapor is None:
+                raise AturanDilanggar("KRITIS_BELUM_DILAPOR", f"Nilai baru {tt.kode} kritis. Sertakan laporan nilai kritis.",
+                                      kode_tes=[tt.kode])
+            db.add(NilaiKritisLapor(hasil_id=hh.id, petugas_id=user.id, **lapor.model_dump(exclude_none=True)))
+        hh.revisi += 1
+        hh.validated_by, hh.validated_at = user.id, sekarang
+        db.add(riwayat(hh, lama, "VALIDASI", alasan, user))
+        await catat_audit(db, user.id, "KOREKSI_HASIL", "hasil", hh.id, {"no_lab": o.no_lab, "kode": tt.kode})
+        return True
+
+    if not await _terapkan(h, t, nilai):
+        raise AturanDilanggar("TIDAK_ADA_PERUBAHAN", "Nilai koreksi sama dengan nilai sekarang.")
+    semua = await _hasil_order(db, o.id, kunci=True)
+    angka = {tt.kode: hh.nilai_numerik for hh, tt in semua if hh.nilai_numerik is not None}
+    for hh, tt in semua:
+        if tt.tipe_hasil == "HITUNG" and tt.rumus and hh.status == "VALIDASI":
+            try:
+                v = evaluasi_rumus(tt.rumus, angka)
+            except RumusTidakValid:
+                v = None
+            if v is not None:
+                await _terapkan(hh, tt, format_angka(v, tt.desimal))
+    return o.id

@@ -66,3 +66,24 @@ class OrderKerja(BaseModel):
 
 
 Tahap = Literal["isi", "verifikasi", "validasi"]
+
+
+class DaftarHasil(BaseModel):
+    hasil_ids: list[int] = Field(min_length=1)
+
+
+class LaporKritis(BaseModel):
+    dilaporkan_ke: str = Field(min_length=1, max_length=100)
+    via: Literal["TELEPON", "WA", "LANGSUNG", "SISTEM"]
+    read_back: bool = False
+    waktu_lapor: datetime | None = None
+
+
+class Kembalikan(BaseModel):
+    alasan: str = Field(min_length=1, max_length=255)
+
+
+class Koreksi(BaseModel):
+    nilai: str = Field(min_length=1, max_length=100)
+    alasan: str = Field(min_length=1, max_length=255)
+    lapor: LaporKritis | None = None

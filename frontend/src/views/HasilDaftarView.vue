@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { NButton, NForm, NFormItem, NInput, NModal, NSelect, NTabPane, NTabs, useMessage } from 'naive-ui'
+import { NButton, NForm, NFormItem, NInput, NModal, NSelect, NTab, NTabs, useMessage } from 'naive-ui'
 import { get, post } from '@/api/client'
 import type { OrderKerja } from '@/api/tipe'
 import { tanggalJam } from '@/lib/format'
@@ -67,10 +67,10 @@ const KOSONG: Record<Tahap, string> = {
       <p>Nilai kritis yang terlambat dilapor paling atas, lalu nilai kritis lain dan CITO. Diperbarui tiap 30 detik.</p>
     </header>
     <NTabs v-model:value="tahap" type="line" animated>
-      <NTabPane name="isi" tab="Perlu diisi" />
-      <NTabPane name="verifikasi" tab="Perlu verifikasi" />
-      <NTabPane name="validasi" tab="Perlu validasi" />
-      <NTabPane name="revisi" tab="Revisi belum disampaikan" />
+      <NTab name="isi">Perlu diisi</NTab>
+      <NTab name="verifikasi">Perlu verifikasi</NTab>
+      <NTab name="validasi">Perlu validasi</NTab>
+      <NTab name="revisi">Revisi belum disampaikan</NTab>
     </NTabs>
     <p v-if="galat" class="galat">{{ galat }}</p>
     <template v-else-if="tahap === 'revisi'">

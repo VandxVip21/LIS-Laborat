@@ -191,6 +191,8 @@ test('alur lengkap: registrasi sampai cetak hasil', async ({ browser }) => {
   await expect(d.locator('.n-message', { hasText: 'HGB dikoreksi' })).toBeVisible()
   await d.goto('/hasil?tahap=revisi')
   await expect(d.locator('.eskalasi')).toContainText('1 koreksi hasil belum disampaikan')
+  await expect(d.locator('table.revisi tbody tr', { hasText: 'Hemoglobin' })).toBeVisible()
+  await expect(d.locator('.n-tabs-tab--active')).toContainText('Revisi')
   await foto(d, 'revisi')
   await d.click('button:has-text("Catat tersampaikan")')
   await d.locator('.n-modal input').first().fill('dr. Andi (IGD)')
@@ -205,8 +207,9 @@ test('alur lengkap: registrasi sampai cetak hasil', async ({ browser }) => {
   for (const bc of barcode) {
     await a.locator('.scan input').fill(bc)
     await a.locator('.scan input').press('Enter')
-    await expect(a.locator('.hasil-scan')).toContainText('Disimpan di Kulkas 2 / Rak B')
+    await expect(a.locator('.hasil-scan')).toContainText(bc)
   }
+  await expect(a.getByText(`Tersimpan (${barcode.length})`)).toBeVisible()
   await foto(a, 'penyimpanan')
 
   // 4. ADMIN: audit log dengan rantai hash, tinjauan akun

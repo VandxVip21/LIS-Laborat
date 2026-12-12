@@ -135,3 +135,21 @@ async def masuk(app):
     yield _masuk
     for c in klien:
         await c.aclose()
+
+
+SITI = {"no_rm": "045821", "nik": "3279000000000001", "nama": "Siti Aminah", "jk": "P", "tgl_lahir": "1972-03-15"}
+
+
+async def id_tes(c: httpx.AsyncClient, *kode: str) -> list[int]:
+    semua = {t["kode"]: t["id"] for t in (await c.get("/master/pemeriksaan")).json()}
+    return [semua[k] for k in kode]
+
+
+async def buat_order_uji(c: httpx.AsyncClient, kode=("DL", "GDS"), prioritas="RUTIN", pasien=None) -> dict:
+    """Pasien (default Siti Aminah, P 54 th) + order lewat API. Mengembalikan OrderDetail."""
+    pasien = pasien or SITI
+    ada = (await c.get("/pasien", params={"q": pasien["no_rm"]})).json()
+    pid = ada[0]["id"] if ada else (await c.post("/pasien", json=pasien)).json()["id"]
+    r = await c.post("/order", json={"pasien_id": pid, "test_ids": await id_tes(c, *kode), "prioritas": prioritas})
+    assert r.status_code == 201, r.text
+    return r.json()

@@ -1,0 +1,1 @@
+CREATE DATABASE lis_test OWNER lis;

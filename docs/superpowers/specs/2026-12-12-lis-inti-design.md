@@ -202,7 +202,7 @@ Aturan:
 
 ### 5.8 Pengujian
 
-- Backend: pytest + httpx terhadap database PostgreSQL uji (container Docker sendiri, port 5433, tidak menyentuh container `simrs-postgres-1` milik pemilik proyek). Diuji: setiap aturan 5.4 (termasuk yang menolak), hak akses per peran per endpoint, penomoran bersamaan (dua order dibuat serentak tidak dapat no_lab sama), flag (kasus uji dari `flag.js`), evaluator rumus (termasuk input berbahaya ditolak).
+- Backend: pytest + httpx terhadap database PostgreSQL uji (container Docker sendiri, port 5434, tidak menyentuh container `simrs-postgres-1` milik pemilik proyek). Diuji: setiap aturan 5.4 (termasuk yang menolak), hak akses per peran per endpoint, penomoran bersamaan (dua order dibuat serentak tidak dapat no_lab sama), flag (kasus uji dari `flag.js`), evaluator rumus (termasuk input berbahaya ditolak).
 - Frontend: Vitest untuk logika (format, validasi form). Playwright untuk satu skenario ujung ke ujung: login tiap peran → order Darah Lengkap + GDS → label → ambil → terima → input (termasuk PLT 18 kritis) → lapor kritis → verifikasi → validasi → cetak.
 - Kriteria selesai bagian 1: semua uji lulus, skenario ujung ke ujung berjalan di browser dan di-screenshot, dokumentasi `docs/` diperbarui (instalasi aplikasi web, peran, alur).
 

@@ -19,7 +19,13 @@ async def _seed(contoh: bool) -> None:
     await engine.dispose()
 
 
-async def _buat_admin(username: str, nama: str) -> str:
+PERAN = ("ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR")
+
+
+async def _buat_user(username: str, nama: str, peran: str = "ADMIN", no_sip: str | None = None) -> str | None:
+    """Buat akun; password awal dari env LIS_PASSWORD_AWAL (untuk uji otomatis) atau acak.
+    Mengembalikan password acak, atau None bila memakai password dari env."""
+    import os
     import secrets
 
     from sqlalchemy import select
@@ -31,13 +37,14 @@ async def _buat_admin(username: str, nama: str) -> str:
     async with SessionLocal() as s:
         if (await s.execute(select(User.id).where(User.username == username))).first():
             raise SystemExit(f"Username {username!r} sudah dipakai.")
-        role_id = (await s.execute(select(Role.id).where(Role.kode == "ADMIN"))).scalar_one()
-        password = secrets.token_urlsafe(9)
-        s.add(User(username=username, nama=nama, role_id=role_id, password_hash=hash_password(password),
+        role_id = (await s.execute(select(Role.id).where(Role.kode == peran))).scalar_one()
+        dari_env = os.environ.get("LIS_PASSWORD_AWAL")
+        password = dari_env or secrets.token_urlsafe(9)
+        s.add(User(username=username, nama=nama, role_id=role_id, no_sip=no_sip, password_hash=hash_password(password),
                    wajib_ganti_password=True))
         await s.commit()
     await engine.dispose()
-    return password
+    return None if dari_env else password
 
 
 def main(argv: list[str] | None = None) -> None:
@@ -49,16 +56,25 @@ def main(argv: list[str] | None = None) -> None:
     ba = sub.add_parser("buat-admin", help="buat akun ADMIN pertama")
     ba.add_argument("username")
     ba.add_argument("nama")
+    bu = sub.add_parser("buat-user", help="buat akun dengan peran tertentu")
+    bu.add_argument("username")
+    bu.add_argument("nama")
+    bu.add_argument("--peran", required=True, choices=PERAN)
+    bu.add_argument("--no-sip", default=None, help="nomor SIP (dokter)")
     a = p.parse_args(argv)
     if a.perintah == "migrasi":
         sys.exit(subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND).returncode)
     if a.perintah == "seed":
         asyncio.run(_seed(a.contoh))
         print("Seed selesai.")
-    if a.perintah == "buat-admin":
-        password = asyncio.run(_buat_admin(a.username, a.nama))
-        print("Akun dibuat. Password ini hanya ditampilkan sekali dan wajib diganti saat masuk pertama:")
-        print(f"password: {password}")
+    if a.perintah in ("buat-admin", "buat-user"):
+        peran = getattr(a, "peran", "ADMIN")
+        password = asyncio.run(_buat_user(a.username, a.nama, peran, getattr(a, "no_sip", None)))
+        if password is None:
+            print(f"Akun {a.username} ({peran}) dibuat dengan password dari LIS_PASSWORD_AWAL. Wajib diganti saat masuk pertama.")
+        else:
+            print(f"Akun {a.username} ({peran}) dibuat. Password ini hanya ditampilkan sekali dan wajib diganti saat masuk pertama:")
+            print(f"password: {password}")
 
 
 if __name__ == "__main__":

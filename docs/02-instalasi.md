@@ -167,3 +167,17 @@ RUN_E2E=1 DB_PORT=3307 DB_USER=lis_test DB_PASS=devtest npm test   # 11 tes lulu
 Uji E2E menjalankan service dan simulator sungguhan. Lognya juga memperlihatkan run ulang (`PLT=22 L` menimpa DRAFT) dan hasil yang sudah diverifikasi tidak ditimpa:
 
 ![Hasil uji E2E: 11 lulus](images/uji-e2e.png)
+
+## Aplikasi web LIS
+
+Aplikasi web (backend Python, frontend Vue, PostgreSQL) dipasang terpisah dari service di atas. Ringkasnya:
+
+```bash
+docker compose -f docker-compose.dev.yml up -d          # PostgreSQL pengembangan di port 5434
+cd backend && cp .env.example .env && uv sync
+uv run lis migrasi && uv run lis seed && uv run lis buat-admin admin "Admin Lab"
+uv run uvicorn lis.main:app --reload --port 8000
+cd ../frontend && npm install && npm run dev            # http://localhost:5173
+```
+
+Langkah lengkap untuk pengembangan dan produksi, peran pengguna, dan alur kerjanya ada di [8. Aplikasi web LIS](08-aplikasi-web.md).

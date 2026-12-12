@@ -198,8 +198,8 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
         <h2>{{ kat }}</h2>
         <table class="hasil">
           <thead>
-            <tr><th class="k-tes">Pemeriksaan</th><th class="k-nilai">Hasil</th><th class="k-flag">Flag</th><th>Rujukan</th>
-              <th>Satuan</th><th>Sebelumnya</th><th>Status</th><th class="k-aksi"></th></tr>
+            <tr><th class="k-tes">Pemeriksaan</th><th class="k-nilai">Hasil</th><th class="k-flag">Flag</th><th class="k-rujukan">Rujukan</th>
+              <th class="k-satuan">Satuan</th><th class="k-sebelum">Sebelumnya</th><th class="k-status">Status</th><th class="k-aksi"></th></tr>
           </thead>
           <tbody>
             <tr v-for="b in isi" :key="b.id" :class="{ 'baris-kritis': kritisBelum(b), diubah: berubah.includes(b) }">
@@ -304,13 +304,17 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
 .status-order > span { font-weight: 700; margin-right: 0.4rem; }
 .blok { padding: 0.8rem 1rem; margin-bottom: 1rem; }
 .blok h2 { font-size: 1.05rem; margin: 0 0 0.4rem; }
-.hasil { width: 100%; border-collapse: collapse; }
+.hasil { width: 100%; border-collapse: collapse; table-layout: fixed; }
 .hasil th { text-align: left; font-weight: 700; font-size: 0.88rem; color: var(--ink-2); padding: 0.4rem 0.5rem; border-bottom: 1px solid var(--rule); }
 .hasil td { padding: 0.35rem 0.5rem; border-bottom: 1px solid var(--rule-2); vertical-align: middle; }
-.k-tes { width: 24%; }
+.k-tes { width: 22%; }
+.k-rujukan { width: 11%; }
+.k-satuan { width: 9%; }
+.k-sebelum { width: 11%; }
+.k-status { width: 12%; }
 .k-nilai { width: 150px; }
 .k-flag { width: 56px; }
-.k-aksi { text-align: right; white-space: nowrap; }
+.k-aksi { text-align: right; white-space: nowrap; width: 24%; }
 .isian { width: 130px; font: inherit; font-variant-numeric: tabular-nums; padding: 0.3rem 0.5rem; border: 1px solid #b8c4c1; border-radius: 4px; background: #fff; color: var(--ink); }
 .isian:focus { border-color: var(--steel); outline: 2px solid #b9d3e6; outline-offset: 0; }
 .diubah .isian { background: #fffbea; border-color: var(--warning); }

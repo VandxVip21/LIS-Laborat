@@ -5,6 +5,8 @@ Daftar alat dibaca dari tabel `alat`, jadi menambah alat cukup lewat database, t
 
 Dokumentasi lengkap (arsitektur, instalasi, konfigurasi, protokol, database, troubleshooting, rancangan dashboard laporan) ada di folder [`docs/`](docs/README.md).
 
+Aplikasi web LIS (backend Python/FastAPI di [`backend/`](backend/), frontend Vue di [`frontend/`](frontend/), PostgreSQL) untuk registrasi, sampling, penerimaan, input, verifikasi, validasi, dan cetak hasil dijelaskan di [`docs/08-aplikasi-web.md`](docs/08-aplikasi-web.md).
+
 | Protokol | Dukungan |
 |---|---|
 | ASTM E1381 / LIS1-A (ENQ, ACK, frame, checksum, EOT) | Terima hasil, kirim balasan host query |

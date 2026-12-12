@@ -1,0 +1,35 @@
+import { defineConfig } from '@playwright/test'
+
+// Uji ujung ke ujung: backend melayani frontend/dist di satu origin, sama seperti produksi.
+// Jalankan `npm run build` dulu. Database lis_test dikosongkan dan diisi ulang setiap kali.
+const PORT = 8010
+const DB = process.env.E2E_DATABASE_URL ?? 'postgresql+asyncpg://lis:devpass@127.0.0.1:5434/lis_test'
+
+export default defineConfig({
+  testDir: './e2e',
+  timeout: 120_000,
+  expect: { timeout: 10_000 },
+  workers: 1,
+  reporter: [['list']],
+  use: {
+    baseURL: `http://127.0.0.1:${PORT}`,
+    channel: process.env.E2E_BROWSER_CHANNEL ?? 'chrome',
+    viewport: { width: 1360, height: 860 },
+    locale: 'id-ID',
+    timezoneId: 'Asia/Jakarta',
+  },
+  webServer: {
+    command: `uv run python scripts/siapkan_e2e.py && uv run uvicorn lis.main:app --host 127.0.0.1 --port ${PORT}`,
+    cwd: '../backend',
+    url: `http://127.0.0.1:${PORT}/api/v1/health`,
+    reuseExistingServer: false,
+    timeout: 120_000,
+    env: {
+      DATABASE_URL: DB,
+      LIS_PASSWORD_AWAL: 'awalan123',
+      FRONTEND_DIST: '../frontend/dist',
+      COOKIE_SECURE: 'false',
+      SECRET_KEY: 'kunci-e2e',
+    },
+  },
+})

@@ -53,9 +53,9 @@ const cetak = () => window.print()
         <div><dt>No. RM</dt><dd>{{ data.order.pasien.no_rm }}</dd></div>
         <div><dt>Tanggal order</dt><dd>{{ tanggalJam(data.order.tgl_order) }}</dd></div>
         <div><dt>Jenis kelamin / umur</dt><dd>{{ data.order.pasien.jk === 'L' ? 'Laki-laki' : 'Perempuan' }}, {{ data.order.pasien.umur }}</dd></div>
-        <div><dt>Dokter pengirim</dt><dd>{{ data.order.dokter?.nama ?? '' }}</dd></div>
+        <div v-if="data.order.dokter"><dt>Dokter pengirim</dt><dd>{{ data.order.dokter.nama }}</dd></div>
         <div><dt>Tanggal lahir</dt><dd>{{ tanggal(data.order.pasien.tgl_lahir) }}</dd></div>
-        <div><dt>Ruang / unit</dt><dd>{{ data.order.unit?.nama ?? '' }}</dd></div>
+        <div v-if="data.order.unit"><dt>Ruang / unit</dt><dd>{{ data.order.unit.nama }}</dd></div>
         <div v-if="data.order.diagnosa_klinis"><dt>Diagnosa klinis</dt><dd>{{ data.order.diagnosa_klinis }}</dd></div>
         <div v-if="data.order.penjamin"><dt>Penjamin</dt><dd>{{ data.order.penjamin.nama }}</dd></div>
       </dl>

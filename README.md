@@ -5,7 +5,7 @@ Daftar alat dibaca dari tabel `alat`, jadi menambah alat cukup lewat database, t
 
 Dokumentasi lengkap (arsitektur, instalasi, konfigurasi, protokol, database, troubleshooting, rancangan dashboard laporan) ada di folder [`docs/`](docs/README.md).
 
-Aplikasi web LIS (backend Python/FastAPI di [`backend/`](backend/), frontend Vue di [`frontend/`](frontend/), PostgreSQL) untuk registrasi, sampling, penerimaan, input, verifikasi, validasi, dan cetak hasil dijelaskan di [`docs/08-aplikasi-web.md`](docs/08-aplikasi-web.md).
+Aplikasi web LIS (backend Python/FastAPI di [`backend/`](backend/), frontend Vue di [`frontend/`](frontend/), PostgreSQL) untuk registrasi, sampling, penerimaan, input, verifikasi, validasi, QC harian, penyimpanan sampel, dan cetak hasil dijelaskan di [`docs/08-aplikasi-web.md`](docs/08-aplikasi-web.md). Pemasangan di server produksi (HTTPS, backup terenkripsi, uji restore) ada di [`docs/09-deploy-produksi.md`](docs/09-deploy-produksi.md), dan pengendalian internal, SOP, serta daftar uji penerimaan di [`docs/10-pengendalian-dan-sop.md`](docs/10-pengendalian-dan-sop.md).
 
 | Protokol | Dukungan |
 |---|---|

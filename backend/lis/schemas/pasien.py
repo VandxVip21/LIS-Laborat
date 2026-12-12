@@ -51,7 +51,16 @@ class PasienUbah(BaseModel):
     no_hp: str | None = None
 
 
-class PasienBaca(BaseModel):
+def samarkan_nik(nik: str | None) -> str | None:
+    return f"{nik[:4]}{'*' * (len(nik) - 8)}{nik[-4:]}" if nik and len(nik) > 8 else nik
+
+
+def samarkan_hp(hp: str | None) -> str | None:
+    return f"{'*' * (len(hp) - 4)}{hp[-4:]}" if hp and len(hp) > 4 else hp
+
+
+class PasienLengkap(BaseModel):
+    """Data lengkap: hanya untuk petugas registrasi (detail, daftar, ubah) dan ekspor. Pembukaannya diaudit."""
     model_config = ConfigDict(from_attributes=True)
     id: int
     no_rm: str
@@ -69,3 +78,17 @@ class PasienBaca(BaseModel):
         from lis.services.pasien import umur_teks
 
         return umur_teks(self.tgl_lahir, hari_ini())
+
+
+class PasienBaca(PasienLengkap):
+    """Data pasien untuk daftar dan tampilan lain: NIK dan No. HP disamarkan (temuan audit T5)."""
+
+    @field_validator("nik", mode="after")
+    @classmethod
+    def _nik(cls, v):
+        return samarkan_nik(v)
+
+    @field_validator("no_hp", mode="after")
+    @classmethod
+    def _hp(cls, v):
+        return samarkan_hp(v)

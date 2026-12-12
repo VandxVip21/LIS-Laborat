@@ -25,6 +25,19 @@ onMounted(muat)
 const bisaBatal = computed(() => sesi.punyaPeran('ADMIN', 'SAMPLING') && o.value && ['ORDER', 'SAMPLING', 'DITERIMA', 'PROSES'].includes(o.value.status))
 const bisaLabel = computed(() => sesi.punyaPeran('ADMIN', 'SAMPLING', 'ANALIS') && o.value?.status !== 'BATAL')
 const bisaHasil = computed(() => sesi.punyaPeran('ADMIN', 'ANALIS', 'DOKTER_PK') && o.value?.status !== 'BATAL')
+const pesanEkspor = useMessage()
+async function eksporPasien() {
+  if (!o.value) return
+  try {
+    const d = await get<unknown>(`/pasien/${o.value.pasien.id}/ekspor`)
+    const url = URL.createObjectURL(new Blob([JSON.stringify(d, null, 2)], { type: 'application/json' }))
+    const a = Object.assign(document.createElement('a'), { href: url, download: `data-pasien-${o.value.pasien.no_rm}.json` })
+    a.click()
+    URL.revokeObjectURL(url)
+  } catch (e) {
+    pesanEkspor.error((e as Error).message)
+  }
+}
 const bisaCetak = computed(() => o.value && ['PROSES', 'VERIFIKASI', 'SELESAI'].includes(o.value.status))
 
 function bukaTab(name: string) {
@@ -58,6 +71,8 @@ async function konfirmasiBatal() {
         <NButton v-if="bisaLabel" @click="bukaTab('cetak-label')">Cetak label</NButton>
         <NButton v-if="bisaHasil" type="primary" @click="router.push({ name: 'hasil-order', params: { id: o.id } })">Buka hasil</NButton>
         <NButton v-if="bisaCetak" @click="bukaTab('cetak-hasil')">Cetak hasil</NButton>
+        <NButton v-if="sesi.pengguna?.peran === 'ADMIN'" quaternary @click="eksporPasien"
+          title="Seluruh data pasien ini dalam satu berkas, untuk permintaan pasien atas datanya (UU PDP). Tercatat di audit log.">Unduh data pasien</NButton>
         <NButton v-if="bisaBatal" quaternary type="error" @click="batal = { jenis: 'order', id: o.id, label: o.no_lab }">Batalkan order</NButton>
       </div>
     </header>

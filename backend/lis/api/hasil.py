@@ -1,9 +1,10 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from lis.core.auth import butuh_peran
+from lis.core.audit import catat_audit
+from lis.core.auth import butuh_peran, ip_dari
 from lis.core.db import get_db
-from lis.models import User
+from lis.models import LabOrder, User
 from lis.schemas.hasil import DaftarHasil, HasilBaris, Kembalikan, Koreksi, LaporKritis, OrderKerja, RiwayatHasil, SimpanHasil, Tahap
 from lis.services import hasil as svc
 
@@ -18,8 +19,12 @@ async def daftar(tahap: Tahap, db: AsyncSession = Depends(get_db), _=Depends(pem
 
 
 @router.get("/order/{order_id}", response_model=list[HasilBaris])
-async def baris(order_id: int, db: AsyncSession = Depends(get_db), _=Depends(pembaca)):
-    return await svc.baris_hasil(db, order_id)
+async def baris(order_id: int, request: Request, db: AsyncSession = Depends(get_db), u: User = Depends(pembaca)):
+    hasil = await svc.baris_hasil(db, order_id)
+    o = await db.get(LabOrder, order_id)
+    await catat_audit(db, u.id, "LIHAT_HASIL", "lab_order", order_id, {"no_lab": o.no_lab}, ip_dari(request))
+    await db.commit()
+    return hasil
 
 
 @router.get("/{hasil_id}/riwayat", response_model=list[RiwayatHasil])

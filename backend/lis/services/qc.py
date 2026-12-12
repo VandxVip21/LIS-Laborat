@@ -48,6 +48,9 @@ async def input_hasil(db: AsyncSession, data, user: User) -> QcHasil:
         raise AturanDilanggar("QC_NONAKTIF", "Material QC ini sudah dinonaktifkan.")
     if not _aktif(m):
         raise AturanDilanggar("QC_KEDALUWARSA", f"Material {m.nama_kontrol} lot {m.no_lot} sudah kedaluwarsa. Pakai lot baru.")
+    if not (data.tindakan or "").strip() and (await _status_hari_ini(db, [m.id])).get(m.id) == "DITOLAK":
+        raise AturanDilanggar("TINDAKAN_WAJIB", "QC terakhir hari ini ditolak. Tulis tindakan yang sudah dilakukan "
+                                                "(mis. kalibrasi ulang, ganti reagen) sebelum mengulang kontrol.")
     z = ((data.nilai - m.target_mean) / m.target_sd).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP)
     lama = [float(x) for x in (await db.execute(
         select(QcHasil.z_score).where(QcHasil.qc_material_id == m.id, QcHasil.z_score.is_not(None))

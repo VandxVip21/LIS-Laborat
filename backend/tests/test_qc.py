@@ -63,6 +63,16 @@ async def test_validasi_tertahan_sampai_qc_hari_ini_diterima(masuk, db):
     assert (await d.post("/hasil/validasi", json={"hasil_ids": ids})).status_code == 200
 
 
+async def test_ulang_setelah_ditolak_wajib_menyebut_tindakan(masuk, db):
+    mid = await _material(masuk, db)
+    a = await masuk("ANALIS")
+    assert (await a.post("/qc/hasil", json={"qc_material_id": mid, "nilai": "11.7"})).json()["status"] == "DITOLAK"
+    r = await a.post("/qc/hasil", json={"qc_material_id": mid, "nilai": "10.1", "tindakan": "  "})
+    assert r.status_code == 409 and r.json()["kode"] == "TINDAKAN_WAJIB"
+    r = await a.post("/qc/hasil", json={"qc_material_id": mid, "nilai": "10.1", "tindakan": "Ganti reagen, kontrol diulang"})
+    assert r.status_code == 201 and r.json()["tindakan"] == "Ganti reagen, kontrol diulang"
+
+
 async def test_qc_kemarin_tidak_berlaku_untuk_hari_ini(masuk, db):
     mid = await _material(masuk, db)
     o, a, h, d = await _terverifikasi(masuk)

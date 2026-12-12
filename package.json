@@ -1,0 +1,21 @@
+{
+  "name": "lis-interface",
+  "version": "1.0.0",
+  "description": "Service interfacing alat laboratorium (ASTM E1381/E1394, HL7 v2 MLLP) untuk LIS rumah sakit",
+  "main": "src/index.js",
+  "scripts": {
+    "start": "node src/index.js",
+    "simulate": "node tools/simulator.js",
+    "test": "node --test test/*.test.js"
+  },
+  "engines": { "node": ">=18" },
+  "dependencies": {
+    "dotenv": "^16.4.5",
+    "mysql2": "^3.11.0"
+  },
+  "optionalDependencies": {
+    "serialport": "^12.0.0"
+  },
+  "license": "UNLICENSED",
+  "private": true
+}

@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<!--
+  Mockup rancangan dashboard laboratorium, tab "Operasional".
+  BUKAN aplikasi yang sudah jadi: halaman statis untuk dokumentasi (docs/07-dashboard-laporan.md).
+  Semua angka disalin dari hasil query docs/sql/dashboard-laporan.sql pada database uji
+  (sql/02_data_contoh.sql + simulator), 12 Des 2026 08.13 WIB.
+  Gambar: docs/images/mockup-dashboard-operasional.png
+-->
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mockup dashboard laboratorium (operasional)</title>
+<style>
+  :root {
+    --ink: #1d2b2a;
+    --ink-2: #566664;
+    --ink-3: #7d8b89;
+    --rule: #dbe2e0;
+    --surface: #ffffff;
+    --page: #f4f7f6;
+    --steel: #1f5f8b;
+    --critical: #dc3c3d;
+    --critical-bg: #fdecec;
+    --warning: #fbb315;
+    --warning-bg: #fff6e0;
+    --good: #0a8f1f;
+    --mono: "DejaVu Sans Mono", "Liberation Mono", monospace;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; background: var(--page); color: var(--ink);
+    font: 15px/1.5 Lato, "Liberation Sans", sans-serif; font-variant-numeric: tabular-nums; }
+  .app { width: 1440px; margin: 24px auto; background: var(--surface); border: 1px solid var(--rule); border-radius: 10px; overflow: hidden; }
+
+  /* Kepala halaman */
+  .top { display: flex; align-items: center; gap: 24px; padding: 18px 32px; border-bottom: 1px solid var(--rule); }
+  .top h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.01em; }
+  .top .unit { color: var(--ink-2); font-size: 14px; }
+  .filters { margin-left: auto; display: flex; gap: 10px; align-items: center; }
+  .select { border: 1px solid var(--rule); border-radius: 6px; padding: 6px 12px; font-size: 14px; background: #fff; }
+  .select::after { content: " ▾"; color: var(--ink-3); }
+  .updated { color: var(--ink-2); font-size: 13px; margin-left: 8px; }
+  .mock { background: var(--ink); color: #fff; font-size: 12px; font-weight: 700; padding: 4px 10px; border-radius: 4px; }
+
+  nav { display: flex; gap: 4px; padding: 0 24px; border-bottom: 1px solid var(--rule); }
+  nav a { padding: 12px 12px 10px; color: var(--ink-2); text-decoration: none; font-size: 14px; border-bottom: 3px solid transparent; }
+  nav a.on { color: var(--ink); font-weight: 700; border-bottom-color: var(--steel); }
+
+  /* Angka ringkas */
+  .figures { display: grid; grid-template-columns: repeat(5, 1fr); border-bottom: 1px solid var(--rule); }
+  .fig { padding: 18px 32px; border-right: 1px solid var(--rule); }
+  .fig:last-child { border-right: 0; }
+  .fig b { display: block; font-size: 30px; line-height: 1.1; font-weight: 700; }
+  .fig span { color: var(--ink-2); font-size: 13px; }
+  .fig.alert b { color: var(--critical); }
+  .fig small { display: block; color: var(--ink-3); font-size: 12px; margin-top: 2px; }
+
+  .body { display: grid; grid-template-columns: 520px 1fr; }
+  .col-action { border-right: 1px solid var(--rule); padding: 24px 28px 32px 32px; background: #fbfcfc; }
+  .col-main { padding: 24px 32px 32px 28px; }
+
+  h2 { font-size: 16px; margin: 0 0 4px; display: flex; align-items: baseline; gap: 8px; }
+  h2 .q { margin-left: auto; color: var(--ink-3); font-size: 12px; font-weight: 400; }
+  .lead { color: var(--ink-2); font-size: 13px; margin: 0 0 16px; }
+
+  /* Perlu tindakan: elemen utama halaman */
+  .todo { list-style: none; margin: 0; padding: 0; }
+  .todo li { padding: 16px 0 18px; border-top: 1px solid var(--rule); }
+  .todo li:first-child { border-top: 0; padding-top: 4px; }
+  .kind { font-size: 13px; color: var(--ink-2); display: flex; align-items: center; gap: 8px; margin-bottom: 6px; }
+  .ico { width: 18px; height: 18px; border-radius: 50%; display: inline-grid; place-items: center;
+         font-size: 12px; font-weight: 700; color: #fff; flex: none; }
+  .ico.crit { background: var(--critical); }
+  .ico.warn { background: var(--warning); color: #3a2a00; }
+  .ico.info { background: var(--steel); }
+  .result { display: flex; align-items: center; gap: 14px; }
+  .result .name { font-size: 17px; font-weight: 700; }
+  .result .val { font-size: 26px; font-weight: 700; margin-left: auto; }
+  .result .val small { font-size: 13px; color: var(--ink-2); font-weight: 400; margin-left: 4px; }
+  .flagbox { border: 2px solid var(--critical); color: var(--critical); font-weight: 700; font-family: var(--mono);
+             font-size: 15px; padding: 1px 7px; border-radius: 3px; background: var(--critical-bg); }
+  .who { font-size: 14px; margin-top: 4px; }
+  .code { font-family: var(--mono); font-size: 13.5px; }
+  .meta { font-size: 13px; color: var(--ink-2); margin-top: 2px; }
+  .crit-item { background: var(--critical-bg); margin: 0 -12px; padding: 14px 12px 16px !important; border-radius: 8px; border-top: 0 !important; }
+  .actions { display: flex; gap: 8px; margin-top: 12px; }
+  .btn { font: 600 13px Lato, sans-serif; padding: 7px 14px; border-radius: 6px; border: 1px solid var(--rule); background: #fff; color: var(--ink); }
+  .btn.primary { background: var(--critical); border-color: var(--critical); color: #fff; }
+  .timer { margin-top: 10px; }
+  .bar { height: 6px; background: #e8eeec; border-radius: 3px; overflow: hidden; }
+  .bar i { display: block; height: 100%; background: var(--steel); border-radius: 3px; }
+  .timer .meta { display: flex; justify-content: space-between; }
+
+  /* Kolom utama */
+  section + section { margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--rule); }
+  .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 0; }
+  .pair > div { padding-right: 24px; }
+  .pair > div + div { padding-left: 24px; border-left: 1px solid var(--rule); }
+  .big { font-size: 28px; font-weight: 700; line-height: 1.1; }
+  .big small { font-size: 14px; font-weight: 400; color: var(--ink-2); }
+
+  table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  th { text-align: left; font-weight: 600; color: var(--ink-2); font-size: 12.5px; padding: 6px 10px; border-bottom: 1px solid var(--rule); }
+  td { padding: 9px 10px; border-bottom: 1px solid #eef2f1; vertical-align: top; }
+  td.n, th.n { text-align: right; }
+  tr:last-child td { border-bottom: 0; }
+
+  .alat td:first-child { width: 260px; }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 13.5px; }
+  .status::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
+  .status.ok { color: var(--good); }
+  .status.off { color: var(--ink-3); }
+  .alat .sub { color: var(--ink-2); font-size: 12.5px; }
+  .zero { color: var(--ink-3); }
+  .warncount { color: #8a5a00; font-weight: 700; }
+
+  .chip { display: inline-block; min-width: 30px; text-align: center; font-family: var(--mono); font-size: 12.5px; font-weight: 700;
+          padding: 1px 6px; border-radius: 3px; border: 1px solid; }
+  .chip.N  { color: var(--ink-2); border-color: var(--rule); background: #f6f8f8; }
+  .chip.L, .chip.H { color: #7a4f00; border-color: #f0c35a; background: var(--warning-bg); }
+  .chip.LL, .chip.HH { color: var(--critical); border-color: var(--critical); background: var(--critical-bg); }
+
+  footer { padding: 14px 32px; border-top: 1px solid var(--rule); color: var(--ink-2); font-size: 12.5px; background: #fbfcfc; }
+</style>
+</head>
+<body>
+<div class="app">
+  <header class="top">
+    <h1>Dashboard laboratorium</h1>
+    <span class="unit">Patologi klinik</span>
+    <div class="filters">
+      <span class="select">Hari ini, 12 Des 2026</span>
+      <span class="select">Semua unit</span>
+      <span class="updated">Diperbarui 08.13 WIB</span>
+      <span class="mock">Mockup rancangan</span>
+    </div>
+  </header>
+  <nav>
+    <a class="on" href="#">Operasional</a>
+    <a href="#">Mutu</a>
+    <a href="#">Alat &amp; interfacing</a>
+    <a href="#">Statistik</a>
+    <a href="#">Integrasi</a>
+  </nav>
+
+  <div class="figures">
+    <div class="fig"><b>1</b><span>order hari ini</span><small>D1</small></div>
+    <div class="fig"><b>1</b><span>CITO belum selesai</span><small>D2</small></div>
+    <div class="fig"><b>5</b><span>parameter menunggu verifikasi</span><small>D3</small></div>
+    <div class="fig alert"><b>1</b><span>nilai kritis belum dilaporkan</span><small>D5b</small></div>
+    <div class="fig"><b>2</b><span>alat mengirim hari ini, 1 nonaktif</span><small>D9</small></div>
+  </div>
+
+  <div class="body">
+    <aside class="col-action">
+      <h2>Perlu tindakan</h2>
+      <p class="lead">Diurutkan dari yang paling mendesak.</p>
+      <ul class="todo">
+        <li class="crit-item">
+          <div class="kind"><span class="ico crit">!</span>Nilai kritis, belum dilaporkan</div>
+          <div class="result">
+            <span class="name">Trombosit</span>
+            <span class="flagbox">LL</span>
+            <span class="val">18<small>10^3/uL</small></span>
+          </div>
+          <div class="who">Siti Aminah, <span class="code">2612110014</span>, Instalasi Gawat Darurat</div>
+          <div class="meta">Rujukan 150 - 400. Masuk 08.13 dari Sysmex XN-350. Laporkan ke DPJP paling lambat 08.43.</div>
+          <div class="actions"><span class="btn primary">Catat pelaporan</span><span class="btn">Buka hasil</span></div>
+        </li>
+        <li>
+          <div class="kind"><span class="ico info">C</span>CITO dalam proses</div>
+          <div class="who"><b>Siti Aminah</b>, <span class="code">2612110014</span>, Instalasi Gawat Darurat</div>
+          <div class="meta">Darah Lengkap, Glukosa Sewaktu. Status PROSES, 5 parameter menunggu verifikasi.</div>
+          <div class="timer">
+            <div class="bar"><i style="width:2%"></i></div>
+            <div class="meta"><span>Order masuk 08.13</span><span>Target selesai 09.13 (60 menit)</span></div>
+          </div>
+        </li>
+        <li>
+          <div class="kind"><span class="ico warn">?</span>Barcode tidak dikenal</div>
+          <div class="who"><span class="code">9999999999-01</span> dari Sysmex XN-350, 08.13</div>
+          <div class="meta">Hasil tidak tersimpan. Periksa label tabung, atau pastikan spesimen sudah dibuat di order.</div>
+          <div class="actions"><span class="btn">Lihat pesan alat</span></div>
+        </li>
+        <li>
+          <div class="kind"><span class="ico warn">?</span>Kode alat belum dimapping</div>
+          <div class="who"><span class="code">RBC</span> dari Sysmex XN-350, muncul 1 kali</div>
+          <div class="meta">Parameter ini dilewati setiap kali alat mengirimnya.</div>
+          <div class="actions"><span class="btn">Tambah mapping</span></div>
+        </li>
+      </ul>
+    </aside>
+
+    <main class="col-main">
+      <section>
+        <h2>Hasil menunggu <span class="q">D3</span></h2>
+        <div class="pair">
+          <div>
+            <div class="big">5 <small>parameter, 1 order</small></div>
+            <div class="meta">Menunggu verifikasi analis. Termasuk 1 nilai kritis. Paling lama sejak 08.13.</div>
+          </div>
+          <div>
+            <div class="big zero">0 <small>parameter</small></div>
+            <div class="meta">Menunggu validasi dokter Sp.PK.</div>
+          </div>
+        </div>
+      </section>
+
+      <section>
+        <h2>Alat <span class="q">D9</span></h2>
+        <p class="lead">Status dibaca dari pesan terakhir yang diterima, bukan dari koneksi langsung.</p>
+        <table class="alat">
+          <thead><tr><th>Alat</th><th>Status</th><th class="n">Pesan masuk</th><th class="n">Balasan query</th><th class="n">Gagal</th><th class="n">Barcode tak dikenal</th></tr></thead>
+          <tbody>
+            <tr><td><b>Sysmex XN-350</b><div class="sub">ASTM, TCP port 5100, dua arah</div></td>
+                <td><span class="status ok">Mengirim</span><div class="sub">pesan terakhir 08.13</div></td>
+                <td class="n">3</td><td class="n">1</td><td class="n zero">0</td><td class="n warncount">1</td></tr>
+            <tr><td><b>Mindray BS-240</b><div class="sub">HL7, TCP port 5200, satu arah</div></td>
+                <td><span class="status ok">Mengirim</span><div class="sub">pesan terakhir 08.13</div></td>
+                <td class="n">1</td><td class="n zero">0</td><td class="n zero">0</td><td class="n zero">0</td></tr>
+            <tr><td><b>Urine analyzer (serial)</b><div class="sub">ASTM, serial COM3, 9600 baud</div></td>
+                <td><span class="status off">Nonaktif</span></td>
+                <td class="n zero">–</td><td class="n zero">–</td><td class="n zero">–</td><td class="n zero">–</td></tr>
+          </tbody>
+        </table>
+      </section>
+
+      <section>
+        <h2>Flag hasil hari ini <span class="q">D16</span></h2>
+        <p class="lead">Jumlah hasil per parameter menurut flag. 3 dari 5 hasil di luar rujukan.</p>
+        <table>
+          <thead><tr><th>Parameter</th><th class="n">Hasil</th><th class="n"><span class="chip N">N</span></th><th class="n"><span class="chip L">L</span></th><th class="n"><span class="chip H">H</span></th><th class="n"><span class="chip LL">LL/HH</span></th><th class="n">Abnormal</th></tr></thead>
+          <tbody>
+            <tr><td>Trombosit <span class="code" style="color:var(--ink-3)">PLT</span></td><td class="n">1</td><td class="n zero">0</td><td class="n zero">0</td><td class="n zero">0</td><td class="n"><b style="color:var(--critical)">1</b></td><td class="n">100%</td></tr>
+            <tr><td>Leukosit <span class="code" style="color:var(--ink-3)">WBC</span></td><td class="n">1</td><td class="n zero">0</td><td class="n">1</td><td class="n zero">0</td><td class="n zero">0</td><td class="n">100%</td></tr>
+            <tr><td>Hematokrit <span class="code" style="color:var(--ink-3)">HCT</span></td><td class="n">1</td><td class="n zero">0</td><td class="n zero">0</td><td class="n">1</td><td class="n zero">0</td><td class="n">100%</td></tr>
+            <tr><td>Hemoglobin <span class="code" style="color:var(--ink-3)">HGB</span></td><td class="n">1</td><td class="n">1</td><td class="n zero">0</td><td class="n zero">0</td><td class="n zero">0</td><td class="n zero">0%</td></tr>
+            <tr><td>Glukosa Sewaktu <span class="code" style="color:var(--ink-3)">GDS</span></td><td class="n">1</td><td class="n">1</td><td class="n zero">0</td><td class="n zero">0</td><td class="n zero">0</td><td class="n zero">0%</td></tr>
+          </tbody>
+        </table>
+      </section>
+    </main>
+  </div>
+
+  <footer>Mockup rancangan, bukan aplikasi yang sudah ada. Angka diambil dari query <span class="code">docs/sql/dashboard-laporan.sql</span> pada database uji (data contoh + simulator), 12 Des 2026 08.13 WIB. Kode D1–D16 merujuk ke query tersebut.</footer>
+</div>
+</body>
+</html>

@@ -19,7 +19,7 @@ STATUS_BISA_BATAL = ("ORDER", "SAMPLING", "DITERIMA")
 
 
 async def ambil_order(db: AsyncSession, order_id: int, kunci: bool = False) -> LabOrder:
-    stmt = select(LabOrder).where(LabOrder.id == order_id)
+    stmt = select(LabOrder).where(LabOrder.id == order_id).execution_options(populate_existing=True)
     if kunci:
         stmt = stmt.with_for_update()
     o = (await db.execute(stmt)).scalar_one_or_none()
@@ -124,7 +124,7 @@ async def batal_item(db: AsyncSession, item_id: int, alasan: str, user: User) ->
 
 
 async def muat_detail(db: AsyncSession, order_id: int) -> OrderDetail:
-    db.expire_all()
+    await db.flush()
     o = await ambil_order(db, order_id)
     pasien = await db.get(Pasien, o.pasien_id)
 
@@ -138,7 +138,8 @@ async def muat_detail(db: AsyncSession, order_id: int) -> OrderDetail:
         ItemBaca(id=i.id, test_id=t.id, test_kode=t.kode, test_nama=t.nama, harga=i.harga, status=i.status)
         for i, t in await db.execute(
             select(LabOrderItem, LabTest).join(LabTest, LabTest.id == LabOrderItem.test_id)
-            .where(LabOrderItem.order_id == o.id).order_by(LabOrderItem.id))
+            .where(LabOrderItem.order_id == o.id).order_by(LabOrderItem.id)
+            .execution_options(populate_existing=True))
     ]
     spesimen = [
         SpesimenBaca(id=s.id, barcode=s.barcode, tipe_kode=t.kode, tipe_nama=t.nama, warna_tabung=t.warna_tabung,
@@ -146,7 +147,8 @@ async def muat_detail(db: AsyncSession, order_id: int) -> OrderDetail:
                      alasan_tolak=s.alasan_tolak)
         for s, t in await db.execute(
             select(Spesimen, SpesimenTipe).join(SpesimenTipe, SpesimenTipe.id == Spesimen.spesimen_tipe_id)
-            .where(Spesimen.order_id == o.id).order_by(Spesimen.barcode))
+            .where(Spesimen.order_id == o.id).order_by(Spesimen.barcode)
+            .execution_options(populate_existing=True))
     ]
     return OrderDetail(
         id=o.id, no_lab=o.no_lab, no_order=o.no_order, no_rawat=o.no_rawat, status=o.status, prioritas=o.prioritas,

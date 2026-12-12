@@ -49,3 +49,20 @@ class OrderSampling(BaseModel):
     no_rm: str
     unit_nama: str | None
     spesimen: list[SpesimenBaca]
+
+
+class Simpan(Scan):
+    lokasi: str = Field(min_length=1, max_length=60)
+
+
+class SpesimenSimpanan(BaseModel):
+    barcode: str
+    tipe_nama: str
+    no_lab: str
+    order_status: str
+    pasien_nama: str
+    lokasi_simpan: str
+    waktu_terima: datetime | None
+    waktu_simpan: datetime
+    boleh_dimusnahkan_mulai: datetime | None
+    boleh_dimusnahkan: bool

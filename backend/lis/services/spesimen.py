@@ -40,6 +40,7 @@ async def info(db: AsyncSession, barcode: str) -> SpesimenInfo:
     return SpesimenInfo(
         id=s.id, barcode=s.barcode, tipe_kode=t.kode, tipe_nama=t.nama, warna_tabung=t.warna_tabung, status=s.status,
         waktu_ambil=s.waktu_ambil, waktu_terima=s.waktu_terima, alasan_tolak=s.alasan_tolak, order_id=o.id,
+        lokasi_simpan=s.lokasi_simpan, waktu_simpan=s.waktu_simpan, waktu_musnah=s.waktu_musnah,
         no_lab=o.no_lab, order_status=o.status, prioritas=o.prioritas, pasien_nama=p.nama, no_rm=p.no_rm, jk=p.jk,
         tgl_lahir=p.tgl_lahir,
     )
@@ -135,3 +136,63 @@ async def daftar_sampling(db: AsyncSession) -> list[OrderSampling]:
     return [OrderSampling(id=o.id, no_lab=o.no_lab, status=o.status, prioritas=o.prioritas, tgl_order=o.tgl_order,
                           pasien_nama=n, no_rm=rm, unit_nama=u, spesimen=tabung.get(o.id, []))
             for o, n, rm, u in rows]
+
+
+# ------------------------------------------------------------------ penyimpanan dan pemusnahan (temuan T12)
+async def _lama_simpan(db: AsyncSession) -> timedelta:
+    from lis.api.pengaturan import angka
+
+    return timedelta(days=await angka(db, "lama_simpan_spesimen_hari"))
+
+
+async def simpan(db: AsyncSession, barcode: str, lokasi: str, user: User) -> Spesimen:
+    from lis.core.audit import catat_audit
+
+    s, o = await _cari(db, barcode, kunci=True)
+    if s.status != "DITERIMA":
+        raise _status_salah(s, "disimpan (hanya tabung yang sudah diterima lab)")
+    if s.waktu_musnah:
+        raise AturanDilanggar("SUDAH_DIMUSNAHKAN", f"Tabung {s.barcode} sudah dimusnahkan.")
+    s.lokasi_simpan, s.waktu_simpan, s.petugas_simpan = lokasi.strip(), datetime.now(UTC), user.id
+    await catat_audit(db, user.id, "SIMPAN_SPESIMEN", "spesimen", s.id, {"barcode": s.barcode, "lokasi": s.lokasi_simpan})
+    return s
+
+
+async def musnahkan(db: AsyncSession, barcode: str, user: User) -> Spesimen:
+    from lis.core.audit import catat_audit
+    from lis.core.waktu import format_tanggal
+
+    s, o = await _cari(db, barcode, kunci=True)
+    if s.waktu_musnah:
+        raise AturanDilanggar("SUDAH_DIMUSNAHKAN", f"Tabung {s.barcode} sudah dimusnahkan.")
+    if s.status != "DITERIMA":
+        raise _status_salah(s, "dimusnahkan lewat menu ini")
+    if o.status not in ("SELESAI", "BATAL"):
+        raise AturanDilanggar("BELUM_BOLEH_DIMUSNAHKAN",
+                              f"Order {o.no_lab} belum selesai. Tabung mungkin masih diperlukan untuk pemeriksaan ulang.")
+    mulai = s.waktu_terima + await _lama_simpan(db)
+    if datetime.now(UTC) < mulai:
+        raise AturanDilanggar("BELUM_BOLEH_DIMUSNAHKAN", f"Tabung {s.barcode} wajib disimpan sampai {format_tanggal(mulai)}.")
+    s.waktu_musnah, s.petugas_musnah = datetime.now(UTC), user.id
+    await catat_audit(db, user.id, "MUSNAH_SPESIMEN", "spesimen", s.id, {"barcode": s.barcode, "lokasi": s.lokasi_simpan})
+    return s
+
+
+async def daftar_simpanan(db: AsyncSession, jatuh_tempo: bool = False) -> list[dict]:
+    lama = await _lama_simpan(db)
+    sekarang = datetime.now(UTC)
+    rows = await db.execute(
+        select(Spesimen, SpesimenTipe.nama, LabOrder.no_lab, LabOrder.status, Pasien.nama)
+        .join(SpesimenTipe, SpesimenTipe.id == Spesimen.spesimen_tipe_id).join(LabOrder, LabOrder.id == Spesimen.order_id)
+        .join(Pasien, Pasien.id == LabOrder.pasien_id)
+        .where(Spesimen.waktu_simpan.is_not(None), Spesimen.waktu_musnah.is_(None)).order_by(Spesimen.waktu_terima))
+    hasil = []
+    for s, tipe, no_lab, st, nama in rows:
+        mulai = s.waktu_terima + lama if s.waktu_terima else None
+        boleh = st in ("SELESAI", "BATAL") and mulai is not None and sekarang >= mulai
+        if jatuh_tempo and not boleh:
+            continue
+        hasil.append({"barcode": s.barcode, "tipe_nama": tipe, "no_lab": no_lab, "order_status": st, "pasien_nama": nama,
+                      "lokasi_simpan": s.lokasi_simpan, "waktu_terima": s.waktu_terima, "waktu_simpan": s.waktu_simpan,
+                      "boleh_dimusnahkan_mulai": mulai, "boleh_dimusnahkan": boleh})
+    return hasil

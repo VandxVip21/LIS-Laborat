@@ -26,6 +26,7 @@ const routes: RouteRecordRaw[] = [
   { path: '/order/:id', name: 'order-detail', component: () => import('@/views/OrderDetailView.vue'), props: true, meta: { peran: SEMUA, judul: 'Order' } },
   { path: '/sampling', name: 'sampling', component: () => import('@/views/SamplingView.vue'), meta: { peran: ['ADMIN', 'SAMPLING', 'ANALIS'], judul: 'Sampling' } },
   { path: '/penerimaan', name: 'penerimaan', component: () => import('@/views/PenerimaanView.vue'), meta: { peran: ['ADMIN', 'ANALIS'], judul: 'Penerimaan sampel' } },
+  { path: '/penyimpanan', name: 'penyimpanan', component: () => import('@/views/PenyimpananView.vue'), meta: { peran: ['ADMIN', 'ANALIS'], judul: 'Penyimpanan sampel' } },
   { path: '/hasil', name: 'hasil', component: () => import('@/views/HasilDaftarView.vue'), meta: { peran: LAB, judul: 'Hasil' } },
   { path: '/hasil/order/:id', name: 'hasil-order', component: () => import('@/views/HasilOrderView.vue'), props: true, meta: { peran: LAB, judul: 'Input hasil' } },
   { path: '/cetak/label/:id', name: 'cetak-label', component: () => import('@/views/cetak/LabelCetak.vue'), props: true, meta: { peran: ['ADMIN', 'SAMPLING', 'ANALIS'], polos: true, judul: 'Label' } },

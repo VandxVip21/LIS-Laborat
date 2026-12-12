@@ -48,6 +48,9 @@ class SpesimenBaca(BaseModel):
     waktu_ambil: datetime | None
     waktu_terima: datetime | None
     alasan_tolak: str | None
+    lokasi_simpan: str | None = None
+    waktu_simpan: datetime | None = None
+    waktu_musnah: datetime | None = None
 
 
 class OrderDetail(BaseModel):

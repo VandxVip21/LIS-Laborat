@@ -19,3 +19,8 @@ def hari_ini() -> date:
 
 def tanggal_lokal(t: datetime) -> date:
     return t.astimezone(zona()).date()
+
+
+def format_tanggal(t: datetime) -> str:
+    """dd-mm-yyyy HH:MM waktu lab, untuk pesan ke pengguna."""
+    return t.astimezone(zona()).strftime("%d-%m-%Y %H:%M")

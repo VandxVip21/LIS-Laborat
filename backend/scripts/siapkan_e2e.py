@@ -4,7 +4,7 @@ Hanya mau berjalan pada database yang namanya berakhiran _test, supaya tidak per
 mengosongkan database produksi atau pengembangan karena salah DATABASE_URL.
 
     DATABASE_URL=postgresql+asyncpg://lis:devpass@127.0.0.1:5434/lis_test \
-    LIS_PASSWORD_AWAL=awalan123 uv run python scripts/siapkan_e2e.py
+    LIS_PASSWORD_AWAL=awalan12345 uv run python scripts/siapkan_e2e.py
 """
 import asyncio
 import os
@@ -19,7 +19,9 @@ BACKEND = Path(__file__).resolve().parents[1]
 AKUN = [
     ("sampling1", "Petugas Sampling", "SAMPLING", None),
     ("analis1", "Analis Uji", "ANALIS", None),
+    ("analis2", "Analis Verifikator", "ANALIS", None),
     ("drpk1", "dr. Validator Uji, Sp.PK", "DOKTER_PK", "SIP-PK-UJI"),
+    ("admin1", "Admin Lab Uji", "ADMIN", None),
 ]
 
 

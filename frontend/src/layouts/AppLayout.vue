@@ -1,6 +1,6 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
-import { useRouter } from 'vue-router'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { useRoute, useRouter } from 'vue-router'
 import { useSesi } from '@/stores/sesi'
 import { get } from '@/api/client'
 import type { Peringatan } from '@/api/tipe'
@@ -18,7 +18,10 @@ async function muatPeringatan() {
   if (!lab.value) return
   try { peringatan.value = await get<Peringatan>('/hasil/peringatan', { latar: true }) } catch { /* banner tidak wajib */ }
 }
-onMounted(() => { muatPeringatan(); jedaPeringatan = setInterval(muatPeringatan, 60_000) })
+// Sesi bisa selesai dimuat setelah layout terpasang; muat begitu peran diketahui dan tiap pindah halaman.
+const rute = useRoute()
+watch([lab, () => rute.fullPath], ([v]) => { if (v) muatPeringatan() }, { immediate: true })
+onMounted(() => { jedaPeringatan = setInterval(muatPeringatan, 60_000) })
 onBeforeUnmount(() => clearInterval(jedaPeringatan))
 const menuAdmin = computed(() => MENU_ADMIN.filter((m) => peran.value && m.peran.includes(peran.value)))
 

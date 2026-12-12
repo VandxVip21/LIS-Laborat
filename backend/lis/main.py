@@ -13,6 +13,9 @@ METODE_UBAH = {"POST", "PUT", "PATCH", "DELETE"}
 
 def create_app() -> FastAPI:
     settings = get_settings()
+    from lis.core.config import periksa_produksi
+
+    periksa_produksi(settings)
     app = FastAPI(title="LIS API", version="0.1.0", docs_url="/api/docs", openapi_url="/api/openapi.json")
     if settings.cors_origins:
         app.add_middleware(

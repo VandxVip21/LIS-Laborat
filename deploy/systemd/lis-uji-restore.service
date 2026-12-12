@@ -1,0 +1,10 @@
+[Unit]
+Description=Uji restore backup LIS ke database sementara
+After=postgresql.service
+
+[Service]
+Type=oneshot
+User=lis
+Group=lis
+EnvironmentFile=/etc/lis/backup.env
+ExecStart=/opt/lis/deploy/uji-restore.sh

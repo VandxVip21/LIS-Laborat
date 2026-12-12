@@ -1,0 +1,10 @@
+[Unit]
+Description=Backup database LIS tiap hari 01:30
+
+[Timer]
+OnCalendar=*-*-* 01:30:00
+Persistent=true
+RandomizedDelaySec=5min
+
+[Install]
+WantedBy=timers.target

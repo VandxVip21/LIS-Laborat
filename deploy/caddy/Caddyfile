@@ -1,0 +1,14 @@
+# Caddy: HTTPS otomatis. Ganti nama host sesuai DNS intranet RS.
+# Untuk host intranet tanpa sertifikat publik, `tls internal` membuat CA lokal:
+# pasang sertifikat root Caddy (/var/lib/caddy/.local/share/caddy/pki/authorities/local/root.crt) di PC lab.
+lis.rumahsakit.local {
+	tls internal
+	encode gzip
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "DENY"
+		Referrer-Policy "same-origin"
+	}
+	reverse_proxy 127.0.0.1:8000
+}

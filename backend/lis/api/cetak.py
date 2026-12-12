@@ -61,7 +61,13 @@ class Validator(BaseModel):
     waktu: datetime
 
 
+class Dokumen(BaseModel):
+    kode: str
+    diterbitkan: datetime
+
+
 class CetakHasil(BaseModel):
+    dokumen: Dokumen | None
     pengaturan: dict[str, str]
     order: OrderDetail
     sementara: bool
@@ -99,9 +105,14 @@ async def hasil(order_id: int, request: Request, db: AsyncSession = Depends(get_
         .where(Hasil.order_id == order_id, Hasil.status == "VALIDASI")
         .order_by(Hasil.validated_at.desc()).limit(1)
     )).one()
-    await catat_audit(db, u.id, "CETAK_HASIL", "lab_order", o.id, {"no_lab": o.no_lab}, ip_dari(request))
+    from lis.services.dokumen import terbitkan
+
+    dok = await terbitkan(db, order_id, u)
+    await catat_audit(db, u.id, "CETAK_HASIL", "lab_order", o.id,
+                      {"no_lab": o.no_lab, **({"dokumen": dok.kode[:8]} if dok else {})}, ip_dari(request))
     await db.commit()
     return CetakHasil(
+        dokumen=Dokumen(kode=dok.kode, diterbitkan=dok.dibuat_at) if dok else None,
         pengaturan=await pengaturan(db), order=o, sementara=len(valid) < len(baris),
         kategori=[KategoriCetak(nama=k, baris=v) for k, v in kategori.items()],
         validator=Validator(nama=terakhir[0].nama, no_sip=terakhir[0].no_sip, waktu=terakhir[1]),

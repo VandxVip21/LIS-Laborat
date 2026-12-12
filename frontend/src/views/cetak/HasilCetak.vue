@@ -4,6 +4,7 @@ import { get } from '@/api/client'
 import type { OrderDetail } from '@/api/tipe'
 import { tanggal, tanggalJam } from '@/lib/format'
 import { useSesi } from '@/stores/sesi'
+import QRCode from 'qrcode'
 
 interface BarisCetak { kode: string; nama: string; nilai: string | null; flag: string | null; satuan: string | null; rujukan_teks: string | null; metode: string | null; catatan: string | null; revisi: number }
 interface DataCetak {
@@ -12,6 +13,7 @@ interface DataCetak {
   sementara: boolean
   kategori: { nama: string; baris: BarisCetak[] }[]
   validator: { nama: string; no_sip: string | null; waktu: string } | null
+  dokumen: { kode: string; diterbitkan: string } | null
 }
 const props = defineProps<{ id: string }>()
 const sesi = useSesi()
@@ -19,8 +21,11 @@ const data = ref<DataCetak | null>(null)
 const galat = ref('')
 const dicetak = new Date().toISOString()
 
+const qr = ref('')
+const urlVerifikasi = computed(() => (data.value?.dokumen ? `${location.origin}/v/${data.value.dokumen.kode}` : ''))
 onMounted(async () => {
   try { data.value = await get<DataCetak>(`/cetak/hasil/${props.id}`) } catch (e) { galat.value = (e as Error).message }
+  if (urlVerifikasi.value) qr.value = await QRCode.toDataURL(urlVerifikasi.value, { margin: 0, width: 160, errorCorrectionLevel: 'M' })
 })
 const adaMetode = computed(() => data.value?.kategori.some((k) => k.baris.some((b) => b.metode)) ?? false)
 const menyimpang = (f: string | null) => !!f && f !== 'N'
@@ -84,6 +89,11 @@ const cetak = () => window.print()
       <p class="keterangan">L/H: di bawah/di atas nilai rujukan. LL/HH: nilai kritis, sudah dilaporkan ke pengirim.</p>
 
       <footer class="penutup">
+        <div v-if="data.dokumen" class="keaslian">
+          <img v-if="qr" :src="qr" alt="Kode QR verifikasi keaslian" />
+          <p>Pindai untuk memeriksa keaslian dan memastikan tidak ada revisi yang lebih baru.<br />
+            <span class="kode-dok">{{ urlVerifikasi }}</span></p>
+        </div>
         <div class="validator" v-if="data.validator">
           <p>Divalidasi secara elektronik oleh</p>
           <p class="nama">{{ data.validator.nama }}</p>
@@ -132,7 +142,12 @@ h1 { font-size: 12.5pt; text-align: center; margin: 5mm 0 3mm; }
 .revisi { font-size: 8.5pt; font-style: italic; }
 .catatan td { font-style: italic; color: #333; }
 .keterangan { font-size: 8.5pt; color: #333; margin: 2mm 0 0; }
-.penutup { margin-top: 8mm; break-inside: avoid; page-break-inside: avoid; }
+.penutup { margin-top: 8mm; break-inside: avoid; page-break-inside: avoid; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 4mm; }
+.keaslian { display: flex; gap: 3mm; align-items: flex-end; width: 95mm; font-size: 7.5pt; color: #333; }
+.keaslian img { width: 22mm; height: 22mm; }
+.keaslian p { margin: 0; }
+.kode-dok { font-family: ui-monospace, monospace; word-break: break-all; }
+.dicetak { flex-basis: 100%; }
 .validator { margin-left: auto; width: 70mm; text-align: center; }
 .validator p { margin: 0; }
 .validator .nama { font-weight: 700; margin-top: 10mm; }

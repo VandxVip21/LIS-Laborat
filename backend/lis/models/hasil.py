@@ -2,6 +2,7 @@ from datetime import datetime
 from decimal import Decimal
 
 from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, SmallInteger, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column
 
 from lis.models.base import Base, pilihan, waktu_sekarang
@@ -67,3 +68,16 @@ class NilaiKritisLapor(Base):
     read_back: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     waktu_lapor: Mapped[datetime] = waktu_sekarang()
     petugas_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+
+
+class DokumenHasil(Base):
+    """Lembar hasil final yang pernah dicetak; kode dipasang sebagai QR untuk verifikasi keaslian (temuan T7)."""
+    __tablename__ = "dokumen_hasil"
+    __table_args__ = (UniqueConstraint("order_id", "hash_isi", name="uq_dokumen_isi"),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("lab_order.id", ondelete="CASCADE"), index=True)
+    kode: Mapped[str] = mapped_column(String(40), unique=True)
+    hash_isi: Mapped[str] = mapped_column(String(64))
+    isi: Mapped[dict] = mapped_column(JSONB)
+    dibuat_oleh: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    dibuat_at: Mapped[datetime] = waktu_sekarang()

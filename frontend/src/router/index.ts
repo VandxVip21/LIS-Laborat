@@ -18,6 +18,7 @@ const LAB: Peran[] = ['ADMIN', 'ANALIS', 'DOKTER_PK']
 const routes: RouteRecordRaw[] = [
   { path: '/masuk', name: 'masuk', component: () => import('@/views/MasukView.vue'), meta: { publik: true, polos: true, judul: 'Masuk' } },
   { path: '/ganti-password', name: 'ganti-password', component: () => import('@/views/GantiPasswordView.vue'), meta: { polos: true, judul: 'Ganti password' } },
+  { path: '/v/:kode', name: 'verifikasi', component: () => import('@/views/VerifikasiView.vue'), props: true, meta: { publik: true, polos: true, judul: 'Verifikasi hasil' } },
   { path: '/keamanan/mfa', name: 'mfa', component: () => import('@/views/MfaView.vue'), meta: { polos: true, judul: 'Verifikasi dua langkah' } },
   { path: '/', name: 'beranda', redirect: () => ({ name: halamanAwal(useSesi().pengguna?.peran ?? 'KASIR') }) },
   { path: '/registrasi', name: 'registrasi', component: () => import('@/views/RegistrasiView.vue'), meta: { peran: ['ADMIN', 'SAMPLING', 'ANALIS', 'KASIR'], judul: 'Registrasi' } },
@@ -39,6 +40,8 @@ const routes: RouteRecordRaw[] = [
 export const router = createRouter({ history: createWebHistory(), routes })
 
 router.beforeEach(async (to) => {
+  // Halaman publik selain masuk (verifikasi QR) tidak memeriksa sesi sama sekali.
+  if (to.meta.publik && to.name !== 'masuk') return true
   const sesi = useSesi()
   if (!sesi.dimuat) await sesi.muat()
   if (to.meta.publik) return sesi.pengguna && to.name === 'masuk' ? { name: 'beranda' } : true

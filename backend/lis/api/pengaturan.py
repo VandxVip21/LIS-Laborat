@@ -24,6 +24,7 @@ BAWAAN = {
     "batas_akun_tidak_aktif_hari": "90",
     "lama_simpan_spesimen_hari": "7",
     "wajib_mfa": "1",
+    "wajib_qc": "1",
 }
 # kunci -> (min, maks, keterangan satuan)
 RENTANG = {
@@ -35,6 +36,7 @@ RENTANG = {
     "batas_akun_tidak_aktif_hari": (30, 365, "hari"),
     "lama_simpan_spesimen_hari": (1, 365, "hari"),
     "wajib_mfa": (0, 1, "0 (tidak) atau 1 (ya)"),
+    "wajib_qc": (0, 1, "0 (tidak) atau 1 (ya)"),
 }
 MAKS_LOGO = 200 * 1024
 

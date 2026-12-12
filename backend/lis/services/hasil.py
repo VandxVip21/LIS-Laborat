@@ -399,6 +399,9 @@ async def validasi(db: AsyncSession, ids: list[int], user: User) -> int:
     o, baris = await _ambil_hasil(db, ids)
     _wajib_status(baris, "VERIFIKASI", "divalidasi")
     await _pemisahan_tugas(db, o, baris, "verified_by", "VALIDASI", user)
+    from lis.services.qc import cek_sebelum_validasi
+
+    await cek_sebelum_validasi(db, baris)
     sekarang = datetime.now(UTC)
     for h, _ in baris:
         h.status, h.validated_by, h.validated_at = "VALIDASI", user.id, sekarang

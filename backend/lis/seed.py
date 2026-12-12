@@ -7,7 +7,7 @@ from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from lis.models import (
-    Alat, AlatTestMap, Dokter, LabKategori, LabTest, LabTestPanel, NilaiRujukan, Pasien, Penjamin, Role,
+    Alat, AlatTestMap, Dokter, QcMaterial, LabKategori, LabTest, LabTestPanel, NilaiRujukan, Pasien, Penjamin, Role,
     SpesimenTipe, Unit,
 )
 
@@ -94,4 +94,11 @@ async def seed_contoh(s: AsyncSession) -> None:
     for alat_id, kode_alat, kode in [(1, "WBC", "WBC"), (1, "HGB", "HGB"), (1, "HCT", "HCT"), (1, "PLT", "PLT"),
                                      (2, "GLU", "GDS")]:
         s.add(AlatTestMap(alat_id=alat_id, kode_alat=kode_alat, test_id=tes[kode]))
+    # Material QC contoh: HGB dua level di Sysmex (temuan audit T2).
+    s.add_all([
+        QcMaterial(alat_id=1, test_id=tes["HGB"], nama_kontrol="XN Check", no_lot="2611A", level="L1",
+                   target_mean=D("6.20"), target_sd=D("0.20")),
+        QcMaterial(alat_id=1, test_id=tes["HGB"], nama_kontrol="XN Check", no_lot="2611A", level="L2",
+                   target_mean=D("12.40"), target_sd=D("0.30")),
+    ])
     await s.flush()

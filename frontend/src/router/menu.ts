@@ -10,6 +10,7 @@ export const MENU: ItemMenu[] = [
   { nama: 'sampling', label: 'Sampling', peran: ['ADMIN', 'SAMPLING', 'ANALIS'], keterangan: 'Ambil sampel, cetak label' },
   { nama: 'penerimaan', label: 'Penerimaan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Scan tabung masuk lab' },
   { nama: 'penyimpanan', label: 'Penyimpanan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Simpan dan musnahkan sampel' },
+  { nama: 'qc', label: 'QC harian', peran: ['ADMIN', 'ANALIS', 'DOKTER_PK'], keterangan: 'Kontrol mutu sebelum rilis' },
   { nama: 'hasil', label: 'Hasil', peran: ['ADMIN', 'ANALIS', 'DOKTER_PK'], keterangan: 'Isi, verifikasi, validasi' },
   { nama: 'order', label: 'Daftar order', peran: SEMUA, keterangan: 'Cari order, cetak hasil' },
 ]

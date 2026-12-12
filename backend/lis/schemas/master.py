@@ -1,0 +1,176 @@
+from decimal import Decimal
+from typing import Literal
+
+from pydantic import BaseModel, ConfigDict, Field
+
+Peran = Literal["ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR"]
+
+
+class _Baca(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+
+# --- Dokter ---
+class DokterTulis(BaseModel):
+    kode: str = Field(min_length=1, max_length=20)
+    nama: str = Field(min_length=1, max_length=100)
+    spesialis: str | None = None
+    ihs_practitioner: str | None = None
+    aktif: bool = True
+
+
+class DokterBaca(_Baca, DokterTulis):
+    id: int
+
+
+# --- Unit ---
+class UnitTulis(BaseModel):
+    kode: str = Field(min_length=1, max_length=20)
+    nama: str = Field(min_length=1, max_length=100)
+    tipe: Literal["RAJAL", "RANAP", "IGD", "MCU", "LUAR"]
+
+
+class UnitBaca(_Baca, UnitTulis):
+    id: int
+
+
+# --- Penjamin ---
+class PenjaminTulis(BaseModel):
+    kode: str = Field(min_length=1, max_length=20)
+    nama: str = Field(min_length=1, max_length=100)
+
+
+class PenjaminBaca(_Baca, PenjaminTulis):
+    id: int
+
+
+# --- Kategori ---
+class KategoriTulis(BaseModel):
+    nama: str = Field(min_length=1, max_length=60)
+    urutan: int = 0
+
+
+class KategoriBaca(_Baca, KategoriTulis):
+    id: int
+
+
+# --- Tipe spesimen ---
+class SpesimenTipeTulis(BaseModel):
+    kode: str = Field(min_length=1, max_length=20)
+    nama: str = Field(min_length=1, max_length=60)
+    warna_tabung: str | None = None
+    volume_ml: Decimal | None = None
+    stabilitas_jam: int | None = None
+    snomed_code: str | None = None
+
+
+class SpesimenTipeBaca(_Baca, SpesimenTipeTulis):
+    id: int
+
+
+# --- Pemeriksaan ---
+class PemeriksaanTulis(BaseModel):
+    kode: str = Field(min_length=1, max_length=20)
+    nama: str = Field(min_length=1, max_length=100)
+    kategori_id: int
+    spesimen_tipe_id: int | None = None
+    is_panel: bool = False
+    is_orderable: bool = True
+    tipe_hasil: Literal["NUMERIK", "TEKS", "PILIHAN", "HITUNG"] = "NUMERIK"
+    rumus: str | None = None
+    pilihan_hasil: str | None = None
+    satuan: str | None = None
+    desimal: int = Field(1, ge=0, le=4)
+    metode: str | None = None
+    loinc_code: str | None = None
+    tat_menit: int | None = None
+    tarif: Decimal = Decimal(0)
+    urutan_cetak: int = 0
+    aktif: bool = True
+
+
+class Anggota(BaseModel):
+    test_id: int
+    kode: str
+    nama: str
+    urutan: int
+
+
+class PemeriksaanBaca(_Baca, PemeriksaanTulis):
+    id: int
+    kategori_nama: str
+    spesimen_kode: str | None
+    anggota: list[Anggota] = []
+
+
+class AnggotaTulis(BaseModel):
+    test_id: int
+    urutan: int = 0
+
+
+class RujukanTulis(BaseModel):
+    jk: Literal["L", "P", "S"] = "S"
+    umur_min_hari: int = Field(0, ge=0)
+    umur_max_hari: int = Field(54750, ge=0)
+    nilai_min: Decimal | None = None
+    nilai_max: Decimal | None = None
+    kritis_min: Decimal | None = None
+    kritis_max: Decimal | None = None
+    teks_rujukan: str | None = None
+
+
+class RujukanBaca(_Baca, RujukanTulis):
+    id: int
+
+
+# --- Alat ---
+class AlatTulis(BaseModel):
+    nama: str = Field(min_length=1, max_length=100)
+    merk: str | None = None
+    protokol: Literal["ASTM", "HL7", "LIS2-A2", "FILE", "LAINNYA"]
+    koneksi: Literal["SERIAL", "TCP_SERVER", "TCP_CLIENT", "FOLDER"]
+    host: str | None = None
+    port: str | None = None
+    bidirectional: bool = False
+    aktif: bool = True
+
+
+class AlatBaca(_Baca, AlatTulis):
+    id: int
+
+
+class MappingTulis(BaseModel):
+    kode_alat: str = Field(min_length=1, max_length=30)
+    test_id: int
+    faktor: Decimal = Decimal(1)
+
+
+class MappingBaca(MappingTulis):
+    test_kode: str
+
+
+# --- User ---
+class UserBuat(BaseModel):
+    username: str = Field(min_length=3, max_length=50, pattern=r"^[a-zA-Z0-9_.-]+$")
+    nama: str = Field(min_length=1, max_length=100)
+    peran: Peran
+    password: str = Field(min_length=8, max_length=128)
+    no_sip: str | None = None
+
+
+class UserUbah(BaseModel):
+    nama: str | None = Field(None, min_length=1, max_length=100)
+    peran: Peran | None = None
+    aktif: bool | None = None
+    no_sip: str | None = None
+    password: str | None = Field(None, min_length=8, max_length=128)
+
+
+class UserBaca(_Baca):
+    id: int
+    username: str
+    nama: str
+    peran: str
+    no_sip: str | None
+    aktif: bool
+    wajib_ganti_password: bool

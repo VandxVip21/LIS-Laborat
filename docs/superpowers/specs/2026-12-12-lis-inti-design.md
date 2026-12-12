@@ -185,7 +185,7 @@ Aturan:
 
 ### 5.7 Frontend
 
-- Vue 3 + Vite + TypeScript, Vue Router, Pinia, PrimeVue (tabel data, form, dialog). Bahasa antarmuka Indonesia, tanggal `dd-mm-yyyy`, jam WIB.
+- Vue 3 + Vite + TypeScript, Vue Router, Pinia, Naive UI (MIT; PrimeVue 5 kini berlisensi komersial). Bahasa antarmuka Indonesia, tanggal `dd-mm-yyyy`, jam WIB.
 - Halaman:
   - **Masuk**, ganti password
   - **Registrasi**: cari/daftar pasien, buat order

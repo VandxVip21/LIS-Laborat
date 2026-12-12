@@ -1,6 +1,8 @@
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse
+from pathlib import Path
+
+from fastapi.responses import FileResponse, JSONResponse
 
 from lis.api import audit, auth, cetak, hasil, health, master, order, pasien, pengaturan, spesimen, users
 from lis.core.config import get_settings
@@ -32,7 +34,24 @@ def create_app() -> FastAPI:
     pasang_handler(app)
     for r in (health.router, auth.router, users.router, master.router, pasien.router, order.router, spesimen.router, hasil.router, cetak.router, pengaturan.router, audit.router):
         app.include_router(r, prefix="/api/v1")
+    if settings.frontend_dist:
+        _pasang_spa(app, Path(settings.frontend_dist))
     return app
+
+
+def _pasang_spa(app: FastAPI, dist: Path) -> None:
+    """Layani hasil build Vue di / (satu origin dengan API). Rute SPA jatuh ke index.html,
+    kecuali /api/* yang tetap 404 JSON."""
+    indeks = dist / "index.html"
+
+    @app.get("/{path:path}", include_in_schema=False)
+    async def spa(path: str):
+        if path.startswith("api/"):
+            return JSONResponse({"detail": "Tidak ditemukan.", "kode": "TIDAK_DITEMUKAN"}, status_code=404)
+        berkas = (dist / path).resolve()
+        if path and berkas.is_file() and berkas.is_relative_to(dist.resolve()):
+            return FileResponse(berkas)
+        return FileResponse(indeks)
 
 
 app = create_app()

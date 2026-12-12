@@ -1,7 +1,8 @@
+from datetime import datetime
 from decimal import Decimal
 from typing import Literal
 
-from pydantic import BaseModel, ConfigDict, Field
+from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 Peran = Literal["ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR"]
 
@@ -174,3 +175,14 @@ class UserBaca(_Baca):
     no_sip: str | None
     aktif: bool
     wajib_ganti_password: bool
+    terakhir_login: datetime | None
+    mfa_aktif: bool = Field(validation_alias="totp_aktif")
+    terkunci_sampai: datetime | None = Field(exclude=True)
+
+    @computed_field
+    @property
+    def terkunci(self) -> bool:
+        from datetime import UTC
+        from datetime import datetime as dt
+
+        return bool(self.terkunci_sampai and self.terkunci_sampai > dt.now(UTC))

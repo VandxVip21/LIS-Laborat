@@ -38,8 +38,19 @@ async def _buat_user(username: str, nama: str, peran: str = "ADMIN", no_sip: str
         if (await s.execute(select(User.id).where(User.username == username))).first():
             raise SystemExit(f"Username {username!r} sudah dipakai.")
         role_id = (await s.execute(select(Role.id).where(Role.kode == peran))).scalar_one()
+        from lis.core.security import cek_kekuatan
+
         dari_env = os.environ.get("LIS_PASSWORD_AWAL")
-        password = dari_env or secrets.token_urlsafe(9)
+        if dari_env:
+            cek_kekuatan(dari_env, username)
+        password = dari_env
+        while password is None:
+            calon = secrets.token_urlsafe(12)
+            try:
+                cek_kekuatan(calon, username)
+                password = calon
+            except Exception:
+                continue
         s.add(User(username=username, nama=nama, role_id=role_id, no_sip=no_sip, password_hash=hash_password(password),
                    wajib_ganti_password=True))
         await s.commit()

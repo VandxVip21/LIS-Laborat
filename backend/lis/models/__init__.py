@@ -6,11 +6,11 @@ from lis.models.master import (
 )
 from lis.models.order import LabOrder, LabOrderItem, Spesimen
 from lis.models.qc import QcHasil, QcMaterial
-from lis.models.sistem import AuditLog, IntegrasiOutbox, NomorUrut, Pengaturan, Role, Sesi, User
+from lis.models.sistem import AuditLog, IntegrasiOutbox, NomorUrut, PasswordRiwayat, Pengaturan, Role, Sesi, User
 
 __all__ = [
     "Alat", "AlatTestMap", "AuditLog", "Base", "Dokter", "Hasil", "HasilRiwayat", "InstrumentMessage",
     "IntegrasiOutbox", "LabKategori", "LabOrder", "LabOrderItem", "LabTest", "LabTestPanel",
-    "NilaiKritisLapor", "NilaiRujukan", "NomorUrut", "Pasien", "Pengaturan", "Penjamin", "QcHasil",
+    "NilaiKritisLapor", "NilaiRujukan", "NomorUrut", "Pasien", "PasswordRiwayat", "Pengaturan", "Penjamin", "QcHasil",
     "QcMaterial", "Role", "Sesi", "Spesimen", "SpesimenTipe", "Unit", "User",
 ]

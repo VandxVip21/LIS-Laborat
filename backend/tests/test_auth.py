@@ -16,7 +16,8 @@ async def test_masuk_berhasil_set_cookie(client):
     saya = await client.get("/auth/saya")
     assert saya.status_code == 200
     assert saya.json() == {"id": 1, "username": "u_analis", "nama": "Pengguna ANALIS", "peran": "ANALIS",
-                           "wajib_ganti_password": False}
+                           "wajib_ganti_password": False, "alasan_ganti_password": None, "mfa_aktif": False,
+                           "wajib_mfa": False}
 
 
 async def test_password_salah_401(client):
@@ -102,11 +103,11 @@ async def test_tanpa_sesi_401(client):
 
 async def test_ganti_password(masuk, db):
     c = await masuk("ANALIS")
-    r = await c.post("/auth/ganti-password", json={"lama": "keliru", "baru": "passwordbaru1"})
+    r = await c.post("/auth/ganti-password", json={"lama": "keliru", "baru": "sandiBaru2026"})
     assert r.status_code == 409 and r.json()["kode"] == "PASSWORD_LAMA_SALAH"
     r = await c.post("/auth/ganti-password", json={"lama": PASSWORD_UJI, "baru": "pendek"})
     assert r.status_code == 422
-    r = await c.post("/auth/ganti-password", json={"lama": PASSWORD_UJI, "baru": "passwordbaru1"})
+    r = await c.post("/auth/ganti-password", json={"lama": PASSWORD_UJI, "baru": "sandiBaru2026"})
     assert r.status_code == 204
 
 
@@ -116,7 +117,7 @@ async def test_wajib_ganti_password_memblokir_endpoint_lain(app, db, client):
     assert r.json()["wajib_ganti_password"] is True
     r = await client.get("/uji/admin-saja")
     assert r.status_code == 403 and r.json()["kode"] == "WAJIB_GANTI_PASSWORD"
-    await client.post("/auth/ganti-password", json={"lama": PASSWORD_UJI, "baru": "passwordbaru1"})
+    await client.post("/auth/ganti-password", json={"lama": PASSWORD_UJI, "baru": "sandiBaru2026"})
     assert (await client.get("/uji/admin-saja")).status_code == 200
 
 

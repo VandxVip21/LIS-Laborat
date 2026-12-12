@@ -109,14 +109,14 @@ async def test_protokol_tidak_valid_422(masuk):
 
 async def test_buat_user_dan_nonaktifkan(masuk, client):
     c = await masuk("ADMIN")
-    r = await c.post("/users", json={"username": "rina", "nama": "Rina", "peran": "ANALIS", "password": "awalan123"})
+    r = await c.post("/users", json={"username": "rina", "nama": "Rina", "peran": "ANALIS", "password": "awalan12345"})
     assert r.status_code == 201, r.text
     uid = r.json()["id"]
     assert r.json()["wajib_ganti_password"] is True
-    assert (await client.post("/auth/masuk", json={"username": "rina", "password": "awalan123"})).status_code == 200
+    assert (await client.post("/auth/masuk", json={"username": "rina", "password": "awalan12345"})).status_code == 200
     assert (await c.put(f"/users/{uid}", json={"aktif": False})).status_code == 200
     assert (await client.get("/auth/saya")).status_code == 401
-    assert (await client.post("/auth/masuk", json={"username": "rina", "password": "awalan123"})).status_code == 401
+    assert (await client.post("/auth/masuk", json={"username": "rina", "password": "awalan12345"})).status_code == 401
     daftar = (await c.get("/users")).json()
     assert "password_hash" not in daftar[0]
 

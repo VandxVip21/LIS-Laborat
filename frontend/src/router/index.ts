@@ -18,6 +18,7 @@ const LAB: Peran[] = ['ADMIN', 'ANALIS', 'DOKTER_PK']
 const routes: RouteRecordRaw[] = [
   { path: '/masuk', name: 'masuk', component: () => import('@/views/MasukView.vue'), meta: { publik: true, polos: true, judul: 'Masuk' } },
   { path: '/ganti-password', name: 'ganti-password', component: () => import('@/views/GantiPasswordView.vue'), meta: { polos: true, judul: 'Ganti password' } },
+  { path: '/keamanan/mfa', name: 'mfa', component: () => import('@/views/MfaView.vue'), meta: { polos: true, judul: 'Verifikasi dua langkah' } },
   { path: '/', name: 'beranda', redirect: () => ({ name: halamanAwal(useSesi().pengguna?.peran ?? 'KASIR') }) },
   { path: '/registrasi', name: 'registrasi', component: () => import('@/views/RegistrasiView.vue'), meta: { peran: ['ADMIN', 'SAMPLING', 'ANALIS', 'KASIR'], judul: 'Registrasi' } },
   { path: '/order', name: 'order', component: () => import('@/views/OrderDaftarView.vue'), meta: { peran: SEMUA, judul: 'Daftar order' } },
@@ -43,6 +44,7 @@ router.beforeEach(async (to) => {
   if (to.meta.publik) return sesi.pengguna && to.name === 'masuk' ? { name: 'beranda' } : true
   if (!sesi.pengguna) return { name: 'masuk', query: { kembali: to.fullPath } }
   if (sesi.pengguna.wajib_ganti_password && to.name !== 'ganti-password') return { name: 'ganti-password' }
+  if (!sesi.pengguna.wajib_ganti_password && sesi.pengguna.wajib_mfa && !sesi.pengguna.mfa_aktif && to.name !== 'mfa') return { name: 'mfa' }
   if (to.meta.peran && !to.meta.peran.includes(sesi.pengguna.peran)) return { name: halamanAwal(sesi.pengguna.peran) }
   return true
 })

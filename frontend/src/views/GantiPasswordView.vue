@@ -13,7 +13,8 @@ const ulang = ref('')
 const galat = ref('')
 const proses = ref(false)
 const wajib = computed(() => sesi.pengguna?.wajib_ganti_password)
-const valid = computed(() => baru.value.length >= 8 && baru.value === ulang.value && lama.value)
+const valid = computed(() => baru.value.length >= 10 && baru.value === ulang.value && lama.value)
+const kedaluwarsa = computed(() => sesi.pengguna?.alasan_ganti_password === 'KEDALUWARSA')
 
 async function simpan() {
   galat.value = ''
@@ -34,12 +35,18 @@ async function simpan() {
   <div class="layar">
     <section class="kartu">
       <h1>Ganti password</h1>
-      <p class="sub" v-if="wajib">Ini login pertama Anda. Buat password baru sebelum mulai bekerja.</p>
+      <p class="sub" v-if="wajib && kedaluwarsa">Password Anda sudah melewati masa berlakunya. Buat password baru sebelum melanjutkan.</p>
+      <p class="sub" v-else-if="wajib">Ini login pertama Anda, atau password Anda baru direset admin. Buat password baru sebelum mulai bekerja.</p>
+      <ul class="aturan">
+        <li>Minimal 10 karakter, berisi huruf dan angka</li>
+        <li>Tidak memuat username Anda</li>
+        <li>Berbeda dari 5 password terakhir</li>
+      </ul>
       <NForm @submit.prevent="simpan">
         <NFormItem label="Password sekarang" :show-feedback="false" class="baris">
           <NInput v-model:value="lama" type="password" :input-props="{ autocomplete: 'current-password' }" />
         </NFormItem>
-        <NFormItem label="Password baru (minimal 8 karakter)" :show-feedback="false" class="baris">
+        <NFormItem label="Password baru" :show-feedback="false" class="baris">
           <NInput v-model:value="baru" type="password" :input-props="{ autocomplete: 'new-password' }" />
         </NFormItem>
         <NFormItem label="Ulangi password baru" :show-feedback="false" class="baris">
@@ -61,4 +68,5 @@ async function simpan() {
 .baris { margin-bottom: 0.9rem; }
 .galat { color: var(--critical); margin: 0 0 0.8rem; }
 .batal { margin-top: 0.5rem; }
+.aturan { margin: 0 0 1.1rem; padding-left: 1.1rem; color: var(--ink-2); font-size: 0.92rem; }
 </style>

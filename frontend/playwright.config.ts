@@ -26,7 +26,7 @@ export default defineConfig({
     timeout: 120_000,
     env: {
       DATABASE_URL: DB,
-      LIS_PASSWORD_AWAL: 'awalan123',
+      LIS_PASSWORD_AWAL: 'awalan12345',
       FRONTEND_DIST: '../frontend/dist',
       COOKIE_SECURE: 'false',
       SECRET_KEY: 'kunci-e2e',

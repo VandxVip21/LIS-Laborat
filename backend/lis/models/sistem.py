@@ -31,12 +31,24 @@ class User(Base):
     wajib_ganti_password: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     gagal_login: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     terkunci_sampai: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    password_diganti_at: Mapped[datetime] = waktu_sekarang()
+    totp_rahasia: Mapped[str | None] = mapped_column(String(200))  # terenkripsi (lis.core.sandi)
+    totp_aktif: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    totp_langkah_terakhir: Mapped[int | None] = mapped_column(BigInteger)
 
     role: Mapped[Role] = relationship(lazy="joined")
 
     @property
     def peran(self) -> str:
         return self.role.kode
+
+
+class PasswordRiwayat(Base):
+    __tablename__ = "password_riwayat"
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    user_id: Mapped[int] = mapped_column(ForeignKey("users.id", ondelete="CASCADE"), index=True)
+    password_hash: Mapped[str] = mapped_column(String(255))
+    waktu: Mapped[datetime] = waktu_sekarang()
 
 
 class Sesi(Base):

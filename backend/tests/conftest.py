@@ -56,6 +56,10 @@ async def db_bersih(skema):
         await conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER audit_log_tolak_truncate"))
     async with SessionLocal() as s:
         await seed_master(s)
+        # MFA wajib (bawaan produksi) dimatikan untuk tes lain; tes MFA menyalakannya sendiri.
+        from lis.models import Pengaturan
+
+        s.add(Pengaturan(kunci="wajib_mfa", nilai="0"))
         await s.commit()
     yield
 

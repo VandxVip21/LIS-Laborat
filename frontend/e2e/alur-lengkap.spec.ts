@@ -3,8 +3,8 @@ import path from 'node:path'
 
 // Satu skenario dari registrasi sampai cetak hasil. Tiap langkah memakai akun dengan peran yang sesuai.
 // Akun dibuat oleh backend/scripts/siapkan_e2e.py dengan password awal yang wajib diganti saat masuk pertama.
-const AWAL = 'awalan123'
-const BARU = 'labuji123'
+const AWAL = 'awalan12345'
+const BARU = 'Labuji-2026'
 const GAMBAR = path.resolve(import.meta.dirname, '../../docs/images')
 const sudahGanti = new Set<string>()
 

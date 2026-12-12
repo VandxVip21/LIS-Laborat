@@ -17,8 +17,8 @@ export const useSesi = defineStore('sesi', () => {
     }
   }
 
-  async function masuk(username: string, password: string) {
-    pengguna.value = await post<Pengguna>('/auth/masuk', { username, password })
+  async function masuk(username: string, password: string, otp?: string) {
+    pengguna.value = await post<Pengguna>('/auth/masuk', { username, password, ...(otp ? { otp } : {}) })
     dimuat.value = true
   }
 

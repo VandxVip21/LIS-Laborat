@@ -11,6 +11,7 @@ from lis.core.security import hash_token
 from lis.models import Sesi, User
 
 COOKIE = "lis_sesi"
+PERAN_MFA = ("ADMIN", "DOKTER_PK")
 
 
 class BelumMasuk(AturanDilanggar):
@@ -36,9 +37,38 @@ async def pengguna_aktif(request: Request, db: AsyncSession = Depends(get_db)) -
     if request.headers.get("x-lis-latar") != "1":
         sesi.kedaluwarsa = sekarang + timedelta(hours=get_settings().sesi_idle_jam)
         await db.commit()
-    if user.wajib_ganti_password and not request.url.path.startswith("/api/v1/auth/"):
-        raise Ditolak("WAJIB_GANTI_PASSWORD", "Ganti password terlebih dahulu.")
+    if not request.url.path.startswith("/api/v1/auth/"):
+        if user.wajib_ganti_password:
+            raise Ditolak("WAJIB_GANTI_PASSWORD", "Ganti password terlebih dahulu.")
+        if await wajib_mfa(db, user) and not user.totp_aktif:
+            raise Ditolak("WAJIB_MFA", "Aktifkan verifikasi dua langkah terlebih dahulu.")
     return user
+
+
+async def wajib_mfa(db: AsyncSession, user: User) -> bool:
+    """ADMIN dan DOKTER_PK wajib MFA bila pengaturan wajib_mfa = 1 (temuan audit T10)."""
+    if user.peran not in PERAN_MFA:
+        return False
+    from lis.api.pengaturan import angka
+
+    return await angka(db, "wajib_mfa") == 1
+
+
+async def pengguna_dari(db: AsyncSession, user: User):
+    from lis.schemas.auth import Pengguna
+
+    return Pengguna(id=user.id, username=user.username, nama=user.nama, peran=user.peran,
+                    wajib_ganti_password=user.wajib_ganti_password,
+                    alasan_ganti_password=(("KEDALUWARSA" if await password_kedaluwarsa(db, user) else "AWAL")
+                                           if user.wajib_ganti_password else None),
+                    mfa_aktif=user.totp_aktif, wajib_mfa=await wajib_mfa(db, user))
+
+
+async def password_kedaluwarsa(db: AsyncSession, user: User) -> bool:
+    from lis.api.pengaturan import angka
+
+    hari = await angka(db, "masa_berlaku_password_hari")
+    return hari > 0 and user.password_diganti_at < datetime.now(UTC) - timedelta(days=hari)
 
 
 def butuh_peran(*kode: str):

@@ -12,10 +12,10 @@ def _lis(*args: str, **env: str) -> subprocess.CompletedProcess:
 
 async def test_buat_user_dengan_peran_dan_password_awal(client):
     r = _lis("buat-user", "dr_pk", "dr. Uji, Sp.PK", "--peran", "DOKTER_PK", "--no-sip", "SIP-1",
-             LIS_PASSWORD_AWAL="awalan123")
+             LIS_PASSWORD_AWAL="awalan12345")
     assert r.returncode == 0, r.stderr
-    assert "awalan123" not in r.stdout
-    m = await client.post("/auth/masuk", json={"username": "dr_pk", "password": "awalan123"})
+    assert "awalan12345" not in r.stdout
+    m = await client.post("/auth/masuk", json={"username": "dr_pk", "password": "awalan12345"})
     assert m.status_code == 200, m.text
     assert m.json()["peran"] == "DOKTER_PK" and m.json()["wajib_ganti_password"] is True
 

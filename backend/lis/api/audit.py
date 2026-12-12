@@ -25,6 +25,13 @@ class BarisAudit(BaseModel):
     ip_address: str | None
 
 
+class Integritas(BaseModel):
+    jumlah: int
+    utuh: bool
+    rusak_pada: int | None
+    hash_terakhir: str | None
+
+
 class HalamanAudit(BaseModel):
     total: int
     data: list[BarisAudit]
@@ -51,3 +58,11 @@ async def daftar(dari: date | None = None, sampai: date | None = None, aksi: str
     return HalamanAudit(total=total, data=[
         BarisAudit(id=a.id, waktu=a.waktu, user_id=a.user_id, user_nama=n, aksi=a.aksi, tabel=a.tabel, ref_id=a.ref_id,
                    detail=a.detail, ip_address=a.ip_address) for a, n in rows])
+
+
+@router.get("/integritas", response_model=Integritas)
+async def integritas(db: AsyncSession = Depends(get_db), _=Depends(butuh_peran("ADMIN"))):
+    """Periksa rantai hash audit_log. Catat hash_terakhir di luar server (mis. buku log backup)."""
+    from lis.services.audit_integritas import periksa
+
+    return await periksa(db)

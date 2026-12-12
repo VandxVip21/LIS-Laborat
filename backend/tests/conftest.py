@@ -50,7 +50,10 @@ async def db_bersih(skema):
         tabel = (await conn.execute(text(
             "SELECT tablename FROM pg_tables WHERE schemaname='public' AND tablename <> 'alembic_version'"
         ))).scalars().all()
+        # audit_log menolak TRUNCATE (temuan T3); pemilik tabel mematikan pelindungnya khusus untuk reset tes.
+        await conn.execute(text("ALTER TABLE audit_log DISABLE TRIGGER audit_log_tolak_truncate"))
         await conn.execute(text(f"TRUNCATE {', '.join(tabel)} RESTART IDENTITY CASCADE"))
+        await conn.execute(text("ALTER TABLE audit_log ENABLE TRIGGER audit_log_tolak_truncate"))
     async with SessionLocal() as s:
         await seed_master(s)
         await s.commit()

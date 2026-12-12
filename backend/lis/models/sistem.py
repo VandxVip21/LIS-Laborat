@@ -61,6 +61,10 @@ class AuditLog(Base):
     detail: Mapped[dict | None] = mapped_column(JSONB)
     ip_address: Mapped[str | None] = mapped_column(String(45))
     waktu: Mapped[datetime] = waktu_sekarang()
+    # Diisi trigger audit_log_rantai (migrasi 0002); jangan diisi dari aplikasi.
+    urutan: Mapped[int] = mapped_column(BigInteger, unique=True, server_default=None)
+    hash_sebelum: Mapped[str | None] = mapped_column(String(64))
+    hash: Mapped[str] = mapped_column(String(64))
 
 
 class Pengaturan(Base):

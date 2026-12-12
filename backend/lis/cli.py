@@ -47,6 +47,20 @@ async def _buat_user(username: str, nama: str, peran: str = "ADMIN", no_sip: str
     return None if dari_env else password
 
 
+async def _cek_audit() -> int:
+    from lis.core.db import SessionLocal, engine
+    from lis.services.audit_integritas import periksa
+
+    async with SessionLocal() as s:
+        d = await periksa(s)
+    await engine.dispose()
+    if d["utuh"]:
+        print(f"audit_log utuh: {d['jumlah']} baris, hash terakhir {d['hash_terakhir']}")
+        return 0
+    print(f"audit_log RUSAK mulai urutan {d['rusak_pada']} ({d['jumlah']} baris). Laporkan ke penanggung jawab lab.")
+    return 1
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="lis")
     sub = p.add_subparsers(dest="perintah", required=True)
@@ -61,7 +75,10 @@ def main(argv: list[str] | None = None) -> None:
     bu.add_argument("nama")
     bu.add_argument("--peran", required=True, choices=PERAN)
     bu.add_argument("--no-sip", default=None, help="nomor SIP (dokter)")
+    sub.add_parser("cek-audit", help="periksa rantai hash audit_log; keluar 1 bila rusak")
     a = p.parse_args(argv)
+    if a.perintah == "cek-audit":
+        sys.exit(asyncio.run(_cek_audit()))
     if a.perintah == "migrasi":
         sys.exit(subprocess.run([sys.executable, "-m", "alembic", "upgrade", "head"], cwd=BACKEND).returncode)
     if a.perintah == "seed":

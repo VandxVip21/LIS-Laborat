@@ -2,7 +2,7 @@ from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 
-from lis.api import auth, health, master, users
+from lis.api import auth, health, master, pasien, users
 from lis.core.config import get_settings
 from lis.core.errors import pasang_handler
 
@@ -30,7 +30,7 @@ def create_app() -> FastAPI:
         return await call_next(request)
 
     pasang_handler(app)
-    for r in (health.router, auth.router, users.router, master.router):
+    for r in (health.router, auth.router, users.router, master.router, pasien.router):
         app.include_router(r, prefix="/api/v1")
     return app
 

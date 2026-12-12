@@ -1,8 +1,12 @@
-from fastapi import FastAPI
+from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import JSONResponse
 
-from lis.api import health
+from lis.api import auth, health
 from lis.core.config import get_settings
+from lis.core.errors import pasang_handler
+
+METODE_UBAH = {"POST", "PUT", "PATCH", "DELETE"}
 
 
 def create_app() -> FastAPI:
@@ -16,7 +20,18 @@ def create_app() -> FastAPI:
             allow_methods=["*"],
             allow_headers=["*"],
         )
-    app.include_router(health.router, prefix="/api/v1")
+
+    @app.middleware("http")
+    async def csrf(request: Request, call_next):
+        # Pertahanan CSRF tambahan selain SameSite=Strict: form lintas situs tidak bisa memasang header ini.
+        if (request.method in METODE_UBAH and request.url.path.startswith("/api/")
+                and request.headers.get("x-requested-with") != "lis"):
+            return JSONResponse({"detail": "Permintaan ditolak.", "kode": "CSRF"}, status_code=403)
+        return await call_next(request)
+
+    pasang_handler(app)
+    for r in (health.router, auth.router):
+        app.include_router(r, prefix="/api/v1")
     return app
 
 

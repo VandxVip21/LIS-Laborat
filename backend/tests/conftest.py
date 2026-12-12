@@ -16,6 +16,13 @@ from lis.core.db import SessionLocal, engine  # noqa: E402
 from lis.main import create_app  # noqa: E402
 from lis.seed import seed_master  # noqa: E402
 
+# Hash argon2 ringan khusus tes (produksi memakai parameter bawaan argon2-cffi).
+import argon2  # noqa: E402
+
+import lis.core.security as _security  # noqa: E402
+
+_security._ph = argon2.PasswordHasher(time_cost=1, memory_cost=1024, parallelism=1)
+
 BACKEND = Path(__file__).resolve().parents[1]
 
 
@@ -58,13 +65,73 @@ async def db():
 
 @pytest.fixture(scope="session")
 def app():
-    return create_app()
+    from fastapi import APIRouter, Depends
+
+    from lis.core.auth import butuh_peran
+
+    a = create_app()
+    uji = APIRouter()
+
+    @uji.get("/uji/admin-saja")
+    async def admin_saja(u=Depends(butuh_peran("ADMIN"))):
+        return {"ok": True}
+
+    a.include_router(uji, prefix="/api/v1")
+    return a
+
+
+PASSWORD_UJI = "rahasia123"
+
+
+async def buat_user(peran: str, username: str | None = None, **kw) -> int:
+    from sqlalchemy import select
+
+    from lis.core.security import hash_password
+    from lis.models import Role, User
+
+    async with SessionLocal() as s:
+        role_id = (await s.execute(select(Role.id).where(Role.kode == peran))).scalar_one()
+        u = User(username=username or f"u_{peran.lower()}", nama=f"Pengguna {peran}",
+                 password_hash=hash_password(PASSWORD_UJI), role_id=role_id, **kw)
+        s.add(u)
+        await s.commit()
+        return u.id
+
+
+def _klien(app) -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="http://test.local/api/v1",
+        headers={"X-Requested-With": "lis"},
+    )
 
 
 @pytest.fixture
 async def client(app):
-    transport = httpx.ASGITransport(app=app)
-    async with httpx.AsyncClient(
-        transport=transport, base_url="http://test/api/v1", headers={"X-Requested-With": "lis"}
-    ) as c:
+    async with _klien(app) as c:
         yield c
+
+
+@pytest.fixture
+async def masuk(app):
+    """masuk("ANALIS") -> klien yang sudah login sebagai user u_analis (dibuat bila belum ada)."""
+    klien = []
+
+    async def _masuk(peran: str, username: str | None = None) -> httpx.AsyncClient:
+        from sqlalchemy import select
+
+        from lis.models import User
+
+        username = username or f"u_{peran.lower()}"
+        async with SessionLocal() as s:
+            ada = (await s.execute(select(User.id).where(User.username == username))).first()
+        if not ada:
+            await buat_user(peran, username)
+        c = _klien(app)
+        klien.append(c)
+        r = await c.post("/auth/masuk", json={"username": username, "password": PASSWORD_UJI})
+        assert r.status_code == 200, r.text
+        return c
+
+    yield _masuk
+    for c in klien:
+        await c.aclose()

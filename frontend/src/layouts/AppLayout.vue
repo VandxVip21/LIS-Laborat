@@ -1,13 +1,25 @@
 <script setup lang="ts">
-import { computed } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { useSesi } from '@/stores/sesi'
+import { get } from '@/api/client'
+import type { Peringatan } from '@/api/tipe'
 import { MENU, MENU_ADMIN } from '@/router/menu'
 
 const sesi = useSesi()
 const router = useRouter()
 const peran = computed(() => sesi.pengguna?.peran)
 const menu = computed(() => MENU.filter((m) => peran.value && m.peran.includes(peran.value)))
+// Eskalasi (temuan audit T9, T8): tampil di semua halaman untuk peran lab, diperbarui tiap menit.
+const peringatan = ref<Peringatan | null>(null)
+const lab = computed(() => ['ADMIN', 'ANALIS', 'DOKTER_PK'].includes(peran.value ?? ''))
+let jedaPeringatan: ReturnType<typeof setInterval> | undefined
+async function muatPeringatan() {
+  if (!lab.value) return
+  try { peringatan.value = await get<Peringatan>('/hasil/peringatan', { latar: true }) } catch { /* banner tidak wajib */ }
+}
+onMounted(() => { muatPeringatan(); jedaPeringatan = setInterval(muatPeringatan, 60_000) })
+onBeforeUnmount(() => clearInterval(jedaPeringatan))
 const menuAdmin = computed(() => MENU_ADMIN.filter((m) => peran.value && m.peran.includes(peran.value)))
 
 const NAMA_PERAN: Record<string, string> = {
@@ -44,6 +56,14 @@ async function keluar() {
       </div>
     </aside>
     <main class="isi">
+      <div v-if="peringatan && (peringatan.kritis_terlambat || peringatan.revisi_belum_disampaikan)" class="eskalasi" role="alert">
+        <RouterLink v-if="peringatan.kritis_terlambat" :to="{ name: 'hasil', query: { tahap: 'isi' } }" class="butir kritis">
+          {{ peringatan.kritis_terlambat }} nilai kritis belum dilaporkan lebih dari {{ peringatan.batas_menit }} menit
+        </RouterLink>
+        <RouterLink v-if="peringatan.revisi_belum_disampaikan" :to="{ name: 'hasil', query: { tahap: 'revisi' } }" class="butir revisi">
+          {{ peringatan.revisi_belum_disampaikan }} koreksi hasil belum disampaikan ke pengirim
+        </RouterLink>
+      </div>
       <slot />
     </main>
   </div>
@@ -70,6 +90,10 @@ hr { border: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); margin: 0.6rem 
   color: #dfe7e5; border-radius: 4px; padding: 0.25rem 0.7rem; font: inherit; cursor: pointer; }
 .keluar:hover { border-color: #fff; color: #fff; }
 .isi { padding: 1.5rem 2rem 3rem; min-width: 0; }
+.eskalasi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -0.5rem 0 1rem; }
+.butir { padding: 0.45rem 0.8rem; border-radius: 4px; font-weight: 700; text-decoration: none; border-left: 4px solid; }
+.butir.kritis { background: #fdecec; color: var(--critical); border-color: var(--critical); }
+.butir.revisi { background: var(--warning-bg); color: var(--warning-ink); border-color: var(--warning); }
 @media (max-width: 860px) {
   .kerangka { grid-template-columns: 1fr; }
   .samping { position: static; height: auto; }

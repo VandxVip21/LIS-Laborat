@@ -10,7 +10,8 @@ from lis.core.audit import catat_audit
 from lis.core.errors import AturanDilanggar, TidakDitemukan, TidakValid
 from lis.core.waktu import tanggal_lokal
 from lis.models import (
-    Hasil, HasilRiwayat, LabKategori, LabOrder, LabOrderItem, LabTest, NilaiKritisLapor, Pasien, User,
+    Dokter, Hasil, HasilRiwayat, LabKategori, LabOrder, LabOrderItem, LabTest, NilaiKritisLapor, Pasien,
+    PemberitahuanRevisi, Unit, User,
 )
 from lis.schemas.hasil import HasilBaris, HasilInput, Jumlah, OrderKerja, Sebelumnya
 from lis.services.flag import hitung_flag, parse_number
@@ -194,12 +195,19 @@ async def daftar_kerja(db: AsyncSession, tahap: str) -> list[OrderKerja]:
         .group_by(Hasil.order_id, Hasil.status)
     ):
         jumlah.setdefault(oid, {})[st] = n
-    kritis = {}
-    for oid, lapor in await db.execute(
-        select(Hasil.order_id, exists().where(NilaiKritisLapor.hasil_id == Hasil.id))
+    kritis: dict[int, list[bool]] = {}
+    sejak: dict[int, datetime] = {}  # nilai kritis belum dilapor paling lama per order
+    for oid, lapor, waktu in await db.execute(
+        select(Hasil.order_id, exists().where(NilaiKritisLapor.hasil_id == Hasil.id), Hasil.input_at)
         .where(Hasil.order_id.in_(list(jumlah)), Hasil.flag.in_(KRITIS))
     ):
         kritis.setdefault(oid, []).append(lapor)
+        if not lapor and waktu and (oid not in sejak or waktu < sejak[oid]):
+            sejak[oid] = waktu
+    from lis.api.pengaturan import angka
+
+    batas = await angka(db, "batas_lapor_kritis_menit")
+    sekarang = datetime.now(UTC)
 
     def cocok(j: dict) -> bool:
         if tahap == "isi":
@@ -218,11 +226,59 @@ async def daftar_kerja(db: AsyncSession, tahap: str) -> list[OrderKerja]:
     hasil = [
         OrderKerja(id=o.id, no_lab=o.no_lab, status=o.status, prioritas=o.prioritas, tgl_order=o.tgl_order,
                    pasien_nama=n, no_rm=rm, jumlah=Jumlah(**jumlah[o.id]), ada_kritis=o.id in kritis,
-                   kritis_belum_lapor=not all(kritis.get(o.id, [True])))
+                   kritis_belum_lapor=not all(kritis.get(o.id, [True])),
+                   kritis_menit=int((sekarang - sejak[o.id]).total_seconds() // 60) if o.id in sejak else None)
         for o, n, rm in rows
     ]
-    hasil.sort(key=lambda x: (not x.kritis_belum_lapor, x.prioritas != "CITO", x.tgl_order))
+    for x in hasil:
+        x.kritis_terlambat = x.kritis_menit is not None and x.kritis_menit >= batas
+    hasil.sort(key=lambda x: (not x.kritis_terlambat, not x.kritis_belum_lapor, x.prioritas != "CITO", x.tgl_order))
     return hasil
+
+
+async def peringatan(db: AsyncSession) -> dict:
+    """Ringkasan untuk banner eskalasi (temuan audit T9 dan T8)."""
+    from lis.api.pengaturan import angka
+
+    batas = await angka(db, "batas_lapor_kritis_menit")
+    belum = (select(Hasil.input_at).join(LabOrder, LabOrder.id == Hasil.order_id)
+             .where(Hasil.flag.in_(KRITIS), Hasil.status != "KOSONG", LabOrder.status != "BATAL",
+                    ~exists().where(NilaiKritisLapor.hasil_id == Hasil.id)).subquery())
+    jml, telat = (await db.execute(select(
+        func.count(), func.count().filter(belum.c.input_at <= func.now() - func.make_interval(0, 0, 0, 0, 0, batas))
+    ).select_from(belum))).one()
+    revisi = (await db.execute(select(func.count()).select_from(PemberitahuanRevisi)
+                               .where(PemberitahuanRevisi.disampaikan_at.is_(None)))).scalar()
+    return {"kritis_belum_lapor": jml, "kritis_terlambat": telat, "batas_menit": batas,
+            "revisi_belum_disampaikan": revisi}
+
+
+async def daftar_revisi(db: AsyncSession) -> list[dict]:
+    pengoreksi = aliased(User)
+    rows = await db.execute(
+        select(PemberitahuanRevisi, LabOrder.no_lab, Pasien.nama, Dokter.nama, Unit.nama, LabTest.kode, LabTest.nama,
+               pengoreksi.nama)
+        .join(LabOrder, LabOrder.id == PemberitahuanRevisi.order_id).join(Pasien, Pasien.id == LabOrder.pasien_id)
+        .join(Hasil, Hasil.id == PemberitahuanRevisi.hasil_id).join(LabTest, LabTest.id == Hasil.test_id)
+        .join(pengoreksi, pengoreksi.id == PemberitahuanRevisi.dikoreksi_oleh)
+        .outerjoin(Dokter, Dokter.id == LabOrder.dokter_pengirim_id).outerjoin(Unit, Unit.id == LabOrder.unit_id)
+        .where(PemberitahuanRevisi.disampaikan_at.is_(None)).order_by(PemberitahuanRevisi.dikoreksi_at))
+    return [{"id": r.id, "order_id": r.order_id, "no_lab": no_lab, "pasien_nama": pn, "dokter_pengirim": dn, "unit": un,
+             "kode": kode, "nama": nama, "nilai_lama": r.nilai_lama, "nilai_baru": r.nilai_baru, "alasan": r.alasan,
+             "dikoreksi_oleh": kn, "dikoreksi_at": r.dikoreksi_at}
+            for r, no_lab, pn, dn, un, kode, nama, kn in rows]
+
+
+async def sampaikan_revisi(db: AsyncSession, id: int, data, user: User) -> None:
+    r = await db.get(PemberitahuanRevisi, id, with_for_update=True)
+    if r is None:
+        raise TidakDitemukan("TIDAK_DITEMUKAN", "Pemberitahuan revisi tidak ditemukan.")
+    if r.disampaikan_at is not None:
+        raise AturanDilanggar("SUDAH_DISAMPAIKAN", "Revisi ini sudah dicatat tersampaikan.")
+    r.disampaikan_ke, r.via, r.keterangan = data.disampaikan_ke.strip(), data.via, (data.keterangan or "").strip() or None
+    r.petugas_id, r.disampaikan_at = user.id, datetime.now(UTC)
+    no_lab = (await db.get(LabOrder, r.order_id)).no_lab
+    await catat_audit(db, user.id, "SAMPAIKAN_REVISI", "pemberitahuan_revisi", r.id, {"no_lab": no_lab, "via": data.via})
 
 
 # ------------------------------------------------------------------ verifikasi s.d. koreksi
@@ -355,8 +411,11 @@ async def koreksi(db: AsyncSession, hasil_id: int, nilai: str, alasan: str, lapo
         await catat_audit(db, user.id, "KOREKSI_HASIL", "hasil", hh.id, {"no_lab": o.no_lab, "kode": tt.kode})
         return True
 
+    nilai_lama = h.nilai
     if not await _terapkan(h, t, nilai):
         raise AturanDilanggar("TIDAK_ADA_PERUBAHAN", "Nilai koreksi sama dengan nilai sekarang.")
+    db.add(PemberitahuanRevisi(order_id=o.id, hasil_id=h.id, nilai_lama=nilai_lama, nilai_baru=h.nilai, alasan=alasan,
+                               dikoreksi_oleh=user.id))
     semua = await _hasil_order(db, o.id, kunci=True)
     angka = {tt.kode: hh.nilai_numerik for hh, tt in semua if hh.nilai_numerik is not None}
     for hh, tt in semua:

@@ -81,3 +81,22 @@ class DokumenHasil(Base):
     isi: Mapped[dict] = mapped_column(JSONB)
     dibuat_oleh: Mapped[int] = mapped_column(ForeignKey("users.id"))
     dibuat_at: Mapped[datetime] = waktu_sekarang()
+
+
+class PemberitahuanRevisi(Base):
+    """Koreksi hasil yang sudah keluar wajib disampaikan ke pengirim (temuan audit T8)."""
+    __tablename__ = "pemberitahuan_revisi"
+    __table_args__ = (pilihan("via", ("TELEPON", "WA", "LANGSUNG", "SISTEM", "CETAK_ULANG")),)
+    id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
+    order_id: Mapped[int] = mapped_column(ForeignKey("lab_order.id", ondelete="CASCADE"), index=True)
+    hasil_id: Mapped[int] = mapped_column(ForeignKey("hasil.id", ondelete="CASCADE"))
+    nilai_lama: Mapped[str | None] = mapped_column(String(100))
+    nilai_baru: Mapped[str | None] = mapped_column(String(100))
+    alasan: Mapped[str] = mapped_column(String(255))
+    dikoreksi_oleh: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    dikoreksi_at: Mapped[datetime] = waktu_sekarang()
+    disampaikan_ke: Mapped[str | None] = mapped_column(String(100))
+    via: Mapped[str | None] = mapped_column(String(12))
+    keterangan: Mapped[str | None] = mapped_column(String(255))
+    petugas_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
+    disampaikan_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), index=True)

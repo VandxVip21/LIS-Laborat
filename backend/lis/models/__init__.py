@@ -1,6 +1,6 @@
 from lis.models.alat import Alat, AlatTestMap, InstrumentMessage
 from lis.models.base import Base
-from lis.models.hasil import DokumenHasil, Hasil, HasilRiwayat, NilaiKritisLapor
+from lis.models.hasil import DokumenHasil, Hasil, HasilRiwayat, NilaiKritisLapor, PemberitahuanRevisi
 from lis.models.master import (
     Dokter, LabKategori, LabTest, LabTestPanel, NilaiRujukan, Pasien, Penjamin, SpesimenTipe, Unit,
 )
@@ -11,6 +11,6 @@ from lis.models.sistem import AuditLog, IntegrasiOutbox, NomorUrut, PasswordRiwa
 __all__ = [
     "Alat", "AlatTestMap", "AuditLog", "Base", "Dokter", "DokumenHasil", "Hasil", "HasilRiwayat", "InstrumentMessage",
     "IntegrasiOutbox", "LabKategori", "LabOrder", "LabOrderItem", "LabTest", "LabTestPanel",
-    "NilaiKritisLapor", "NilaiRujukan", "NomorUrut", "Pasien", "PasswordRiwayat", "Pengaturan", "Penjamin", "QcHasil",
+    "NilaiKritisLapor", "NilaiRujukan", "NomorUrut", "Pasien", "PasswordRiwayat", "PemberitahuanRevisi", "Pengaturan", "Penjamin", "QcHasil",
     "QcMaterial", "Role", "Sesi", "Spesimen", "SpesimenTipe", "Unit", "User",
 ]

@@ -63,6 +63,8 @@ class OrderKerja(BaseModel):
     jumlah: Jumlah
     ada_kritis: bool
     kritis_belum_lapor: bool
+    kritis_menit: int | None = None  # sejak nilai kritis pertama yang belum dilapor diisi
+    kritis_terlambat: bool = False
 
 
 Tahap = Literal["isi", "verifikasi", "validasi"]
@@ -97,3 +99,32 @@ class RiwayatHasil(BaseModel):
     status_baru: str | None
     alasan: str | None
     user_nama: str
+
+
+class Revisi(BaseModel):
+    id: int
+    order_id: int
+    no_lab: str
+    pasien_nama: str
+    dokter_pengirim: str | None
+    unit: str | None
+    kode: str
+    nama: str
+    nilai_lama: str | None
+    nilai_baru: str | None
+    alasan: str
+    dikoreksi_oleh: str
+    dikoreksi_at: datetime
+
+
+class SampaikanRevisi(BaseModel):
+    disampaikan_ke: str = Field(min_length=1, max_length=100)
+    via: Literal["TELEPON", "WA", "LANGSUNG", "SISTEM", "CETAK_ULANG"]
+    keterangan: str | None = Field(None, max_length=255)
+
+
+class Peringatan(BaseModel):
+    kritis_belum_lapor: int
+    kritis_terlambat: int
+    batas_menit: int
+    revisi_belum_disampaikan: int

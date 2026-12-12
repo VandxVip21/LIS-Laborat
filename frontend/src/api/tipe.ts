@@ -160,4 +160,8 @@ export interface OrderKerja {
   jumlah: { KOSONG: number; DRAFT: number; VERIFIKASI: number; VALIDASI: number }
   ada_kritis: boolean
   kritis_belum_lapor: boolean
+  kritis_menit: number | null
+  kritis_terlambat: boolean
 }
+
+export interface Peringatan { kritis_belum_lapor: number; kritis_terlambat: number; batas_menit: number; revisi_belum_disampaikan: number }

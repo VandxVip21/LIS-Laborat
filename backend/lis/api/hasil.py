@@ -5,7 +5,10 @@ from lis.core.audit import catat_audit
 from lis.core.auth import butuh_peran, ip_dari
 from lis.core.db import get_db
 from lis.models import LabOrder, User
-from lis.schemas.hasil import DaftarHasil, HasilBaris, Kembalikan, Koreksi, LaporKritis, OrderKerja, RiwayatHasil, SimpanHasil, Tahap
+from lis.schemas.hasil import (
+    DaftarHasil, HasilBaris, Kembalikan, Koreksi, LaporKritis, OrderKerja, Peringatan, Revisi, RiwayatHasil,
+    SampaikanRevisi, SimpanHasil, Tahap,
+)
 from lis.services import hasil as svc
 
 router = APIRouter(prefix="/hasil", tags=["hasil"])
@@ -16,6 +19,24 @@ penginput = butuh_peran("ANALIS", "DOKTER_PK")
 @router.get("/daftar", response_model=list[OrderKerja])
 async def daftar(tahap: Tahap, db: AsyncSession = Depends(get_db), _=Depends(pembaca)):
     return await svc.daftar_kerja(db, tahap)
+
+
+@router.get("/peringatan", response_model=Peringatan)
+async def peringatan(db: AsyncSession = Depends(get_db), _=Depends(pembaca)):
+    return await svc.peringatan(db)
+
+
+@router.get("/revisi", response_model=list[Revisi])
+async def revisi(db: AsyncSession = Depends(get_db), _=Depends(pembaca)):
+    """Koreksi hasil yang belum dicatat tersampaikan ke dokter/ruangan pengirim."""
+    return await svc.daftar_revisi(db)
+
+
+@router.post("/revisi/{id}/sampaikan", status_code=200)
+async def sampaikan(id: int, data: SampaikanRevisi, db: AsyncSession = Depends(get_db), u: User = Depends(pembaca)):
+    await svc.sampaikan_revisi(db, id, data, u)
+    await db.commit()
+    return {"ok": True}
 
 
 @router.get("/order/{order_id}", response_model=list[HasilBaris])

@@ -1,5 +1,4 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
-import { createHmac } from 'node:crypto'
 import path from 'node:path'
 
 // Satu skenario dari registrasi sampai cetak hasil. Tiap langkah memakai akun dengan peran yang sesuai.
@@ -8,19 +7,6 @@ const AWAL = 'awalan12345'
 const BARU = 'Labuji-2026'
 const GAMBAR = path.resolve(import.meta.dirname, '../../docs/images')
 const sudahGanti = new Set<string>()
-
-/** Kode TOTP (RFC 6238) seperti aplikasi autentikator di HP. */
-function totp(rahasia: string, langkah = Math.floor(Date.now() / 30000)): string {
-  const abjad = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567'
-  let bit = ''
-  for (const c of rahasia.replace(/=+$/, '')) bit += abjad.indexOf(c).toString(2).padStart(5, '0')
-  const kunci = Buffer.from(bit.match(/.{8}/g)!.map((b) => parseInt(b, 2)))
-  const pesan = Buffer.alloc(8)
-  pesan.writeBigUInt64BE(BigInt(langkah))
-  const h = createHmac('sha1', kunci).update(pesan).digest()
-  const o = h[h.length - 1] & 0x0f
-  return String((h.readUInt32BE(o) & 0x7fffffff) % 1_000_000).padStart(6, '0')
-}
 
 async function masuk(browser: Browser, username: string): Promise<Page> {
   const ctx = await browser.newContext()
@@ -39,14 +25,6 @@ async function masuk(browser: Browser, username: string): Promise<Page> {
     sudahGanti.add(username)
   }
   await p.waitForURL((u) => !/masuk|ganti-password/.test(u.pathname))
-  if (/keamanan\/mfa/.test(p.url())) {
-    // ADMIN dan DOKTER_PK wajib verifikasi dua langkah.
-    const rahasia = (await p.locator('.manual code').innerText()).replace(/\s/g, '')
-    if (username === 'drpk1') await foto(p, 'mfa')
-    await p.fill('input[aria-label="Kode verifikasi"]', totp(rahasia))
-    await p.click('button:has-text("Aktifkan")')
-    await p.waitForURL((u) => !/keamanan/.test(u.pathname))
-  }
   return p
 }
 
@@ -145,7 +123,7 @@ test('alur lengkap: registrasi sampai cetak hasil', async ({ browser }) => {
   await v.click('button:has-text("Verifikasi")')
   await expect(v.locator('.n-message', { hasText: '5 hasil diverifikasi' })).toBeVisible()
 
-  // 3. DOKTER_PK (dengan verifikasi dua langkah): validasi tertahan sampai QC hari ini diterima
+  // 3. DOKTER_PK: validasi tertahan sampai QC hari ini diterima
   const d = await masuk(browser, 'drpk1')
   await d.goto('/hasil?tahap=validasi')
   await d.locator('tbody tr', { hasText: 'Dewi Lestari' }).click()

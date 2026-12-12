@@ -5,7 +5,7 @@ import { get, post, put } from '@/api/client'
 import { tanggalJam } from '@/lib/format'
 
 interface User { id: number; username: string; nama: string; peran: string; no_sip: string | null; aktif: boolean; wajib_ganti_password: boolean
-  terakhir_login: string | null; mfa_aktif: boolean; terkunci: boolean }
+  terakhir_login: string | null; terkunci: boolean }
 const PERAN = [
   { label: 'Administrator', value: 'ADMIN' }, { label: 'Petugas sampling', value: 'SAMPLING' },
   { label: 'Analis', value: 'ANALIS' }, { label: 'Dokter Sp.PK', value: 'DOKTER_PK' }, { label: 'Kasir', value: 'KASIR' },
@@ -30,7 +30,7 @@ const tidakDipakai = (u: User) => u.aktif && (!u.terakhir_login || Date.now() - 
 const hanyaTidakDipakai = ref(false)
 const tampil = computed(() => (hanyaTidakDipakai.value ? data.value.filter(tidakDipakai) : data.value))
 
-async function aksi(u: User, jalur: 'buka-kunci' | 'reset-mfa', teks: string) {
+async function aksi(u: User, jalur: 'buka-kunci', teks: string) {
   try {
     await post(`/users/${u.id}/${jalur}`)
     pesan.success(teks)
@@ -46,13 +46,11 @@ const kolom: DataTableColumns<User> = [
   { key: 'peran', title: 'Peran', render: (r) => namaPeran(r.peran) },
   { key: 'no_sip', title: 'No. SIP' },
   { key: 'aktif', title: 'Status', render: (r) => (r.aktif ? (r.terkunci ? h('span', { class: 'terkunci' }, 'Terkunci') : r.wajib_ganti_password ? 'Aktif, belum ganti password' : 'Aktif') : 'Nonaktif') },
-  { key: 'mfa_aktif', title: 'Dua langkah', render: (r) => (r.mfa_aktif ? 'Aktif' : h('span', { class: 'redup' }, 'Belum')) },
   { key: 'terakhir_login', title: 'Terakhir masuk', render: (r) => h('span', { class: tidakDipakai(r) ? 'lama' : '' },
       r.terakhir_login ? tanggalJam(r.terakhir_login) : 'Belum pernah') },
   { key: 'aksi', title: '', width: 230, render: (r) => h('div', { class: 'aksi-baris' }, [
       h(NButton, { size: 'small', quaternary: true, onClick: () => buka(r) }, () => 'Ubah'),
       r.terkunci ? h(NButton, { size: 'small', quaternary: true, onClick: () => aksi(r, 'buka-kunci', `Akun ${r.username} dibuka.`) }, () => 'Buka kunci') : null,
-      r.mfa_aktif ? h(NButton, { size: 'small', quaternary: true, onClick: () => aksi(r, 'reset-mfa', `Dua langkah ${r.username} direset. Ia mendaftar ulang saat masuk.`) }, () => 'Reset dua langkah') : null,
     ]) },
 ]
 

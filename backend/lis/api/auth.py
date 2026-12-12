@@ -8,12 +8,10 @@ from lis.core.audit import catat_audit
 from lis.core.auth import COOKIE, BelumMasuk, ip_dari, password_kedaluwarsa, pengguna_aktif, pengguna_dari
 from lis.core.config import get_settings
 from lis.core.db import get_db
-from lis.core.errors import AturanDilanggar, TidakValid
-from lis.core.sandi import dekripsi, enkripsi
+from lis.core.errors import AturanDilanggar
 from lis.core.security import buat_token, cek_kekuatan, hash_password, hash_token, verify_password
-from lis.core.totp import cocokkan, rahasia_baru, uri
 from lis.models import PasswordRiwayat, Sesi, User
-from lis.schemas.auth import GantiPassword, Masuk, MulaiMfa, Otp, Pengguna
+from lis.schemas.auth import GantiPassword, Masuk, Pengguna
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -40,13 +38,6 @@ async def masuk(data: Masuk, request: Request, response: Response, db: AsyncSess
 
     if user is None or not user.aktif or not verify_password(user.password_hash, data.password):
         await gagal()
-    if user.totp_aktif:
-        if not data.otp:
-            raise BelumMasuk("OTP_DIPERLUKAN", "Masukkan kode 6 digit dari aplikasi autentikator.")
-        langkah = cocokkan(dekripsi(user.totp_rahasia), data.otp, user.totp_langkah_terakhir)
-        if langkah is None:
-            await gagal("Kode verifikasi salah atau sudah dipakai.")
-        user.totp_langkah_terakhir = langkah
     if await password_kedaluwarsa(db, user):
         user.wajib_ganti_password = True
     user.gagal_login, user.terkunci_sampai, user.terakhir_login = 0, None, sekarang
@@ -93,30 +84,3 @@ async def ganti_password(data: GantiPassword, user: User = Depends(pengguna_akti
     await catat_audit(db, user.id, "GANTI_PASSWORD", "users", user.id)
     await db.commit()
 
-
-@router.post("/mfa/mulai", response_model=MulaiMfa)
-async def mfa_mulai(user: User = Depends(pengguna_aktif), db: AsyncSession = Depends(get_db)):
-    """Buat rahasia TOTP baru (belum aktif sampai dikonfirmasi dengan /mfa/aktifkan)."""
-    if user.totp_aktif:
-        raise AturanDilanggar("MFA_SUDAH_AKTIF", "Verifikasi dua langkah sudah aktif. Minta admin meresetnya bila ganti HP.")
-    rahasia = rahasia_baru()
-    user.totp_rahasia, user.totp_langkah_terakhir = enkripsi(rahasia), None
-    from lis.api.pengaturan import semua
-
-    penerbit = (await semua(db))["rs_nama"] or "LIS"
-    await db.commit()
-    return MulaiMfa(rahasia=rahasia, uri=uri(rahasia, user.username, f"LIS {penerbit}"))
-
-
-@router.post("/mfa/aktifkan", response_model=Pengguna)
-async def mfa_aktifkan(data: Otp, request: Request, user: User = Depends(pengguna_aktif),
-                       db: AsyncSession = Depends(get_db)):
-    if user.totp_aktif or not user.totp_rahasia:
-        raise AturanDilanggar("MFA_BELUM_DIMULAI", "Mulai pengaturan verifikasi dua langkah dulu.")
-    langkah = cocokkan(dekripsi(user.totp_rahasia), data.otp, None)
-    if langkah is None:
-        raise TidakValid("OTP_SALAH", "Kode tidak cocok. Periksa jam di HP, lalu masukkan kode yang sedang tampil.")
-    user.totp_aktif, user.totp_langkah_terakhir = True, langkah
-    await catat_audit(db, user.id, "MFA_AKTIF", "users", user.id, ip=ip_dari(request))
-    await db.commit()
-    return await pengguna_dari(db, user)

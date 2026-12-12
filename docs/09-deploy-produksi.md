@@ -74,8 +74,6 @@ python3 -c 'import secrets; print(secrets.token_urlsafe(48))'   # nilai SECRET_K
 
 Dengan `COOKIE_SECURE=true`, server **menolak start** bila `SECRET_KEY` masih bawaan atau kurang dari 32 karakter, atau `DATABASE_URL` masih memakai password pengembangan `devpass`.
 
-> **Jangan mengganti `SECRET_KEY` setelah ada pengguna yang mengaktifkan verifikasi dua langkah.** Rahasia TOTP disimpan terenkripsi dengan kunci turunan `SECRET_KEY`. Bila kunci berubah, semua pengguna itu tidak bisa masuk sampai admin mereset MFA mereka satu per satu. Simpan salinan `SECRET_KEY` di brankas bersama kunci backup.
-
 ## 5. Migrasi, build, dan peran `lis_app`
 
 ```bash
@@ -167,10 +165,10 @@ cd /opt/lis/backend
 uv run python -m lis.cli buat-admin admin "Admin Lab"     # password acak dicetak sekali
 ```
 
-Saat masuk pertama, admin wajib mengganti password lalu mendaftarkan verifikasi dua langkah (aplikasi authenticator di ponsel). Setelah itu, di menu **Pengaturan**:
+Saat masuk pertama, admin wajib mengganti password. Setelah itu, di menu **Pengaturan**:
 
 1. Isi kop: nama RS, alamat, telepon, logo, penanggung jawab lab.
-2. Periksa bagian **Pengendalian**. Biarkan "Pemisahan tugas", "Wajib MFA", dan "Wajib QC" menyala.
+2. Periksa bagian **Pengendalian**. Biarkan "Pemisahan tugas" mati (artinya pemisahan berlaku) dan "Wajib QC" menyala.
 3. Buat akun petugas di menu **Pengguna**, satu akun per orang. Dokter Sp.PK diberi nomor SIP.
 4. Daftarkan bahan kontrol QC di menu **QC harian** untuk setiap pemeriksaan yang punya kontrol.
 

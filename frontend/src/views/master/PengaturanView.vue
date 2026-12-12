@@ -63,12 +63,6 @@ async function simpan() {
               atas pekerjaan sendiri tetap dicatat di audit log.</span>
           </div>
         </NFormItem>
-        <NFormItem label="Wajib verifikasi dua langkah">
-          <div class="kolom">
-            <NSwitch :value="form.wajib_mfa === '1'" @update:value="(v: boolean) => (form.wajib_mfa = v ? '1' : '0')" />
-            <span class="redup">Untuk administrator dan dokter validator.</span>
-          </div>
-        </NFormItem>
         <NFormItem label="Validasi menunggu QC lulus">
           <div class="kolom">
             <NSwitch :value="form.wajib_qc === '1'" @update:value="(v: boolean) => (form.wajib_qc = v ? '1' : '0')" />

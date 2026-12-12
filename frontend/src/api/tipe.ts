@@ -7,8 +7,6 @@ export interface Pengguna {
   peran: Peran
   wajib_ganti_password: boolean
   alasan_ganti_password: 'AWAL' | 'KEDALUWARSA' | null
-  mfa_aktif: boolean
-  wajib_mfa: boolean
 }
 
 export interface Pasien {

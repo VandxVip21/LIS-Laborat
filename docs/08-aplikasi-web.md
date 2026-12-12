@@ -1,6 +1,6 @@
 # 8. Aplikasi web LIS
 
-Aplikasi web untuk pekerjaan harian laboratorium: mendaftarkan pasien dan order, mencetak label barcode, mencatat sampel diambil dan diterima, mengisi hasil, melaporkan nilai kritis, verifikasi, QC harian, validasi, mencetak hasil ber-QR, dan mencatat penyimpanan sampel. Pengendalian internal (pemisahan tugas, audit log berantai hash, MFA, dan lainnya) dijelaskan di [dokumen 10](10-pengendalian-dan-sop.md). Order untuk saat ini diketik petugas lab di LIS. Integrasi SIMRS (HL7) dan SATUSEHAT (FHIR) menyusul di bagian berikutnya.
+Aplikasi web untuk pekerjaan harian laboratorium: mendaftarkan pasien dan order, mencetak label barcode, mencatat sampel diambil dan diterima, mengisi hasil, melaporkan nilai kritis, verifikasi, QC harian, validasi, mencetak hasil ber-QR, dan mencatat penyimpanan sampel. Pengendalian internal (pemisahan tugas, audit log berantai hash, dan lainnya) dijelaskan di [dokumen 10](10-pengendalian-dan-sop.md). Order untuk saat ini diketik petugas lab di LIS. Integrasi SIMRS (HL7) dan SATUSEHAT (FHIR) menyusul di bagian berikutnya.
 
 | Lapisan | Teknologi | Folder |
 |---|---|---|
@@ -35,7 +35,7 @@ npm install
 npm run dev                        # http://localhost:5173, /api diteruskan ke port 8000
 ```
 
-`buat-admin` mencetak password acak satu kali. Password itu wajib diganti saat masuk pertama, lalu admin diminta mendaftarkan verifikasi dua langkah (lihat [Akun dan keamanan](#akun-dan-keamanan)). Akun lain dibuat admin lewat menu **Pengguna**, atau lewat CLI:
+`buat-admin` mencetak password acak satu kali. Password itu wajib diganti saat masuk pertama (lihat [Akun dan keamanan](#akun-dan-keamanan)). Akun lain dibuat admin lewat menu **Pengguna**, atau lewat CLI:
 
 ```bash
 uv run lis buat-user rina "Rina Analis" --peran ANALIS
@@ -51,16 +51,13 @@ Di produksi, backend juga melayani hasil build frontend sehingga aplikasi berjal
 ## Akun dan keamanan
 
 - **Password** minimal 10 karakter, berisi huruf dan angka, tidak memuat username, bukan password umum, dan tidak sama dengan 4 password terakhir. Password kedaluwarsa setelah 90 hari (diatur di **Pengaturan**). Akun baru dan password yang direset admin wajib diganti saat masuk berikutnya.
-- **Verifikasi dua langkah (MFA)** wajib untuk ADMIN dan DOKTER_PK. Saat masuk pertama, pengguna memindai kode QR dengan aplikasi authenticator di ponsel (Google Authenticator, Microsoft Authenticator, Aegis, dan sejenisnya), lalu setiap masuk mengetik kode 6 angka. Bila ponsel hilang, admin menekan **Reset dua langkah** di menu **Pengguna**.
-- **Kunci akun.** Lima kali salah password atau kode mengunci akun selama 15 menit. Admin bisa membuka kunci lebih awal lewat **Buka kunci**.
+- **Kunci akun.** Lima kali salah password mengunci akun selama 15 menit. Admin bisa membuka kunci lebih awal lewat **Buka kunci**.
 - **Sesi** disimpan di cookie `lis_sesi` (HttpOnly, SameSite=Strict) dan berakhir setelah 8 jam tanpa aktivitas. Pembaruan otomatis daftar Hasil dan Sampling tidak dihitung sebagai aktivitas, jadi PC yang ditinggal tetap keluar sendiri.
 - **Audit log** mencatat masuk, keluar, pendaftaran dan pembukaan data pasien, order, pembatalan, cetak, verifikasi, validasi, koreksi, QC, penyimpanan sampel, dan perubahan master. Setiap baris dirangkai dengan hash SHA-256 dan database menolak perubahan atau penghapusan baris audit. Panel di atas menu **Audit log** menunjukkan apakah rantainya masih utuh.
 
-![Mendaftarkan verifikasi dua langkah](images/web-mfa.png)
-
 ![Audit log dengan panel integritas rantai hash](images/web-audit.png)
 
-Menu **Pengguna** menampilkan login terakhir, status MFA, dan akun yang terkunci. Saklar **Hanya akun aktif yang tidak dipakai lebih dari N hari** menyaring akun yang tidak login lebih lama dari batas di Pengaturan, untuk tinjauan akses bulanan.
+Menu **Pengguna** menampilkan login terakhir dan akun yang terkunci. Saklar **Hanya akun aktif yang tidak dipakai lebih dari N hari** menyaring akun yang tidak login lebih lama dari batas di Pengaturan, untuk tinjauan akses bulanan.
 
 ![Daftar pengguna](images/web-pengguna.png)
 
@@ -168,7 +165,7 @@ Setelah diperiksa, tabung di-scan di menu **Penyimpanan** beserta lokasinya (mis
 
 ### Pengaturan
 
-Selain kop hasil dan ukuran label, menu **Pengaturan** punya bagian **Pengendalian**: pemisahan tugas, wajib MFA, wajib QC, batas lapor nilai kritis, masa berlaku password, batas akun tidak aktif, dan lama simpan sampel. Arti dan nilai bawaannya ada di [dokumen 10](10-pengendalian-dan-sop.md#pengaturan-pengendalian).
+Selain kop hasil dan ukuran label, menu **Pengaturan** punya bagian **Pengendalian**: pemisahan tugas, wajib QC, batas lapor nilai kritis, masa berlaku password, batas akun tidak aktif, dan lama simpan sampel. Arti dan nilai bawaannya ada di [dokumen 10](10-pengendalian-dan-sop.md#pengaturan-pengendalian).
 
 ## Pengujian
 
@@ -178,4 +175,4 @@ cd frontend && npx vitest run                  # tes unit frontend
 cd frontend && npm run build && npx playwright test   # alur lengkap di Chrome
 ```
 
-Uji ujung ke ujung mengosongkan database `lis_test`, mengisinya ulang, membuat akun `sampling1`, `analis1`, `analis2`, `drpk1`, dan `admin1` (password awal `awalan12345`, wajib diganti saat masuk), lalu menjalankan backend di port 8010 yang melayani `frontend/dist`. Skenarionya mencakup pemisahan tugas (analis1 ditolak memverifikasi hasilnya sendiri), pendaftaran MFA untuk dokter dan admin, validasi yang tertahan sampai QC diinput, kode QR dan halaman verifikasinya, koreksi dan pemberitahuan revisi, penyimpanan sampel, serta panel integritas audit log. Skrip penyiapannya ([`backend/scripts/siapkan_e2e.py`](../backend/scripts/siapkan_e2e.py)) menolak berjalan bila nama database tidak berakhiran `_test`. Playwright memakai Google Chrome yang terpasang (`channel: 'chrome'`); ganti dengan variabel `E2E_BROWSER_CHANNEL` bila perlu.
+Uji ujung ke ujung mengosongkan database `lis_test`, mengisinya ulang, membuat akun `sampling1`, `analis1`, `analis2`, `drpk1`, dan `admin1` (password awal `awalan12345`, wajib diganti saat masuk), lalu menjalankan backend di port 8010 yang melayani `frontend/dist`. Skenarionya mencakup pemisahan tugas (analis1 ditolak memverifikasi hasilnya sendiri), validasi yang tertahan sampai QC diinput, kode QR dan halaman verifikasinya, koreksi dan pemberitahuan revisi, penyimpanan sampel, serta panel integritas audit log. Skrip penyiapannya ([`backend/scripts/siapkan_e2e.py`](../backend/scripts/siapkan_e2e.py)) menolak berjalan bila nama database tidak berakhiran `_test`. Playwright memakai Google Chrome yang terpasang (`channel: 'chrome'`); ganti dengan variabel `E2E_BROWSER_CHANNEL` bila perlu.

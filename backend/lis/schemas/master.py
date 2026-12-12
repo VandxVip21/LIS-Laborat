@@ -180,7 +180,6 @@ class UserBaca(_Baca):
     aktif: bool
     wajib_ganti_password: bool
     terakhir_login: datetime | None
-    mfa_aktif: bool = Field(validation_alias="totp_aktif")
     terkunci_sampai: datetime | None = Field(exclude=True)
 
     @computed_field

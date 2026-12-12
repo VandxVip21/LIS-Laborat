@@ -47,7 +47,7 @@ Daftar pasien dan hasil pencarian selalu menyamarkan NIK (`3279********0001`) da
 | T7 | Keaslian cetakan | Setiap cetakan memuat kode QR ke halaman publik `/v/<kode>` yang menyatakan dokumen asli dan masih berlaku, atau sudah digantikan revisi. Halaman itu hanya menampilkan nama pasien tersamar |
 | T8 | Koreksi diberitahukan | Setiap koreksi setelah validasi membuat pemberitahuan revisi. Spanduk di atas layar dan tab **Revisi** di menu Hasil tetap muncul sampai petugas mencatat kepada siapa dan dengan cara apa koreksi disampaikan |
 | T9 | Eskalasi nilai kritis | Nilai kritis yang belum dilaporkan lewat dari batas menit (bawaan 30) naik ke atas daftar kerja dan memunculkan spanduk merah |
-| T10 | Akun dan password | Password minimal 10 karakter, berisi huruf dan angka, tidak memuat username, bukan password umum, tidak sama dengan 4 password terakhir, kedaluwarsa tiap 90 hari. Verifikasi dua langkah (TOTP) wajib untuk ADMIN dan DOKTER_PK. Lima kali salah mengunci akun 15 menit; admin bisa membuka kunci. Daftar pengguna menandai akun yang lama tidak dipakai |
+| T10 | Akun dan password | Password minimal 10 karakter, berisi huruf dan angka, tidak memuat username, bukan password umum, tidak sama dengan 4 password terakhir, kedaluwarsa tiap 90 hari. Lima kali salah mengunci akun 15 menit; admin bisa membuka kunci. Daftar pengguna menandai akun yang lama tidak dipakai |
 | T11 | Nilai tidak masuk akal dan delta check | Nilai di luar batas mustahil harus dikonfirmasi dan dicatat `NILAI_DI_LUAR_BATAS`. Perubahan besar dibanding hasil pasien sebelumnya (delta check) harus ditinjau sebelum verifikasi |
 | T12 | Penyimpanan dan pemusnahan sampel | Lokasi simpan, waktu, dan petugas tercatat. Pemusnahan ditolak sebelum order selesai dan sebelum lama simpan (bawaan 7 hari) lewat |
 | T13 | Retensi dan hak subjek data | Lihat [Retensi data](#retensi-data) dan [Permintaan data oleh pasien](#permintaan-data-oleh-pasien) |
@@ -60,7 +60,6 @@ Diubah admin di menu **Pengaturan**, bagian Pengendalian. Setiap perubahan terca
 | Pengaturan | Bawaan | Rentang | Catatan |
 |---|---|---|---|
 | Izinkan tanpa pemisahan tugas | mati | | Nyalakan hanya dengan persetujuan tertulis kepala lab |
-| Wajib MFA (ADMIN, DOKTER_PK) | nyala | | Mematikannya melemahkan perlindungan akun yang paling berkuasa |
 | Wajib QC sebelum validasi | nyala | | Hanya berlaku untuk pemeriksaan yang punya bahan kontrol aktif |
 | Batas lapor nilai kritis | 30 menit | 5–240 | |
 | Masa berlaku password | 90 hari | 0–365 | 0 = tidak kedaluwarsa |
@@ -76,16 +75,14 @@ Diubah admin di menu **Pengaturan**, bagian Pengendalian. Setiap perubahan terca
 2. Akun baru dibuat admin atas permintaan tertulis kepala ruangan. Peran sesuai matriks di atas. Password awal diserahkan langsung, dan aplikasi memaksa penggantian saat masuk pertama.
 3. Petugas yang pindah atau berhenti: nonaktifkan akunnya pada hari terakhir kerja. Jangan hapus akun: riwayatnya dibutuhkan untuk audit.
 4. Akun terkunci karena salah password: admin membuka kunci (**Buka kunci**) hanya setelah memastikan pemiliknya sendiri yang meminta. Tindakan ini tercatat `BUKA_KUNCI`.
-5. Ponsel authenticator hilang atau ganti ponsel: admin menekan **Reset dua langkah** setelah memastikan identitas pemilik. Pemilik mendaftar ulang saat masuk berikutnya. Tercatat `RESET_MFA`.
 
 ### Tinjauan akses berkala
 
 **SOP, setiap bulan.** Admin lab dan kepala lab membuka menu **Pengguna**, menyalakan saklar **Hanya akun aktif yang tidak dipakai lebih dari N hari**, lalu:
 1. Menonaktifkan akun yang pemiliknya sudah tidak bekerja di lab.
 2. Memeriksa bahwa peran setiap akun masih sesuai tugasnya.
-3. Memeriksa bahwa setiap ADMIN dan DOKTER_PK sudah mengaktifkan MFA.
-4. Membuka audit log, menyaring `TANPA_PEMISAHAN_TUGAS`, `NILAI_DI_LUAR_BATAS`, `BUKA_KUNCI`, `RESET_MFA`, dan `EKSPOR_PASIEN`, lalu menanyakan alasan setiap kejadian yang tidak wajar.
-5. Mencatat hasil tinjauan (tanggal, peninjau, temuan, tindak lanjut) di buku tinjauan akses.
+3. Membuka audit log, menyaring `TANPA_PEMISAHAN_TUGAS`, `NILAI_DI_LUAR_BATAS`, `BUKA_KUNCI`, dan `EKSPOR_PASIEN`, lalu menanyakan alasan setiap kejadian yang tidak wajar.
+4. Mencatat hasil tinjauan (tanggal, peninjau, temuan, tindak lanjut) di buku tinjauan akses.
 
 ### QC harian
 
@@ -177,7 +174,7 @@ Jalankan di server produksi dengan data uji (pasien fiktif) sebelum dipakai untu
 | 14 | T8 | Dokter mengoreksi satu hasil | Spanduk revisi muncul; QR cetakan lama menyatakan "sudah direvisi"; spanduk hilang setelah "Catat tersampaikan" | | |
 | 15 | T9 | Isi hasil kritis, tunggu melewati batas menit tanpa melapor | Order naik ke atas daftar dengan tanda terlambat; spanduk merah muncul | | |
 | 16 | T10 | Ganti password dengan `password123` | Ditolak sebagai password lemah | | |
-| 17 | T10 | Login admin pertama kali | Diminta ganti password lalu mendaftar MFA; login berikutnya meminta kode | | |
+| 17 | T10 | Login admin pertama kali | Diminta ganti password sebelum bisa membuka menu lain | | |
 | 18 | T10 | Salah password 5 kali, lalu admin membuka kunci | Akun terkunci; bisa login lagi setelah dibuka | | |
 | 19 | T11 | Isi HGB 45 | Diminta konfirmasi nilai di luar batas mustahil | | |
 | 20 | T11 | Pasien dengan HGB lama 14, isi HGB baru 8, lalu verifikasi | Diminta meninjau delta check sebelum verifikasi | | |
@@ -189,7 +186,7 @@ Uji otomatis yang sama (kecuali nomor 6–9 yang butuh server sungguhan) dijalan
 
 ## Di luar cakupan versi ini
 
-- **Tanda tangan elektronik tersertifikasi (BSrE/PSrE).** Validasi saat ini adalah tanda tangan elektronik tidak tersertifikasi (akun + MFA + audit log + QR). Integrasi TTE tersertifikasi direncanakan bersama SATUSEHAT.
+- **Tanda tangan elektronik tersertifikasi (BSrE/PSrE).** Validasi saat ini adalah tanda tangan elektronik tidak tersertifikasi (akun pribadi + audit log + QR). Integrasi TTE tersertifikasi direncanakan bersama SATUSEHAT.
 - **Entri ganda** untuk hasil yang diketik manual tidak diwajibkan. Pengendaliannya adalah verifikasi oleh orang kedua.
 - **Enkripsi per kolom** untuk NIK dan No. HP tidak dipakai. Perlindungannya enkripsi disk, hak akses, penyamaran, dan log akses.
 - **Log baca** hanya untuk membuka detail pasien dan hasil satu order, tidak untuk setiap daftar.

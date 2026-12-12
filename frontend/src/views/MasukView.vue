@@ -3,7 +3,6 @@ import { ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NForm, NFormItem, NInput } from 'naive-ui'
 import { useSesi } from '@/stores/sesi'
-import { GalatApi } from '@/api/client'
 
 const sesi = useSesi()
 const router = useRouter()
@@ -12,22 +11,15 @@ const username = ref('')
 const password = ref('')
 const galat = ref('')
 const proses = ref(false)
-const otp = ref('')
-const perluOtp = ref(false)
 
 async function masuk() {
   galat.value = ''
   proses.value = true
   try {
-    await sesi.masuk(username.value.trim(), password.value, perluOtp.value ? otp.value.trim() : undefined)
+    await sesi.masuk(username.value.trim(), password.value)
     const kembali = typeof route.query.kembali === 'string' && route.query.kembali.startsWith('/') ? route.query.kembali : '/'
     router.replace(sesi.pengguna?.wajib_ganti_password ? { name: 'ganti-password' } : kembali)
   } catch (e) {
-    if (e instanceof GalatApi && e.kode === 'OTP_DIPERLUKAN') {
-      perluOtp.value = true
-      return
-    }
-    otp.value = ''
     galat.value = (e as Error).message
   } finally {
     proses.value = false
@@ -49,13 +41,9 @@ async function masuk() {
           <NInput v-model:value="password" type="password" show-password-on="click"
             :input-props="{ autocomplete: 'current-password', name: 'password' }" @keyup.enter="masuk" />
         </NFormItem>
-        <NFormItem v-if="perluOtp" label="Kode verifikasi" :show-feedback="false" class="baris">
-          <NInput v-model:value="otp" autofocus placeholder="6 digit dari aplikasi autentikator" maxlength="6"
-            :input-props="{ autocomplete: 'one-time-code', inputmode: 'numeric', name: 'otp' }" @keyup.enter="masuk" />
-        </NFormItem>
         <p v-if="galat" class="galat" role="alert">{{ galat }}</p>
         <NButton type="primary" attr-type="submit" block :loading="proses"
-          :disabled="!username || !password || (perluOtp && otp.trim().length !== 6)">Masuk</NButton>
+          :disabled="!username || !password">Masuk</NButton>
       </NForm>
     </section>
   </div>

@@ -32,9 +32,6 @@ class User(Base):
     gagal_login: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
     terkunci_sampai: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_diganti_at: Mapped[datetime] = waktu_sekarang()
-    totp_rahasia: Mapped[str | None] = mapped_column(String(200))  # terenkripsi (lis.core.sandi)
-    totp_aktif: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
-    totp_langkah_terakhir: Mapped[int | None] = mapped_column(BigInteger)
 
     role: Mapped[Role] = relationship(lazy="joined")
 

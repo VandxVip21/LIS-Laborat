@@ -75,15 +75,3 @@ async def buka_kunci(id: int, db: AsyncSession = Depends(get_db), u: User = Depe
     await db.commit()
     await db.refresh(target)
     return target
-
-
-@router.post("/{id}/reset-mfa", response_model=UserBaca)
-async def reset_mfa(id: int, db: AsyncSession = Depends(get_db), u: User = Depends(admin)):
-    """Hapus MFA (mis. HP hilang). Pengguna wajib mendaftarkan ulang saat masuk berikutnya; sesinya diakhiri."""
-    target = await _target(db, id)
-    target.totp_aktif, target.totp_rahasia, target.totp_langkah_terakhir = False, None, None
-    await db.execute(delete(Sesi).where(Sesi.user_id == id))
-    await catat_audit(db, u.id, "RESET_MFA", "users", id)
-    await db.commit()
-    await db.refresh(target)
-    return target

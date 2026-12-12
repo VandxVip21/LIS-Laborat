@@ -7,7 +7,7 @@ import { tanggalJam } from '@/lib/format'
 interface BarisAudit { id: number; waktu: string; user_id: number | null; user_nama: string | null; aksi: string; tabel: string | null; ref_id: number | null; detail: Record<string, unknown> | null; ip_address: string | null }
 const AKSI = ['MASUK', 'GAGAL_MASUK', 'KELUAR', 'GANTI_PASSWORD', 'DAFTAR_PASIEN', 'UBAH_PASIEN', 'BUAT_ORDER', 'BATAL_ORDER', 'BATAL_ITEM',
   'CETAK_LABEL', 'CETAK_HASIL', 'VERIFIKASI_HASIL', 'VALIDASI_HASIL', 'KEMBALIKAN_HASIL', 'LAPOR_KRITIS', 'TANPA_PEMISAHAN_TUGAS',
-  'KOREKSI_HASIL', 'UBAH_MASTER', 'LIHAT_PASIEN', 'LIHAT_HASIL', 'EKSPOR_PASIEN', 'MFA_AKTIF', 'RESET_MFA', 'BUKA_KUNCI', 'SAMPAIKAN_REVISI', 'NILAI_DI_LUAR_BATAS', 'SIMPAN_SPESIMEN', 'MUSNAH_SPESIMEN', 'INPUT_QC'].sort()
+  'KOREKSI_HASIL', 'UBAH_MASTER', 'LIHAT_PASIEN', 'LIHAT_HASIL', 'EKSPOR_PASIEN', 'BUKA_KUNCI', 'SAMPAIKAN_REVISI', 'NILAI_DI_LUAR_BATAS', 'SIMPAN_SPESIMEN', 'MUSNAH_SPESIMEN', 'INPUT_QC'].sort()
 interface Integritas { jumlah: number; utuh: boolean; rusak_pada: number | null; hash_terakhir: string | null }
 const integritas = ref<Integritas | null>(null)
 const rentang = ref<[number, number] | null>(null)

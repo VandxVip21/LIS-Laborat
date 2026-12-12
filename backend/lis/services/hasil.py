@@ -1,4 +1,4 @@
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import exists, func, select
@@ -125,13 +125,15 @@ async def simpan_hasil(db: AsyncSession, order_id: int, entri: list[HasilInput],
                               f"{', '.join(terkunci)}. Muat ulang halaman.")
     k = await konteks(db, o)
     sekarang = datetime.now(UTC)
-    butuh_alasan = []
+    butuh_alasan, mustahil, dikonfirmasi = [], [], []
     for e in entri:
         h, t = peta[e.hasil_id]
         if t.tipe_hasil == "HITUNG":
             raise TidakValid("NILAI_TIDAK_VALID", f"{t.kode} dihitung otomatis dari rumus dan tidak bisa diisi manual.")
         lama, status_lama = h.nilai, h.status
         await terapkan_nilai(db, k, h, t, e.nilai)
+        if h.nilai != lama and h.nilai_numerik is not None and _di_luar_batas(t, h.nilai_numerik):
+            (dikonfirmasi if e.konfirmasi else mustahil).append((t, h.nilai))
         if e.catatan is not None:
             h.catatan = e.catatan.strip() or None
         if h.nilai == lama:
@@ -143,12 +145,41 @@ async def simpan_hasil(db: AsyncSession, order_id: int, entri: list[HasilInput],
         h.sumber, h.alat_id, h.input_by, h.input_at = "MANUAL", None, user.id, sekarang
         if lama is not None:
             db.add(riwayat(h, lama, status_lama, (e.alasan or "").strip() or None, user))
+    if mustahil:
+        rinci = "; ".join(f"{t.kode} {n} (batas {_angka(t.batas_mustahil_min)}–{_angka(t.batas_mustahil_max)} {t.satuan or ''})".rstrip()
+                          for t, n in mustahil)
+        raise AturanDilanggar("KONFIRMASI_NILAI", f"Nilai di luar batas yang mungkin: {rinci}. Periksa salah ketik; "
+                              "bila memang benar, konfirmasi.", kode_tes=[t.kode for t, _ in mustahil])
+    if dikonfirmasi:
+        await catat_audit(db, user.id, "NILAI_DI_LUAR_BATAS", "lab_order", o.id,
+                          {"no_lab": o.no_lab, "kode": [t.kode for t, _ in dikonfirmasi]})
     if butuh_alasan:
         raise AturanDilanggar("ALASAN_WAJIB", "Hasil dari alat atau dari analis lain diubah. Isi alasan perubahan.",
                               kode_tes=butuh_alasan)
     await hitung_ulang(db, k, baris, user)
     await perbarui_status_order_hasil(db, o)
     await db.flush()
+
+
+def _angka(v: Decimal | None) -> str:
+    return "" if v is None else f"{v.normalize():f}"
+
+
+def _di_luar_batas(t: LabTest, v: Decimal) -> bool:
+    return ((t.batas_mustahil_min is not None and v < t.batas_mustahil_min)
+            or (t.batas_mustahil_max is not None and v > t.batas_mustahil_max))
+
+
+def _delta(t: LabTest, h: Hasil, s: Sebelumnya | None) -> bool:
+    """Selisih relatif terhadap hasil tervalidasi sebelumnya (dalam delta_hari) melebihi delta_persen."""
+    if not t.delta_persen or h.nilai_numerik is None or s is None or s.waktu is None:
+        return False
+    if s.waktu < datetime.now(UTC) - timedelta(days=t.delta_hari):
+        return False
+    p = parse_number(s.nilai or "")
+    if p is None or p[0] == 0:
+        return False
+    return abs(h.nilai_numerik - p[0]) / abs(p[0]) * 100 > t.delta_persen
 
 
 async def baris_hasil(db: AsyncSession, order_id: int) -> list[HasilBaris]:
@@ -180,6 +211,7 @@ async def baris_hasil(db: AsyncSession, order_id: int) -> list[HasilBaris]:
             pilihan=pilihan_dari(t), nilai=h.nilai, flag=h.flag, satuan=h.satuan or t.satuan,
             rujukan_teks=h.rujukan_teks, metode=t.metode, status=h.status, sumber=h.sumber, catatan=h.catatan,
             input_by_nama=ni, verified_by_nama=nv, validated_by_nama=nval, sebelumnya=sebelum.get(t.id),
+            delta=_delta(t, h, sebelum.get(t.id)),
             kritis_dilaporkan=lapor, revisi=h.revisi,
         )
         for h, t, kat, ni, nv, nval, lapor in rows
@@ -329,10 +361,14 @@ async def _pemisahan_tugas(db: AsyncSession, o: LabOrder, baris, kolom: str, tah
                       {"no_lab": o.no_lab, "tahap": tahap, "jumlah": len(sendiri)})
 
 
-async def verifikasi(db: AsyncSession, ids: list[int], user: User) -> int:
+async def verifikasi(db: AsyncSession, ids: list[int], user: User, delta_ditinjau: bool = False) -> int:
     o, baris = await _ambil_hasil(db, ids)
     _wajib_status(baris, "DRAFT", "diverifikasi")
     await _pemisahan_tugas(db, o, baris, "input_by", "VERIFIKASI", user)
+    delta = [b.kode for b in await baris_hasil(db, o.id) if b.id in set(ids) and b.delta]
+    if delta and not delta_ditinjau:
+        raise AturanDilanggar("DELTA_CHECK", f"Hasil berubah jauh dari pemeriksaan sebelumnya: {', '.join(delta)}. "
+                              "Tinjau sampel dan kondisi klinis sebelum verifikasi.", kode_tes=delta)
     belum = [t.kode for h, t in baris if h.flag in KRITIS and not await _sudah_dilapor(db, h.id)]
     if belum:
         raise AturanDilanggar("KRITIS_BELUM_DILAPOR", f"Laporkan nilai kritis dulu sebelum verifikasi: {', '.join(belum)}.",
@@ -341,7 +377,8 @@ async def verifikasi(db: AsyncSession, ids: list[int], user: User) -> int:
     for h, _ in baris:
         h.status, h.verified_by, h.verified_at = "VERIFIKASI", user.id, sekarang
         db.add(riwayat(h, h.nilai, "DRAFT", None, user))
-    await catat_audit(db, user.id, "VERIFIKASI_HASIL", "lab_order", o.id, {"no_lab": o.no_lab, "jumlah": len(baris)})
+    await catat_audit(db, user.id, "VERIFIKASI_HASIL", "lab_order", o.id,
+                      {"no_lab": o.no_lab, "jumlah": len(baris), **({"delta": delta} if delta else {})})
     await db.flush()
     if (await _status_semua(db, o.id)) <= {"VERIFIKASI", "VALIDASI"}:
         o.status = "VERIFIKASI"

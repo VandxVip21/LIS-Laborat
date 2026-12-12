@@ -85,6 +85,10 @@ class PemeriksaanTulis(BaseModel):
     metode: str | None = None
     loinc_code: str | None = None
     tat_menit: int | None = None
+    batas_mustahil_min: Decimal | None = None
+    batas_mustahil_max: Decimal | None = None
+    delta_persen: Decimal | None = Field(None, gt=0, le=1000)
+    delta_hari: int = Field(7, ge=1, le=365)
     tarif: Decimal = Decimal(0)
     urutan_cetak: int = 0
     aktif: bool = True

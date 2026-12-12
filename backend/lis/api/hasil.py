@@ -71,7 +71,7 @@ async def _selesai(db: AsyncSession, order_id: int) -> list[HasilBaris]:
 
 @router.post("/verifikasi", response_model=list[HasilBaris])
 async def verifikasi(data: DaftarHasil, db: AsyncSession = Depends(get_db), u: User = Depends(verifikator)):
-    return await _selesai(db, await svc.verifikasi(db, data.hasil_ids, u))
+    return await _selesai(db, await svc.verifikasi(db, data.hasil_ids, u, data.delta_ditinjau))
 
 
 @router.post("/{hasil_id}/lapor-kritis", response_model=list[HasilBaris])

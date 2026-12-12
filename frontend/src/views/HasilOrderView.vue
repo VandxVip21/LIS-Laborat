@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
-import { NButton, NInput, NModal, useMessage } from 'naive-ui'
+import { NButton, NInput, NModal, useDialog, useMessage } from 'naive-ui'
 import { GalatApi, get, post } from '@/api/client'
 import type { HasilBaris, OrderDetail } from '@/api/tipe'
 import { NAMA_STATUS_HASIL, NAMA_STATUS_ORDER, tanggal, tanggalJam } from '@/lib/format'
@@ -72,16 +72,32 @@ const alasanBuka = ref(false)
 const alasan = ref('')
 const alasanKode = ref<string[]>([])
 
+const dialog = useDialog()
+/** Kode pemeriksaan yang nilainya di luar batas mustahil dan sudah dikonfirmasi benar (temuan audit T11). */
+const dikonfirmasi = ref<string[]>([])
+const tanya = (judul: string, isi: string, ya: string) => new Promise<boolean>((selesai) => {
+  dialog.warning({ title: judul, content: isi, positiveText: ya, negativeText: 'Periksa lagi',
+    onPositiveClick: () => selesai(true), onNegativeClick: () => selesai(false), onClose: () => selesai(false), onMaskClick: () => selesai(false) })
+})
+
 async function simpan(denganAlasan?: string) {
   if (!berubah.value.length) return
   sibuk.value = true
   try {
-    const entri = berubah.value.map((b) => ({ hasil_id: b.id, nilai: ubah.value[b.id].trim() || null, ...(denganAlasan ? { alasan: denganAlasan } : {}) }))
+    const entri = berubah.value.map((b) => ({ hasil_id: b.id, nilai: ubah.value[b.id].trim() || null, ...(denganAlasan ? { alasan: denganAlasan } : {}),
+      ...(dikonfirmasi.value.includes(b.kode) ? { konfirmasi: true } : {}) }))
     terapkan(await post<HasilBaris[]>(`/hasil/order/${props.id}`, { entri }))
     alasanBuka.value = false
+    dikonfirmasi.value = []
     pesan.success(`${entri.length} hasil disimpan.`)
   } catch (e) {
-    if (e instanceof GalatApi && e.kode === 'ALASAN_WAJIB') {
+    if (e instanceof GalatApi && e.kode === 'KONFIRMASI_NILAI') {
+      sibuk.value = false
+      if (await tanya('Nilai di luar batas yang mungkin', e.message, 'Nilai sudah benar, simpan')) {
+        dikonfirmasi.value = [...dikonfirmasi.value, ...((e.ekstra.kode_tes as string[]) ?? [])]
+        await simpan(denganAlasan)
+      }
+    } else if (e instanceof GalatApi && e.kode === 'ALASAN_WAJIB') {
       alasanKode.value = (e.ekstra.kode_tes as string[]) ?? []
       alasan.value = ''
       alasanBuka.value = true
@@ -92,15 +108,19 @@ async function simpan(denganAlasan?: string) {
 }
 
 // --- Verifikasi / validasi seluruh baris yang siap ---
-async function aksiMassal(jalur: 'verifikasi' | 'validasi', daftar: HasilBaris[], kata: string) {
+async function aksiMassal(jalur: 'verifikasi' | 'validasi', daftar: HasilBaris[], kata: string, deltaDitinjau = false) {
   if (berubah.value.length) { pesan.warning('Simpan dulu perubahan nilai sebelum ' + kata + '.'); return }
   sibuk.value = true
   try {
-    terapkan(await post<HasilBaris[]>(`/hasil/${jalur}`, { hasil_ids: daftar.map((b) => b.id) }))
+    terapkan(await post<HasilBaris[]>(`/hasil/${jalur}`, { hasil_ids: daftar.map((b) => b.id), ...(deltaDitinjau ? { delta_ditinjau: true } : {}) }))
     pesan.success(`${daftar.length} hasil ${jalur === 'verifikasi' ? 'diverifikasi' : 'divalidasi'}.`)
     order.value = await get<OrderDetail>(`/order/${props.id}`)
   } catch (e) {
-    pesan.error((e as Error).message)
+    if (e instanceof GalatApi && e.kode === 'DELTA_CHECK') {
+      sibuk.value = false
+      if (await tanya('Delta check', `${e.message} Pastikan sampel milik pasien yang benar dan perubahan sesuai kondisi klinis.`, 'Sudah ditinjau, verifikasi'))
+        await aksiMassal(jalur, daftar, kata, true)
+    } else pesan.error((e as Error).message)
   } finally {
     sibuk.value = false
   }
@@ -227,6 +247,7 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
               <td>{{ satuanTeks(b) }}</td>
               <td class="redup">
                 <template v-if="b.sebelumnya">
+                  <span v-if="b.delta" class="delta" title="Berubah jauh dari hasil sebelumnya (delta check)">Δ</span>
                   {{ b.sebelumnya.nilai }} <span v-if="b.sebelumnya.flag && b.sebelumnya.flag !== 'N'" class="flag" :class="`flag-${b.sebelumnya.flag}`">{{ b.sebelumnya.flag }}</span>
                   <br /><small>{{ tanggal(b.sebelumnya.waktu) }}</small>
                 </template>
@@ -311,6 +332,7 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
 .k-rujukan { width: 11%; }
 .k-satuan { width: 9%; }
 .k-sebelum { width: 11%; }
+.delta { display: inline-block; background: var(--warning); color: var(--ink); font-weight: 900; padding: 0 0.3rem; border-radius: 3px; margin-right: 0.2rem; }
 .k-status { width: 12%; }
 .k-nilai { width: 150px; }
 .k-flag { width: 56px; }

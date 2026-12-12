@@ -87,6 +87,11 @@ class LabTest(Base):
     metode: Mapped[str | None] = mapped_column(String(60))
     loinc_code: Mapped[str | None] = mapped_column(String(20))
     tat_menit: Mapped[int | None] = mapped_column(SmallInteger)
+    # Mutu input (temuan audit T11): di luar batas mustahil wajib dikonfirmasi; delta check vs hasil sebelumnya.
+    batas_mustahil_min: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    batas_mustahil_max: Mapped[Decimal | None] = mapped_column(Numeric(12, 4))
+    delta_persen: Mapped[Decimal | None] = mapped_column(Numeric(6, 2))
+    delta_hari: Mapped[int] = mapped_column(SmallInteger, default=7, server_default="7")
     tarif: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=0, server_default="0")
     urutan_cetak: Mapped[int] = mapped_column(SmallInteger, default=0, server_default="0")
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")

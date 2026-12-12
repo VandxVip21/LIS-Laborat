@@ -145,6 +145,7 @@ export interface HasilBaris {
   verified_by_nama: string | null
   validated_by_nama: string | null
   sebelumnya: { nilai: string | null; flag: string | null; waktu: string | null } | null
+  delta: boolean
   kritis_dilaporkan: boolean
   revisi: number
 }

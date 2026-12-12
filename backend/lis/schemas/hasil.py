@@ -30,6 +30,7 @@ class HasilBaris(BaseModel):
     verified_by_nama: str | None
     validated_by_nama: str | None
     sebelumnya: Sebelumnya | None
+    delta: bool = False  # selisih dengan hasil sebelumnya melebihi delta_persen (temuan T11)
     kritis_dilaporkan: bool
     revisi: int
 
@@ -39,6 +40,7 @@ class HasilInput(BaseModel):
     nilai: str | None = Field(None, max_length=100)
     catatan: str | None = Field(None, max_length=255)
     alasan: str | None = Field(None, max_length=255)
+    konfirmasi: bool = False  # nilai di luar batas mustahil memang benar
 
 
 class SimpanHasil(BaseModel):
@@ -72,6 +74,7 @@ Tahap = Literal["isi", "verifikasi", "validasi"]
 
 class DaftarHasil(BaseModel):
     hasil_ids: list[int] = Field(min_length=1)
+    delta_ditinjau: bool = False
 
 
 class LaporKritis(BaseModel):

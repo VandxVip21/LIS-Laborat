@@ -29,6 +29,11 @@ TEST = [
     ("PLT", "Trombosit", "Hematologi", "EDTA", False, False, "NUMERIK", "10^3/uL", 0, "777-3", None, 0, 5),
     ("GDS", "Glukosa Sewaktu", "Kimia Klinik", "SERUM", False, True, "NUMERIK", "mg/dL", 0, "2345-7", 60, 25000, 10),
 ]
+# kode: (batas mustahil min, maks, delta %, delta hari)  temuan audit T11
+MUTU = {
+    "HGB": ("1", "25", "20", 7), "WBC": ("0", "500", "50", 7), "HCT": ("5", "80", "20", 7),
+    "PLT": ("0", "5000", "50", 7), "GDS": ("5", "2000", None, 7),
+}
 # kode, jk, min, max, kritis_min, kritis_max, teks
 RUJUKAN = [
     ("HGB", "L", "13.0", "17.0", "7.0", "20.0", "13.0 - 17.0"),
@@ -55,6 +60,10 @@ async def seed_master(s: AsyncSession) -> None:
         tes[kode] = LabTest(kode=kode, nama=nama, kategori_id=kat[k].id, spesimen_tipe_id=sp[spk].id,
                             is_panel=panel, is_orderable=orderable, tipe_hasil=tipe, satuan=satuan, desimal=des,
                             loinc_code=loinc, tat_menit=tat, tarif=D(tarif), urutan_cetak=urut)
+        if kode in MUTU:
+            lo, hi, dp, dh = MUTU[kode]
+            tes[kode].batas_mustahil_min, tes[kode].batas_mustahil_max = D(lo), D(hi)
+            tes[kode].delta_persen, tes[kode].delta_hari = (D(dp) if dp else None), dh
     s.add_all(tes.values())
     await s.flush()
     for kode in ("HGB", "WBC", "HCT", "PLT"):

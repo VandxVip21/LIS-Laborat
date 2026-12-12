@@ -8,8 +8,9 @@ async def _order_valid(masuk, sebagian=False):
     a = await masuk("ANALIS")
     await isi(a, o["id"], {"HGB": "12.4", "WBC": "3,10", "HCT": "44.8", "PLT": "18", "GDS": "118"})
     h = await hasil_order(a, o["id"])
-    await a.post(f"/hasil/{h['PLT']['id']}/lapor-kritis", json=LAPOR)
-    await a.post("/hasil/verifikasi", json={"hasil_ids": [x["id"] for x in h.values()]})
+    v = await masuk("ANALIS", "u_analis2")
+    await v.post(f"/hasil/{h['PLT']['id']}/lapor-kritis", json=LAPOR)
+    assert (await v.post("/hasil/verifikasi", json={"hasil_ids": [x["id"] for x in h.values()]})).status_code == 200
     d = await masuk("DOKTER_PK")
     ids = [h["HGB"]["id"], h["PLT"]["id"]] if sebagian else [x["id"] for x in h.values()]
     assert (await d.post("/hasil/validasi", json={"hasil_ids": ids})).status_code == 200

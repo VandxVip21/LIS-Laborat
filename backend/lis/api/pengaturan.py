@@ -18,9 +18,29 @@ BAWAAN = {
     "lab_penanggung_jawab": "",
     "label_lebar_mm": "50",
     "label_tinggi_mm": "25",
+    "izinkan_tanpa_pemisahan_tugas": "0",
+    "batas_lapor_kritis_menit": "30",
+    "masa_berlaku_password_hari": "90",
+    "batas_akun_tidak_aktif_hari": "90",
+    "lama_simpan_spesimen_hari": "7",
 }
-ANGKA = {"label_lebar_mm", "label_tinggi_mm"}
+# kunci -> (min, maks, keterangan satuan)
+RENTANG = {
+    "label_lebar_mm": (10, 200, "milimeter"),
+    "label_tinggi_mm": (10, 200, "milimeter"),
+    "izinkan_tanpa_pemisahan_tugas": (0, 1, "0 (tidak) atau 1 (ya)"),
+    "batas_lapor_kritis_menit": (5, 240, "menit"),
+    "masa_berlaku_password_hari": (0, 365, "hari, 0 = tidak kedaluwarsa"),
+    "batas_akun_tidak_aktif_hari": (30, 365, "hari"),
+    "lama_simpan_spesimen_hari": (1, 365, "hari"),
+}
 MAKS_LOGO = 200 * 1024
+
+
+async def angka(db: AsyncSession, kunci: str) -> int:
+    """Nilai pengaturan numerik (lihat RENTANG); bawaan bila belum diisi."""
+    p = await db.get(Pengaturan, kunci)
+    return int(p.nilai) if p and p.nilai else int(BAWAAN[kunci])
 
 
 async def semua(db: AsyncSession) -> dict[str, str]:
@@ -31,8 +51,10 @@ async def semua(db: AsyncSession) -> dict[str, str]:
 def _cek(kunci: str, nilai: str) -> None:
     if kunci not in BAWAAN:
         raise TidakValid("PENGATURAN_TIDAK_DIKENAL", f"Pengaturan {kunci} tidak dikenal.")
-    if kunci in ANGKA and not (nilai.isdigit() and 10 <= int(nilai) <= 200):
-        raise TidakValid("PENGATURAN_TIDAK_VALID", f"{kunci} harus angka milimeter antara 10 dan 200.")
+    if kunci in RENTANG:
+        lo, hi, ket = RENTANG[kunci]
+        if not (nilai.isdigit() and lo <= int(nilai) <= hi):
+            raise TidakValid("PENGATURAN_TIDAK_VALID", f"{kunci} harus angka {lo}–{hi} ({ket}).")
     if kunci == "rs_logo" and nilai:
         if not nilai.startswith(("data:image/png;base64,", "data:image/jpeg;base64,", "data:image/svg+xml;base64,")):
             raise TidakValid("PENGATURAN_TIDAK_VALID", "Logo harus gambar PNG, JPEG, atau SVG.")

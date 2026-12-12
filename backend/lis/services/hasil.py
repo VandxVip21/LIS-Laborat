@@ -6,6 +6,7 @@ from sqlalchemy.dialects.postgresql import distinct_on
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
+from lis.core.audit import catat_audit
 from lis.core.errors import AturanDilanggar, TidakDitemukan, TidakValid
 from lis.core.waktu import tanggal_lokal
 from lis.models import (
@@ -254,9 +255,28 @@ async def _status_semua(db: AsyncSession, order_id: int) -> set[str]:
     return set((await db.execute(select(Hasil.status).where(Hasil.order_id == order_id))).scalars())
 
 
+async def _pemisahan_tugas(db: AsyncSession, o: LabOrder, baris, kolom: str, tahap: str, user: User) -> None:
+    """Temuan audit T1: verifikator != penginput, validator != verifikator.
+    Pengecualian (lab kecil, satu petugas) hanya lewat pengaturan, dan setiap pemakaiannya diaudit."""
+    from lis.api.pengaturan import angka
+
+    sendiri = [t.kode for h, t in baris if getattr(h, kolom) == user.id]
+    if not sendiri:
+        return
+    if await angka(db, "izinkan_tanpa_pemisahan_tugas") != 1:
+        siapa = "mengisi" if tahap == "VERIFIKASI" else "memverifikasi"
+        raise AturanDilanggar(
+            "PEMISAHAN_TUGAS",
+            f"Anda sendiri yang {siapa} {', '.join(sendiri)}. {tahap.capitalize()} harus dilakukan orang lain.",
+            kode_tes=sendiri)
+    await catat_audit(db, user.id, "TANPA_PEMISAHAN_TUGAS", "lab_order", o.id,
+                      {"no_lab": o.no_lab, "tahap": tahap, "jumlah": len(sendiri)})
+
+
 async def verifikasi(db: AsyncSession, ids: list[int], user: User) -> int:
     o, baris = await _ambil_hasil(db, ids)
     _wajib_status(baris, "DRAFT", "diverifikasi")
+    await _pemisahan_tugas(db, o, baris, "input_by", "VERIFIKASI", user)
     belum = [t.kode for h, t in baris if h.flag in KRITIS and not await _sudah_dilapor(db, h.id)]
     if belum:
         raise AturanDilanggar("KRITIS_BELUM_DILAPOR", f"Laporkan nilai kritis dulu sebelum verifikasi: {', '.join(belum)}.",
@@ -265,6 +285,7 @@ async def verifikasi(db: AsyncSession, ids: list[int], user: User) -> int:
     for h, _ in baris:
         h.status, h.verified_by, h.verified_at = "VERIFIKASI", user.id, sekarang
         db.add(riwayat(h, h.nilai, "DRAFT", None, user))
+    await catat_audit(db, user.id, "VERIFIKASI_HASIL", "lab_order", o.id, {"no_lab": o.no_lab, "jumlah": len(baris)})
     await db.flush()
     if (await _status_semua(db, o.id)) <= {"VERIFIKASI", "VALIDASI"}:
         o.status = "VERIFIKASI"
@@ -277,16 +298,19 @@ async def lapor_kritis(db: AsyncSession, hasil_id: int, data, user: User) -> int
         raise AturanDilanggar("BUKAN_KRITIS", f"{t.kode} bukan nilai kritis.")
     db.add(NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id,
                             **data.model_dump(exclude_none=True)))
+    await catat_audit(db, user.id, "LAPOR_KRITIS", "hasil", h.id, {"no_lab": o.no_lab, "kode": t.kode})
     return o.id
 
 
 async def validasi(db: AsyncSession, ids: list[int], user: User) -> int:
     o, baris = await _ambil_hasil(db, ids)
     _wajib_status(baris, "VERIFIKASI", "divalidasi")
+    await _pemisahan_tugas(db, o, baris, "verified_by", "VALIDASI", user)
     sekarang = datetime.now(UTC)
     for h, _ in baris:
         h.status, h.validated_by, h.validated_at = "VALIDASI", user.id, sekarang
         db.add(riwayat(h, h.nilai, "VERIFIKASI", None, user))
+    await catat_audit(db, user.id, "VALIDASI_HASIL", "lab_order", o.id, {"no_lab": o.no_lab, "jumlah": len(baris)})
     await db.flush()
     if (await _status_semua(db, o.id)) == {"VALIDASI"}:
         o.status, o.tgl_selesai = "SELESAI", sekarang
@@ -296,9 +320,10 @@ async def validasi(db: AsyncSession, ids: list[int], user: User) -> int:
 async def kembalikan(db: AsyncSession, hasil_id: int, alasan: str, user: User) -> int:
     o, baris = await _ambil_hasil(db, [hasil_id])
     _wajib_status(baris, "VERIFIKASI", "dikembalikan")
-    h, _ = baris[0]
+    h, t = baris[0]
     h.status, h.verified_by, h.verified_at = "DRAFT", None, None
     db.add(riwayat(h, h.nilai, "VERIFIKASI", alasan, user))
+    await catat_audit(db, user.id, "KEMBALIKAN_HASIL", "hasil", h.id, {"no_lab": o.no_lab, "kode": t.kode})
     if o.status == "VERIFIKASI":
         o.status = "PROSES"
     return o.id
@@ -307,8 +332,6 @@ async def kembalikan(db: AsyncSession, hasil_id: int, alasan: str, user: User) -
 async def koreksi(db: AsyncSession, hasil_id: int, nilai: str, alasan: str, lapor, user: User) -> int:
     """Koreksi hasil tervalidasi oleh dokter Sp.PK: nilai baru langsung tervalidasi ulang, revisi+1.
     Parameter HITUNG yang memakai nilai ini ikut dikoreksi."""
-    from lis.core.audit import catat_audit
-
     o, [(h, t)] = await _ambil_hasil(db, [hasil_id])
     _wajib_status([(h, t)], "VALIDASI", "dikoreksi")
     if t.tipe_hasil == "HITUNG":

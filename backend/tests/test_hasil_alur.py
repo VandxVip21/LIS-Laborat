@@ -11,7 +11,9 @@ async def _terisi(masuk, nilai=LENGKAP):
     o = await buat_order_uji(s)
     a = await masuk("ANALIS")
     assert (await isi(a, o["id"], nilai)).status_code == 200
-    return o, a, await hasil_order(a, o["id"])
+    # Verifikasi oleh analis lain (pemisahan tugas, temuan audit T1).
+    v = await masuk("ANALIS", "u_analis2")
+    return o, v, await hasil_order(a, o["id"])
 
 
 async def _status_order(db, oid):
@@ -168,7 +170,7 @@ async def test_koreksi_komponen_memperbarui_hitung(masuk):
     await isi(a, o["id"], {"CHOL": "200", "HDL": "50", "TG": "150"})
     h = await hasil_order(a, o["id"])
     ids = [x["id"] for x in h.values()]
-    assert (await a.post("/hasil/verifikasi", json={"hasil_ids": ids})).status_code == 200
+    assert (await (await masuk("ANALIS", "u_analis2")).post("/hasil/verifikasi", json={"hasil_ids": ids})).status_code == 200
     d = await masuk("DOKTER_PK")
     assert (await d.post("/hasil/validasi", json={"hasil_ids": ids})).status_code == 200
     assert (await d.post(f"/hasil/{h['LDL']['id']}/koreksi", json={"nilai": "1", "alasan": "x"})).status_code == 422

@@ -1,0 +1,68 @@
+from datetime import datetime
+from typing import Literal
+
+from pydantic import BaseModel, Field
+
+
+class Sebelumnya(BaseModel):
+    nilai: str | None
+    flag: str | None
+    waktu: datetime | None
+
+
+class HasilBaris(BaseModel):
+    id: int
+    test_id: int
+    kode: str
+    nama: str
+    kategori: str
+    tipe_hasil: str
+    pilihan: list[str]
+    nilai: str | None
+    flag: str | None
+    satuan: str | None
+    rujukan_teks: str | None
+    metode: str | None
+    status: str
+    sumber: str
+    catatan: str | None
+    input_by_nama: str | None
+    verified_by_nama: str | None
+    validated_by_nama: str | None
+    sebelumnya: Sebelumnya | None
+    kritis_dilaporkan: bool
+    revisi: int
+
+
+class HasilInput(BaseModel):
+    hasil_id: int
+    nilai: str | None = Field(None, max_length=100)
+    catatan: str | None = Field(None, max_length=255)
+    alasan: str | None = Field(None, max_length=255)
+
+
+class SimpanHasil(BaseModel):
+    entri: list[HasilInput] = Field(min_length=1)
+
+
+class Jumlah(BaseModel):
+    KOSONG: int = 0
+    DRAFT: int = 0
+    VERIFIKASI: int = 0
+    VALIDASI: int = 0
+
+
+class OrderKerja(BaseModel):
+    id: int
+    no_lab: str
+    status: str
+    prioritas: str
+    tgl_order: datetime
+    pasien_nama: str
+    no_rm: str
+    jumlah: Jumlah
+    ada_kritis: bool
+    kritis_belum_lapor: bool
+
+
+Tahap = Literal["isi", "verifikasi", "validasi"]

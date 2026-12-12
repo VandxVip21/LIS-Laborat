@@ -153,3 +153,17 @@ async def buat_order_uji(c: httpx.AsyncClient, kode=("DL", "GDS"), prioritas="RU
     r = await c.post("/order", json={"pasien_id": pid, "test_ids": await id_tes(c, *kode), "prioritas": prioritas})
     assert r.status_code == 201, r.text
     return r.json()
+
+
+async def hasil_order(c: httpx.AsyncClient, order_id: int) -> dict[str, dict]:
+    """{kode: HasilBaris} untuk satu order."""
+    r = await c.get(f"/hasil/order/{order_id}")
+    assert r.status_code == 200, r.text
+    return {h["kode"]: h for h in r.json()}
+
+
+async def isi(c: httpx.AsyncClient, order_id: int, nilai: dict[str, str | None], alasan: str | None = None):
+    baris = await hasil_order(c, order_id)
+    entri = [{"hasil_id": baris[k]["id"], "nilai": v, **({"alasan": alasan} if alasan else {})}
+             for k, v in nilai.items()]
+    return await c.post(f"/hasil/order/{order_id}", json={"entri": entri})

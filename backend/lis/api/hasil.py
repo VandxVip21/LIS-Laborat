@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lis.core.auth import butuh_peran
 from lis.core.db import get_db
 from lis.models import User
-from lis.schemas.hasil import DaftarHasil, HasilBaris, Kembalikan, Koreksi, LaporKritis, OrderKerja, SimpanHasil, Tahap
+from lis.schemas.hasil import DaftarHasil, HasilBaris, Kembalikan, Koreksi, LaporKritis, OrderKerja, RiwayatHasil, SimpanHasil, Tahap
 from lis.services import hasil as svc
 
 router = APIRouter(prefix="/hasil", tags=["hasil"])
@@ -20,6 +20,11 @@ async def daftar(tahap: Tahap, db: AsyncSession = Depends(get_db), _=Depends(pem
 @router.get("/order/{order_id}", response_model=list[HasilBaris])
 async def baris(order_id: int, db: AsyncSession = Depends(get_db), _=Depends(pembaca)):
     return await svc.baris_hasil(db, order_id)
+
+
+@router.get("/{hasil_id}/riwayat", response_model=list[RiwayatHasil])
+async def riwayat(hasil_id: int, db: AsyncSession = Depends(get_db), _=Depends(pembaca)):
+    return await svc.daftar_riwayat(db, hasil_id)
 
 
 @router.post("/order/{order_id}", response_model=list[HasilBaris])

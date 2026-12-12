@@ -87,3 +87,13 @@ class Koreksi(BaseModel):
     nilai: str = Field(min_length=1, max_length=100)
     alasan: str = Field(min_length=1, max_length=255)
     lapor: LaporKritis | None = None
+
+
+class RiwayatHasil(BaseModel):
+    waktu: datetime
+    nilai_lama: str | None
+    nilai_baru: str | None
+    status_lama: str | None
+    status_baru: str | None
+    alasan: str | None
+    user_nama: str

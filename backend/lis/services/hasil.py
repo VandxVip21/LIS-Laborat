@@ -345,3 +345,13 @@ async def koreksi(db: AsyncSession, hasil_id: int, nilai: str, alasan: str, lapo
             if v is not None:
                 await _terapkan(hh, tt, format_angka(v, tt.desimal))
     return o.id
+
+
+async def daftar_riwayat(db: AsyncSession, hasil_id: int) -> list[dict]:
+    if await db.get(Hasil, hasil_id) is None:
+        raise TidakDitemukan("TIDAK_DITEMUKAN", "Hasil tidak ditemukan.")
+    rows = await db.execute(
+        select(HasilRiwayat, User.nama).join(User, User.id == HasilRiwayat.user_id)
+        .where(HasilRiwayat.hasil_id == hasil_id).order_by(HasilRiwayat.waktu.desc(), HasilRiwayat.id.desc()))
+    return [{"waktu": r.waktu, "nilai_lama": r.nilai_lama, "nilai_baru": r.nilai_baru, "status_lama": r.status_lama,
+             "status_baru": r.status_baru, "alasan": r.alasan, "user_nama": nama} for r, nama in rows]

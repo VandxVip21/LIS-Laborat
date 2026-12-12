@@ -186,3 +186,19 @@ async def test_sampling_tidak_boleh_input_403(masuk):
     adm = await masuk("ADMIN")
     r = await adm.post(f"/hasil/order/{o['id']}", json={"entri": [{"hasil_id": baris["HGB"]["id"], "nilai": "1"}]})
     assert r.status_code == 403
+
+
+async def test_riwayat_hasil_terbaru_dulu(masuk):
+    o, a = await _order(masuk)
+    await isi(a, o["id"], {"HGB": "12.4"})
+    await isi(a, o["id"], {"HGB": "13.1"})
+    hid = (await hasil_order(a, o["id"]))["HGB"]["id"]
+    r = await a.get(f"/hasil/{hid}/riwayat")
+    assert r.status_code == 200, r.text
+    assert len(r.json()) == 1
+    x = r.json()[0]
+    assert (x["nilai_lama"], x["nilai_baru"], x["status_lama"], x["status_baru"]) == ("12.4", "13.1", "DRAFT", "DRAFT")
+    assert x["user_nama"] == "Pengguna ANALIS" and x["waktu"]
+    kasir = await masuk("KASIR")
+    assert (await kasir.get(f"/hasil/{hid}/riwayat")).status_code == 403
+    assert (await a.get("/hasil/999999/riwayat")).status_code == 404

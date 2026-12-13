@@ -1,11 +1,12 @@
 import type { Component } from 'vue'
 import {
-  ChartSpline, ClipboardCheck, ClipboardPlus, Database, FileText, History, Microscope,
+  ChartSpline, ClipboardCheck, ClipboardPlus, Database, FileText, History, Microscope, PackageOpen,
   Refrigerator, ScanBarcode, Settings, Syringe, Users,
 } from 'lucide-vue-next'
 import type { Peran } from '@/api/tipe'
+import { peranBoleh } from '@/lib/peran'
 
-export type Kelompok = 'pra' | 'analitik' | 'pasca' | 'admin'
+export type Kelompok = 'pra' | 'analitik' | 'pasca' | 'logistik' | 'admin'
 
 export interface ItemMenu {
   nama: string
@@ -24,6 +25,7 @@ export const JUDUL_KELOMPOK: Record<Kelompok, string> = {
   pra: 'Pra-analitik',
   analitik: 'Analitik',
   pasca: 'Pasca-analitik',
+  logistik: 'Logistik lab',
   admin: 'Administrasi',
 }
 
@@ -37,6 +39,7 @@ export const MENU: ItemMenu[] = [
   { nama: 'hasil', label: 'Hasil', peran: LAB, keterangan: 'Isi, verifikasi, validasi', ikon: ClipboardCheck, kelompok: 'analitik' },
   { nama: 'order', label: 'Daftar order', peran: SEMUA, keterangan: 'Cari order, cetak hasil', ikon: FileText, kelompok: 'pasca' },
   { nama: 'penyimpanan', label: 'Penyimpanan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Simpan dan musnahkan sampel', ikon: Refrigerator, kelompok: 'pasca' },
+  { nama: 'inventory', label: 'Inventory', peran: ['ADMIN', 'ANALIS', 'LOGISTIK'], keterangan: 'Reagen, BMHP, suhu', ikon: PackageOpen, kelompok: 'logistik' },
 ]
 
 export const MENU_ADMIN: ItemMenu[] = [
@@ -51,12 +54,12 @@ export interface GrupMenu { kelompok: Kelompok; judul: string; item: ItemMenu[] 
 /** Menu yang boleh dilihat satu peran, dikelompokkan; kelompok kosong tidak ditampilkan. */
 export function menuUntuk(peran: Peran | undefined): GrupMenu[] {
   if (!peran) return []
-  const boleh = [...MENU, ...MENU_ADMIN].filter((m) => m.peran.includes(peran))
+  const boleh = [...MENU, ...MENU_ADMIN].filter((m) => peranBoleh(peran, m.peran))
   return (Object.keys(JUDUL_KELOMPOK) as Kelompok[])
     .map((k) => ({ kelompok: k, judul: JUDUL_KELOMPOK[k], item: boleh.filter((m) => m.kelompok === k) }))
     .filter((g) => g.item.length > 0)
 }
 
 export function halamanAwal(peran: Peran): string {
-  return [...MENU, ...MENU_ADMIN].find((m) => m.peran.includes(peran))?.nama ?? 'order'
+  return [...MENU, ...MENU_ADMIN].find((m) => peranBoleh(peran, m.peran))?.nama ?? 'order'
 }

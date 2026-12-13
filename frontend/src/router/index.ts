@@ -1,6 +1,7 @@
 import { createRouter, createWebHistory, type RouteRecordRaw } from 'vue-router'
 import type { Peran } from '@/api/tipe'
 import { useSesi } from '@/stores/sesi'
+import { peranBoleh } from '@/lib/peran'
 import { halamanAwal } from './menu'
 
 declare module 'vue-router' {
@@ -14,6 +15,7 @@ declare module 'vue-router' {
 
 const SEMUA: Peran[] = ['ADMIN', 'SAMPLING', 'ANALIS', 'DOKTER_PK', 'KASIR']
 const LAB: Peran[] = ['ADMIN', 'ANALIS', 'DOKTER_PK']
+const INV_BACA: Peran[] = ['ADMIN', 'ANALIS', 'LOGISTIK']
 
 const routes: RouteRecordRaw[] = [
   { path: '/masuk', name: 'masuk', component: () => import('@/views/MasukView.vue'), meta: { publik: true, polos: true, judul: 'Masuk' } },
@@ -35,6 +37,12 @@ const routes: RouteRecordRaw[] = [
   { path: '/master/:entitas?', name: 'master', component: () => import('@/views/master/MasterView.vue'), props: true, meta: { peran: ['ADMIN'], judul: 'Master data' } },
   { path: '/users', name: 'users', component: () => import('@/views/master/UserView.vue'), meta: { peran: ['ADMIN'], judul: 'Pengguna' } },
   { path: '/pengaturan', name: 'pengaturan', component: () => import('@/views/master/PengaturanView.vue'), meta: { peran: ['ADMIN'], judul: 'Pengaturan' } },
+  { path: '/inventory/:halaman?', name: 'inventory', component: () => import('@/views/inventory/InventoryView.vue'), props: true, meta: { peran: INV_BACA, judul: 'Inventory' } },
+  { path: '/cetak/inventory/label/:kode', name: 'cetak-label-batch', component: () => import('@/views/cetak/LabelBatchCetak.vue'), props: true, meta: { peran: INV_BACA, polos: true, judul: 'Label batch' } },
+  { path: '/cetak/inventory/vial/:id', name: 'cetak-label-vial', component: () => import('@/views/cetak/LabelVialCetak.vue'), props: true, meta: { peran: INV_BACA, polos: true, judul: 'Label vial dibuka' } },
+  { path: '/cetak/inventory/berita-acara/:id', name: 'cetak-berita-acara', component: () => import('@/views/cetak/BeritaAcaraCetak.vue'), props: true, meta: { peran: ['ADMIN', 'KOORDINATOR'], polos: true, judul: 'Berita acara pemusnahan' } },
+  { path: '/cetak/inventory/suhu/:lokasi/:bulan', name: 'cetak-rekap-suhu', component: () => import('@/views/cetak/RekapSuhuCetak.vue'), props: true, meta: { peran: INV_BACA, polos: true, judul: 'Rekap log suhu' } },
+  { path: '/cetak/inventory/laporan/:jenis', name: 'cetak-laporan-inventory', component: () => import('@/views/cetak/LaporanInventoryCetak.vue'), props: true, meta: { peran: ['ADMIN', 'KOORDINATOR', 'LOGISTIK'], polos: true, judul: 'Laporan inventory' } },
   { path: '/audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { peran: ['ADMIN'], judul: 'Audit log' } },
   { path: '/:rest(.*)*', name: 'tidak-ada', redirect: { name: 'beranda' } },
 ]
@@ -49,7 +57,7 @@ router.beforeEach(async (to) => {
   if (to.meta.publik) return sesi.pengguna && to.name === 'masuk' ? { name: 'beranda' } : true
   if (!sesi.pengguna) return { name: 'masuk', query: { kembali: to.fullPath } }
   if (sesi.pengguna.wajib_ganti_password && to.name !== 'ganti-password') return { name: 'ganti-password' }
-  if (to.meta.peran && !to.meta.peran.includes(sesi.pengguna.peran)) return { name: halamanAwal(sesi.pengguna.peran) }
+  if (to.meta.peran && !peranBoleh(sesi.pengguna.peran, to.meta.peran)) return { name: halamanAwal(sesi.pengguna.peran) }
   return true
 })
 

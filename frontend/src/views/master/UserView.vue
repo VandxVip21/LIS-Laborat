@@ -3,14 +3,18 @@ import { computed, h, onMounted, ref } from 'vue'
 import { NButton, NDataTable, NForm, NFormItem, NInput, NModal, NSelect, NSwitch, useMessage, type DataTableColumns } from 'naive-ui'
 import { get, post, put } from '@/api/client'
 import { tanggalJam } from '@/lib/format'
+import { NAMA_PERAN } from '@/lib/peran'
+import type { Peran } from '@/api/tipe'
 
 interface User { id: number; username: string; nama: string; peran: string; no_sip: string | null; aktif: boolean; wajib_ganti_password: boolean
   terakhir_login: string | null; terkunci: boolean }
 const PERAN = [
   { label: 'Administrator', value: 'ADMIN' }, { label: 'Petugas sampling', value: 'SAMPLING' },
-  { label: 'Analis', value: 'ANALIS' }, { label: 'Dokter Sp.PK', value: 'DOKTER_PK' }, { label: 'Kasir', value: 'KASIR' },
+  { label: 'Analis', value: 'ANALIS' }, { label: 'Koordinator lab (akses analis + inventory penuh)', value: 'KOORDINATOR' },
+  { label: 'Admin logistik (hanya inventory)', value: 'LOGISTIK' },
+  { label: 'Dokter Sp.PK', value: 'DOKTER_PK' }, { label: 'Kasir', value: 'KASIR' },
 ]
-const namaPeran = (v: string) => PERAN.find((p) => p.value === v)?.label ?? v
+const namaPeran = (v: string) => NAMA_PERAN[v as Peran] ?? v
 
 const pesan = useMessage()
 const data = ref<User[]>([])

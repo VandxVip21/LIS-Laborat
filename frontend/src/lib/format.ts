@@ -43,3 +43,9 @@ export const NAMA_STATUS_HASIL: Record<string, string> = {
 export const NAMA_STATUS_SPESIMEN: Record<string, string> = {
   MENUNGGU: 'Belum diambil', DIAMBIL: 'Diambil', DITERIMA: 'Diterima lab', DITOLAK: 'Ditolak',
 }
+
+/** Jumlah stok: "1.250", "2,5", "0,125" (pemisah Indonesia, tanpa nol di belakang koma). */
+export function jumlah(n: number | string | null | undefined): string {
+  if (n === null || n === undefined || n === '') return '-'
+  return Number(n).toLocaleString('id-ID', { maximumFractionDigits: 3 })
+}

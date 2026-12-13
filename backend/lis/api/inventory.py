@@ -290,8 +290,8 @@ async def ubah_permintaan(id: int, data: sk.PermintaanTulis, db: AsyncSession = 
 async def aksi_permintaan(id: int, aksi: str, data: dict | None = None, db: AsyncSession = Depends(get_db),
                           u: User = Depends(gudang)):
     data = data or {}
-    if aksi in ("ajukan", "setujui") and not peran_boleh(u.peran, "ADMIN", "KOORDINATOR"):
-        raise Ditolak("PERAN_DITOLAK", "Hanya koordinator lab yang boleh mengajukan dan menyetujui permintaan.")
+    if aksi in ("ajukan", "setujui", "tolak") and not peran_boleh(u.peran, "ADMIN", "KOORDINATOR"):
+        raise Ditolak("PERAN_DITOLAK", "Hanya koordinator lab yang boleh mengajukan, menyetujui, atau menolak permintaan.")
     if aksi == "kirim" and not peran_boleh(u.peran, "ADMIN", "LOGISTIK", "KOORDINATOR"):
         raise Ditolak("PERAN_DITOLAK", "Peran Anda tidak boleh melakukan ini.")
     setuju = sk.Persetujuan(**data).qty_disetujui if aksi == "setujui" else None

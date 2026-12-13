@@ -9,7 +9,7 @@ import { useSesi } from '@/stores/sesi'
 
 const pesan = useMessage()
 const sesi = useSesi()
-const bolehTindak = computed(() => ['ADMIN', 'ANALIS'].includes(sesi.pengguna?.peran ?? ''))
+const bolehTindak = computed(() => sesi.punyaPeran('ADMIN', 'ANALIS'))
 const admin = computed(() => sesi.pengguna?.peran === 'ADMIN')
 
 const alat = ref<StatusAlat[]>([])

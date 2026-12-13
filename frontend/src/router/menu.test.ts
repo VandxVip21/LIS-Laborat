@@ -11,8 +11,8 @@ describe('menu per peran', () => {
   it('dokter PK tidak melihat kelompok pra-analitik dan administrasi', () => {
     expect(nama('DOKTER_PK')).toEqual([['Analitik', ['qc', 'alat', 'hasil']], ['Pasca-analitik', ['order']]])
   })
-  it('admin melihat keempat kelompok sesuai urutan alur kerja', () => {
-    expect(menuUntuk('ADMIN').map((g) => g.judul)).toEqual(['Pra-analitik', 'Analitik', 'Pasca-analitik', 'Administrasi'])
+  it('admin melihat kelima kelompok sesuai urutan alur kerja', () => {
+    expect(menuUntuk('ADMIN').map((g) => g.judul)).toEqual(['Pra-analitik', 'Analitik', 'Pasca-analitik', 'Logistik lab', 'Administrasi'])
   })
   it('tanpa sesi tidak ada menu', () => expect(menuUntuk(undefined)).toEqual([]))
   it('setiap item punya ikon', () => {

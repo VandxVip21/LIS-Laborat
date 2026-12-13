@@ -1,4 +1,4 @@
-export type Peran = 'ADMIN' | 'SAMPLING' | 'ANALIS' | 'DOKTER_PK' | 'KASIR'
+export type Peran = 'ADMIN' | 'SAMPLING' | 'ANALIS' | 'DOKTER_PK' | 'KASIR' | 'KOORDINATOR' | 'LOGISTIK'
 
 export interface Pengguna {
   id: number

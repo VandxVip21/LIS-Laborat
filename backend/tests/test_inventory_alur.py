@@ -303,6 +303,7 @@ async def test_permintaan_alur_dan_saran(masuk, db):
     assert r.status_code == 201, r.text
     pid, did = r.json()["id"], r.json()["item"][0]["id"]
     assert (await g.post(f"/inventory/permintaan/{pid}/ajukan")).status_code == 403
+    assert (await g.post(f"/inventory/permintaan/{pid}/tolak", json={"alasan": "stok kosong"})).status_code == 403
     assert (await k.post(f"/inventory/permintaan/{pid}/ajukan")).json()["status"] == "DIAJUKAN"
     r = await k.post(f"/inventory/permintaan/{pid}/setujui", json={"qty_disetujui": {str(did): "1"}})
     assert r.status_code == 200 and r.json()["status"] == "DISETUJUI", r.text

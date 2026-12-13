@@ -5,7 +5,9 @@ import { KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, TestTubes } from 'luci
 import { useSesi } from '@/stores/sesi'
 import { get } from '@/api/client'
 import type { Peringatan } from '@/api/tipe'
+import type { PeringatanInventory } from '@/api/inventory'
 import { menuUntuk } from '@/router/menu'
+import { NAMA_PERAN } from '@/lib/peran'
 
 const sesi = useSesi()
 const router = useRouter()
@@ -15,14 +17,21 @@ const grup = computed(() => menuUntuk(peran.value))
 
 // Eskalasi (temuan audit T9, T8): tampil di semua halaman untuk peran lab, diperbarui tiap menit.
 const peringatan = ref<Peringatan | null>(null)
-const lab = computed(() => ['ADMIN', 'ANALIS', 'DOKTER_PK'].includes(peran.value ?? ''))
+const lab = computed(() => !!peran.value && sesi.punyaPeran('ADMIN', 'ANALIS', 'DOKTER_PK'))
+// Inventory: stok menipis, ED dekat, log suhu belum diisi, pemakaian tertunda (docs/12-inventory.md).
+const inv = ref<PeringatanInventory | null>(null)
+const bacaInv = computed(() => !!peran.value && sesi.punyaPeran('ADMIN', 'ANALIS', 'LOGISTIK'))
 let jedaPeringatan: ReturnType<typeof setInterval> | undefined
 async function muatPeringatan() {
-  if (!lab.value) return
-  try { peringatan.value = await get<Peringatan>('/hasil/peringatan', { latar: true }) } catch { /* banner tidak wajib */ }
+  if (lab.value) {
+    try { peringatan.value = await get<Peringatan>('/hasil/peringatan', { latar: true }) } catch { /* banner tidak wajib */ }
+  }
+  if (bacaInv.value) {
+    try { inv.value = await get<PeringatanInventory>('/inventory/peringatan', { latar: true }) } catch { /* lencana tidak wajib */ }
+  }
 }
 // Sesi bisa selesai dimuat setelah layout terpasang; muat begitu peran diketahui dan tiap pindah halaman.
-watch([lab, () => rute.fullPath], ([v]) => { if (v) muatPeringatan() }, { immediate: true })
+watch([peran, () => rute.fullPath], ([v]) => { if (v) muatPeringatan() }, { immediate: true })
 onMounted(() => { jedaPeringatan = setInterval(muatPeringatan, 60_000) })
 onBeforeUnmount(() => clearInterval(jedaPeringatan))
 
@@ -35,9 +44,18 @@ interface Lencana { jumlah: number; nada: 'kritis' | 'waspada'; judul: string }
 /** Angka di samping menu: pekerjaan yang menunggu di halaman itu. */
 const lencana = computed<Record<string, Lencana | undefined>>(() => {
   const p = peringatan.value
-  if (!p) return {}
+  const i = inv.value
+  const jumlahInv = i ? i.stok_menipis + i.kedaluwarsa_30_hari + i.suhu_belum_diisi + i.pemakaian_tertunda : 0
+  const inventory: Lencana | undefined = i && jumlahInv ? {
+    jumlah: jumlahInv,
+    nada: i.pemakaian_tertunda ? 'kritis' : 'waspada',
+    judul: `${i.stok_menipis} stok menipis, ${i.kedaluwarsa_30_hari} batch ED ≤ 30 hari, `
+      + `${i.suhu_belum_diisi} log suhu belum diisi, ${i.pemakaian_tertunda} pemakaian tertunda`,
+  } : undefined
+  if (!p) return { inventory }
   const hasil = p.kritis_terlambat + p.revisi_belum_disampaikan
   return {
+    inventory,
     hasil: hasil ? {
       jumlah: hasil,
       nada: p.kritis_terlambat ? 'kritis' : 'waspada',
@@ -56,9 +74,6 @@ const KUNCI_RINGKAS = 'lis.menu.ringkas'
 const ringkas = ref(localStorage.getItem(KUNCI_RINGKAS) === '1')
 watch(ringkas, (v) => localStorage.setItem(KUNCI_RINGKAS, v ? '1' : '0'))
 
-const NAMA_PERAN: Record<string, string> = {
-  ADMIN: 'Administrator', SAMPLING: 'Petugas sampling', ANALIS: 'Analis', DOKTER_PK: 'Dokter Sp.PK', KASIR: 'Kasir',
-}
 const inisial = computed(() =>
   (sesi.pengguna?.nama ?? '?').split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k[0]!.toUpperCase()).join(''))
 
@@ -108,7 +123,7 @@ async function keluar() {
           <span class="avatar" aria-hidden="true">{{ inisial }}</span>
           <span class="teks">
             <strong>{{ sesi.pengguna?.nama }}</strong>
-            <span>{{ NAMA_PERAN[peran ?? ''] }}</span>
+            <span>{{ peran ? NAMA_PERAN[peran] : '' }}</span>
           </span>
         </div>
         <div class="aksi-akun">

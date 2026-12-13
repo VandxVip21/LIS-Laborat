@@ -259,6 +259,7 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
               </td>
               <td class="k-aksi">
                 <NButton v-if="kritisBelum(b) && bolehInput" size="tiny" type="error" @click="bukaLapor(b)">Lapor nilai kritis</NButton>
+                <span v-else-if="kritisBelum(b)" class="kritis-belum">kritis belum dilapor</span>
                 <span v-else-if="b.flag && KRITIS.includes(b.flag)" class="redup">kritis dilapor</span>
                 <NButton v-if="dokter && b.status === 'VERIFIKASI'" size="tiny" quaternary @click="kembali = { buka: true, b, alasan: '' }">Kembalikan</NButton>
                 <NButton v-if="dokter && b.status === 'VALIDASI' && b.tipe_hasil !== 'HITUNG'" size="tiny" quaternary
@@ -343,6 +344,8 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
 .nilai-kunci { font-weight: 700; font-variant-numeric: tabular-nums; padding-left: 0.5rem; }
 .baris-kritis td:first-child { box-shadow: inset 4px 0 0 var(--critical); }
 .revisi { display: inline-block; margin-left: 0.3rem; padding: 0 0.35rem; border-radius: 3px; background: var(--steel-bg); color: var(--steel); font-size: 0.8rem; font-weight: 700; }
+.kritis-belum { color: var(--critical); font-weight: 700; font-size: 0.8rem; white-space: nowrap; }
+.k-aksi .redup { font-size: 0.8rem; white-space: nowrap; }
 .aksi { position: sticky; bottom: 0; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 0.7rem 1rem; flex-wrap: wrap;
   box-shadow: 0 -6px 14px rgba(29, 43, 42, 0.06); }
 .tombol { display: flex; gap: 0.5rem; }

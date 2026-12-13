@@ -6,7 +6,7 @@ from pydantic import BaseModel, ConfigDict, Field, computed_field
 
 from lis.alat.profil import PROFIL
 
-Peran = Literal["ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR"]
+Peran = Literal["ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR", "KOORDINATOR", "LOGISTIK"]
 
 
 class _Baca(BaseModel):

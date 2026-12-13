@@ -125,14 +125,15 @@ Kode QR di cetakan hasil memakai alamat yang dibuka pengguna saat mencetak. Past
 | Jadwal | Unit | Isi |
 |---|---|---|
 | Tiap hari 01:30 | `lis-backup.timer` | [`backup.sh`](../deploy/backup.sh): `pg_dump`, enkripsi GPG, checksum SHA-256, hash terakhir rantai audit, rotasi, salinan ke mesin lain |
+| Tiap hari 00:15 | `lis-inventory-harian.timer` | `lis inventory harian`: tandai batch dan vial yang lewat ED/masa stabil sebagai KADALUARSA, catat ke audit_log, cetak ringkasan stok menipis, ED dekat, pemakaian tertunda, dan log suhu yang belum diisi (lihat `journalctl -u lis-inventory-harian`) |
 | Tanggal 1 tiap bulan 03:00 | `lis-uji-restore.timer` | [`uji-restore.sh`](../deploy/uji-restore.sh): pulihkan backup terbaru ke database sementara, periksa jumlah baris dan rantai hash audit, catat LULUS/GAGAL |
 
 ```bash
 sudo mkdir -p /etc/lis /var/backups/lis && sudo chown lis: /var/backups/lis
 sudo cp /opt/lis/deploy/systemd/backup.env.contoh /etc/lis/backup.env && sudo chmod 600 /etc/lis/backup.env
-sudo cp /opt/lis/deploy/systemd/lis-backup.* /opt/lis/deploy/systemd/lis-uji-restore.* /etc/systemd/system/
+sudo cp /opt/lis/deploy/systemd/lis-backup.* /opt/lis/deploy/systemd/lis-uji-restore.* /opt/lis/deploy/systemd/lis-inventory-harian.* /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now lis-backup.timer lis-uji-restore.timer
+sudo systemctl enable --now lis-backup.timer lis-uji-restore.timer lis-inventory-harian.timer
 sudo systemctl start lis-backup.service && tail /var/backups/lis/backup.log   # coba sekali sekarang
 ```
 

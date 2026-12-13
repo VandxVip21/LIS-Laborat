@@ -82,3 +82,18 @@ async def test_alat_jalankan_dan_simulasi_mengisi_hasil(masuk):
         layanan.terminate()
         _, err = await asyncio.wait_for(layanan.communicate(), 15)
     assert layanan.returncode == 0, err.decode()[-2000:]
+
+
+async def test_inventory_harian_menandai_batch_lewat_ed(db):
+    from sqlalchemy import text
+
+    from lis.seed import seed_inventory_contoh
+
+    await seed_inventory_contoh(db)
+    await db.execute(text("UPDATE inv_batch SET tgl_expired = current_date - 1 WHERE no_lot = 'LY2610'"))
+    await db.commit()
+    r = _lis("inventory", "harian")
+    assert r.returncode == 0, r.stderr
+    assert "1 batch dan 0 vial ditandai kedaluwarsa" in r.stdout and "stok menipis" in r.stdout
+    assert (await db.execute(text("SELECT status FROM inv_batch WHERE no_lot = 'LY2610'"))).scalar() == "KADALUARSA"
+    assert (await db.execute(text("SELECT count(*) FROM audit_log WHERE aksi = 'INVENTORY_HARIAN'"))).scalar() == 1

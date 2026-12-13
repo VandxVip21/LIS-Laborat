@@ -15,6 +15,7 @@ from lis.models import (
 )
 from lis.schemas.hasil import HasilBaris, HasilInput, Jumlah, OrderKerja, Sebelumnya
 from lis.services.flag import hitung_flag, parse_number
+from lis.services.inventory import otomatis as inv_otomatis
 from lis.services.order import ambil_order
 from lis.services.rujukan import pilih_rujukan, umur_hari
 from lis.services.rumus import RumusTidakValid, evaluasi_rumus
@@ -125,7 +126,7 @@ async def simpan_hasil(db: AsyncSession, order_id: int, entri: list[HasilInput],
                               f"{', '.join(terkunci)}. Muat ulang halaman.")
     k = await konteks(db, o)
     sekarang = datetime.now(UTC)
-    butuh_alasan, mustahil, dikonfirmasi = [], [], []
+    butuh_alasan, mustahil, dikonfirmasi, terisi = [], [], [], []
     for e in entri:
         h, t = peta[e.hasil_id]
         if t.tipe_hasil == "HITUNG":
@@ -145,6 +146,8 @@ async def simpan_hasil(db: AsyncSession, order_id: int, entri: list[HasilInput],
         h.sumber, h.alat_id, h.input_by, h.input_at = "MANUAL", None, user.id, sekarang
         if lama is not None:
             db.add(riwayat(h, lama, status_lama, (e.alasan or "").strip() or None, user))
+        if status_lama == "KOSONG" and h.nilai is not None:
+            terisi.append(h)
     if mustahil:
         rinci = "; ".join(f"{t.kode} {n} (batas {_angka(t.batas_mustahil_min)}–{_angka(t.batas_mustahil_max)} {t.satuan or ''})".rstrip()
                           for t, n in mustahil)
@@ -158,6 +161,8 @@ async def simpan_hasil(db: AsyncSession, order_id: int, entri: list[HasilInput],
                               kode_tes=butuh_alasan)
     await hitung_ulang(db, k, baris, user)
     await perbarui_status_order_hasil(db, o)
+    for h in terisi:  # stok reagen; tidak pernah menahan hasil (docs/12-inventory.md)
+        await inv_otomatis.aman(db, lambda h=h: inv_otomatis.hasil_terisi(db, h, user_id=user.id))
     await db.flush()
 
 

@@ -48,22 +48,23 @@ def _parsial(model: type[BaseModel]) -> type[BaseModel]:
     return create_model(f"{model.__name__}Ubah", **{n: (f.annotation | None, None) for n, f in model.model_fields.items()})
 
 
-def _pasang(e: Entitas) -> None:
+def _pasang(e: Entitas, r: APIRouter = router, penulis=admin, awalan: str = "") -> None:
+    """Pasang CRUD standar satu entitas master. Dipakai juga oleh master inventory (lis.api.inventory)."""
     Ubah = _parsial(e.tulis)
 
-    @router.get(f"/{e.nama}", response_model=list[e.baca], name=f"daftar_{e.nama}")
+    @r.get(f"/{e.nama}", response_model=list[e.baca], name=f"{awalan}daftar_{e.nama}")
     async def daftar(q: str | None = None, db: AsyncSession = Depends(get_db), _=Depends(pengguna_aktif)):
         stmt = select(e.model).order_by(*(getattr(e.model, k) for k in e.urut)).limit(500)
         if q:
             stmt = stmt.where(or_(*(getattr(e.model, k).ilike(f"%{q}%") for k in e.cari)))
         return (await db.execute(stmt)).scalars().all()
 
-    @router.get(f"/{e.nama}/{{id}}", response_model=e.baca, name=f"ambil_{e.nama}")
+    @r.get(f"/{e.nama}/{{id}}", response_model=e.baca, name=f"{awalan}ambil_{e.nama}")
     async def ambil(id: int, db: AsyncSession = Depends(get_db), _=Depends(pengguna_aktif)):
         return await _ambil(db, e.model, id)
 
-    @router.post(f"/{e.nama}", response_model=e.baca, status_code=201, name=f"buat_{e.nama}")
-    async def buat(data: e.tulis, db: AsyncSession = Depends(get_db), u: User = Depends(admin)):  # type: ignore[valid-type]
+    @r.post(f"/{e.nama}", response_model=e.baca, status_code=201, name=f"{awalan}buat_{e.nama}")
+    async def buat(data: e.tulis, db: AsyncSession = Depends(get_db), u: User = Depends(penulis)):  # type: ignore[valid-type]
         obj = e.model(**data.model_dump())
         db.add(obj)
         await db.flush()
@@ -71,8 +72,8 @@ def _pasang(e: Entitas) -> None:
         await db.commit()
         return obj
 
-    @router.put(f"/{e.nama}/{{id}}", response_model=e.baca, name=f"ubah_{e.nama}")
-    async def ubah(id: int, data: Ubah, db: AsyncSession = Depends(get_db), u: User = Depends(admin)):  # type: ignore[valid-type]
+    @r.put(f"/{e.nama}/{{id}}", response_model=e.baca, name=f"{awalan}ubah_{e.nama}")
+    async def ubah(id: int, data: Ubah, db: AsyncSession = Depends(get_db), u: User = Depends(penulis)):  # type: ignore[valid-type]
         obj = await _ambil(db, e.model, id)
         for k, v in data.model_dump(exclude_unset=True).items():
             setattr(obj, k, v)

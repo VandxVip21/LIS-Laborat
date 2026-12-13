@@ -17,6 +17,8 @@ GRANT USAGE ON SCHEMA public TO lis_app;
 GRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO lis_app;
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO lis_app;
 REVOKE UPDATE, DELETE, TRUNCATE ON audit_log FROM lis_app;
+-- Kartu stok inventory: hanya boleh ditambah (koreksi lewat mutasi PENYESUAIAN), lihat docs/12-inventory.md.
+REVOKE UPDATE, DELETE, TRUNCATE ON inv_mutasi FROM lis_app;
 REVOKE INSERT, UPDATE, DELETE, TRUNCATE ON alembic_version FROM lis_app;
 
 -- Tabel yang dibuat migrasi berikutnya otomatis bisa dipakai lis_app.

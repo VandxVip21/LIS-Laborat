@@ -30,7 +30,7 @@ async def test_check_status_order(db):
 
 async def test_seed_master(db):
     q = lambda sql: db.execute(text(sql))  # noqa: E731
-    assert (await q("SELECT count(*) FROM roles")).scalar() == 5
+    assert (await q("SELECT count(*) FROM roles")).scalar() == 7
     assert (await q("SELECT count(*) FROM lab_kategori")).scalar() == 5
     assert (await q("SELECT count(*) FROM spesimen_tipe")).scalar() == 4
     anggota = (await q(

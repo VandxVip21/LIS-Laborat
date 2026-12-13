@@ -57,9 +57,17 @@ async def password_kedaluwarsa(db: AsyncSession, user: User) -> bool:
     return hari > 0 and user.password_diganti_at < datetime.now(UTC) - timedelta(days=hari)
 
 
+# KOORDINATOR (kepala ruang lab) memegang semua hak ANALIS ditambah fitur kepala ruang inventory.
+WARISAN = {"ANALIS": ("KOORDINATOR",)}
+
+
+def peran_boleh(peran: str, *kode: str) -> bool:
+    return peran in kode or any(peran in WARISAN.get(k, ()) for k in kode)
+
+
 def butuh_peran(*kode: str):
     async def _cek(user: User = Depends(pengguna_aktif)) -> User:
-        if user.peran not in kode:
+        if not peran_boleh(user.peran, *kode):
             raise Ditolak("PERAN_DITOLAK", "Peran Anda tidak boleh melakukan ini.")
         return user
 

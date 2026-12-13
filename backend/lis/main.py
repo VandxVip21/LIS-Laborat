@@ -4,7 +4,7 @@ from pathlib import Path
 
 from fastapi.responses import FileResponse, JSONResponse
 
-from lis.api import alat, audit, auth, cetak, hasil, health, master, order, pasien, pengaturan, qc, spesimen, users, verifikasi
+from lis.api import alat, audit, auth, cetak, hasil, health, inventory, master, order, pasien, pengaturan, qc, spesimen, users, verifikasi
 from lis.core.config import get_settings
 from lis.core.errors import pasang_handler
 
@@ -35,7 +35,7 @@ def create_app() -> FastAPI:
         return await call_next(request)
 
     pasang_handler(app)
-    for r in (health.router, auth.router, users.router, master.router, pasien.router, order.router, spesimen.router, hasil.router, cetak.router, pengaturan.router, audit.router, verifikasi.router, qc.router, alat.router):
+    for r in (health.router, auth.router, users.router, master.router, pasien.router, order.router, spesimen.router, hasil.router, cetak.router, pengaturan.router, audit.router, verifikasi.router, qc.router, alat.router, inventory.router):
         app.include_router(r, prefix="/api/v1")
     if settings.frontend_dist:
         _pasang_spa(app, Path(settings.frontend_dist))

@@ -8,6 +8,7 @@ from lis.core.audit import catat_audit
 from lis.core.errors import AturanDilanggar, TidakDitemukan
 from lis.core.waktu import hari_ini
 from lis.models import Alat, LabTest, QcHasil, QcMaterial, User
+from lis.services.inventory import otomatis as inv_otomatis
 from lis.services.order import rentang_hari
 from lis.services.westgard import evaluasi
 
@@ -61,6 +62,7 @@ async def input_hasil(db: AsyncSession, data, user: User) -> QcHasil:
     db.add(h)
     await db.flush()
     await catat_audit(db, user.id, "INPUT_QC", "qc_hasil", h.id, {"material": m.id, "status": status, "aturan": aturan})
+    await inv_otomatis.aman(db, lambda: inv_otomatis.qc_dicatat(db, h, m, user.id))  # kontrol dan reagen terpakai
     return h
 
 

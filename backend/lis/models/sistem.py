@@ -6,7 +6,7 @@ from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from lis.models.base import Base, pilihan, waktu_sekarang
 
-PERAN = ("ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR")
+PERAN = ("ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR", "KOORDINATOR", "LOGISTIK")
 
 
 class Role(Base):

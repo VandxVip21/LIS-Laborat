@@ -8,6 +8,7 @@ from lis.core.waktu import hari_ini
 from lis.models import Hasil, HasilRiwayat, LabOrder, Pasien, Spesimen, SpesimenTipe, Unit, User
 from lis.schemas.order import SpesimenBaca
 from lis.schemas.spesimen import OrderSampling, SpesimenInfo
+from lis.services.inventory import otomatis as inv_otomatis
 from lis.services.order import ambil_order, rentang_hari
 from lis.services.penomoran import format_barcode
 
@@ -84,6 +85,7 @@ async def terima(db: AsyncSession, barcode: str, user: User) -> Spesimen:
         s.waktu_ambil, s.petugas_ambil = sekarang, user.id
     s.status, s.waktu_terima, s.petugas_terima = "DITERIMA", sekarang, user.id
     await _perbarui_status_order(db, o)
+    await inv_otomatis.aman(db, lambda: inv_otomatis.spesimen_terpakai(db, s, user.id))  # tabung terpakai
     return s
 
 
@@ -97,6 +99,8 @@ async def tolak(db: AsyncSession, barcode: str, alasan: str, user: User) -> Spes
     if any(h.status in ("VERIFIKASI", "VALIDASI") for h in hasil):
         raise AturanDilanggar("HASIL_TERKUNCI", "Hasil dari tabung ini sudah diverifikasi, tabung tidak bisa ditolak.")
     s.status, s.alasan_tolak = "DITOLAK", alasan
+    # Tabung yang ditolak tetap terpakai (idempoten bila sudah dipotong saat diterima).
+    await inv_otomatis.aman(db, lambda: inv_otomatis.spesimen_terpakai(db, s, user.id))
     ke = 1 + max(int(b.rsplit("-", 1)[1]) for b in (await db.execute(
         select(Spesimen.barcode).where(Spesimen.order_id == o.id))).scalars())
     baru = Spesimen(order_id=o.id, spesimen_tipe_id=s.spesimen_tipe_id, barcode=format_barcode(o.no_lab, ke))

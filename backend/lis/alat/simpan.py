@@ -22,6 +22,7 @@ from lis.core.errors import TidakValid
 from lis.models import (
     Alat,
     AlatTestMap,
+    Hasil,
     HasilRiwayat,
     InstrumentMessage,
     LabOrder,
@@ -43,6 +44,7 @@ from lis.services.hasil import (
     perbarui_status_order_hasil,
     terapkan_nilai,
 )
+from lis.services.inventory import otomatis as inv_otomatis
 
 USERNAME_SISTEM = "interface"
 NAMA_SISTEM = "Interface alat (sistem)"
@@ -171,6 +173,9 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
     # 2. Tulis nilai dengan aturan yang sama seperti input manual.
     k = await konteks(db, o)
     sekarang = datetime.now(UTC)
+    run = inv_otomatis.tanda_run([x.waktu for x in sp.hasil],
+                                 [(x.kode[0] if x.kode else "?", x.nilai.strip()) for x in sp.hasil])
+    ditulis: list[tuple[Hasil, bool]] = []
     for tid, (kode, nilai, m, x) in pilih.items():
         h, t = per_tes[tid]
         if t.tipe_hasil == "HITUNG":
@@ -191,6 +196,7 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
             else:
                 lewati(kode, f"sudah {h.status.lower()} ({h.nilai}), nilai baru dari alat {baru} tidak ditimpa; "
                              "pakai koreksi hasil bila perlu", True)
+            ditulis.append((h, False))  # hasil tidak ditimpa, tapi run baru tetap memakai reagen
             continue
         lama, status_lama = h.nilai, h.status
         simpan = (h.nilai, h.nilai_numerik, h.flag, h.satuan, h.rujukan_teks)
@@ -211,6 +217,7 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
         if tm.spesimen is not None and h.spesimen_id is None:
             h.spesimen_id = tm.spesimen.id
         h.status, h.sumber, h.alat_id, h.input_by, h.input_at = "DRAFT", "ALAT", alat.id, sistem.id, sekarang
+        ditulis.append((h, status_lama == "KOSONG"))
         if lama is not None and lama != h.nilai:
             db.add(HasilRiwayat(hasil_id=h.id, nilai_lama=lama, nilai_baru=h.nilai, status_lama=status_lama,
                                 status_baru="DRAFT", alasan=f"Hasil ulang dari alat {alat.nama}", user_id=sistem.id))
@@ -222,6 +229,10 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
         await perbarui_status_order_hasil(db, o)
     elif any(x["alasan"] == "kode alat belum dipetakan" for x in r["dilewati"]):
         lewati("*", "tidak ada hasil yang tersimpan: lengkapi mapping kode alat", True)
+    spesimen_id = tm.spesimen.id if tm.spesimen is not None else None
+    for h, pertama in ditulis:  # stok reagen; kirim ulang tidak memotong dua kali (docs/12-inventory.md)
+        await inv_otomatis.aman(db, lambda h=h, pertama=pertama: inv_otomatis.hasil_dari_alat(
+            db, h, alat_id=alat.id, spesimen_id=spesimen_id, run=run, pertama=pertama, user_id=sistem.id))
     r["tindakan"] = any(x["tindakan"] for x in r["dilewati"])
     await db.flush()
     return r

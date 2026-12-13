@@ -9,17 +9,18 @@ BACKEND = Path(__file__).resolve().parents[1]
 
 async def _seed(contoh: bool) -> None:
     from lis.core.db import SessionLocal, engine
-    from lis.seed import seed_contoh, seed_master
+    from lis.seed import seed_contoh, seed_inventory_contoh, seed_master
 
     async with SessionLocal() as s:
         await seed_master(s)
         if contoh:
             await seed_contoh(s)
+            await seed_inventory_contoh(s)
         await s.commit()
     await engine.dispose()
 
 
-PERAN = ("ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR")
+PERAN = ("ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR", "KOORDINATOR", "LOGISTIK")
 
 
 async def _buat_user(username: str, nama: str, peran: str = "ADMIN", no_sip: str | None = None) -> str | None:
@@ -70,6 +71,24 @@ async def _cek_audit() -> int:
         return 0
     print(f"audit_log RUSAK mulai urutan {d['rusak_pada']} ({d['jumlah']} baris). Laporkan ke penanggung jawab lab.")
     return 1
+
+
+async def _inventory_harian() -> int:
+    """Tugas harian inventory (dipanggil systemd timer lis-inventory-harian): tandai kedaluwarsa, cetak ringkasan peringatan."""
+    from lis.core.audit import catat_audit
+    from lis.core.db import SessionLocal, engine
+    from lis.services.inventory import operasi, pantau
+
+    async with SessionLocal() as s:
+        hasil = await operasi.tandai_kadaluarsa(s)
+        await catat_audit(s, None, "INVENTORY_HARIAN", None, None, hasil)
+        await s.commit()
+        p = await pantau.ringkas_peringatan(s)
+    await engine.dispose()
+    print(f"inventory: {hasil['batch_kadaluarsa']} batch dan {hasil['vial_kadaluarsa']} vial ditandai kedaluwarsa")
+    print(f"peringatan: stok menipis {p['stok_menipis']}, ED <= 30 hari {p['kedaluwarsa_30_hari']}, "
+          f"pemakaian tertunda {p['pemakaian_tertunda']}, log suhu belum diisi {p['suhu_belum_diisi']}")
+    return 0
 
 
 async def _alat_jalankan(alat_ids: list[int] | None, host: str) -> None:
@@ -144,7 +163,11 @@ def main(argv: list[str] | None = None) -> None:
     si.add_argument("--query", action="store_true", help="kirim host query dulu (ASTM)")
     si.add_argument("--file", help="kirim isi file ini, bukan pesan contoh")
     al.add_parser("profil", help="daftar profil alat yang tersedia")
+    inv = sub.add_parser("inventory", help="inventory laboratorium").add_subparsers(dest="aksi", required=True)
+    inv.add_parser("harian", help="tandai batch/vial kedaluwarsa dan cetak ringkasan peringatan (jalankan tiap pagi)")
     a = p.parse_args(argv)
+    if a.perintah == "inventory":
+        sys.exit(asyncio.run(_inventory_harian()))
     if a.perintah == "alat":
         if a.aksi == "jalankan":
             asyncio.run(_alat_jalankan([int(x) for x in a.alat.split(",") if x.strip()] or None, a.host))

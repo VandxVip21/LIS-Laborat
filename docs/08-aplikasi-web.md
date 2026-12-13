@@ -42,7 +42,7 @@ uv run lis buat-user rina "Rina Analis" --peran ANALIS
 uv run lis buat-user drhendra "dr. Hendra, Sp.PK" --peran DOKTER_PK --no-sip "SIP 503/123/2026"
 ```
 
-Peran yang tersedia: `ADMIN`, `SAMPLING`, `ANALIS`, `DOKTER_PK`, `KASIR`. Nomor SIP dokter muncul di cetakan hasil.
+Peran yang tersedia: `ADMIN`, `SAMPLING`, `ANALIS`, `DOKTER_PK`, `KASIR`, serta `KOORDINATOR` dan `LOGISTIK` untuk modul inventory. Nomor SIP dokter muncul di cetakan hasil.
 
 ## Menjalankan di produksi
 
@@ -78,6 +78,8 @@ Menu **Pengguna** menampilkan login terakhir dan akun yang terkunci. Saklar **Ha
 | Master data, pengguna, pengaturan, audit log | ✓ | | | | |
 
 Admin sengaja tidak bisa mengisi atau memvalidasi hasil: hasil hanya boleh diubah oleh tenaga lab. Selain peran, berlaku **pemisahan tugas**: orang yang mengisi hasil tidak bisa memverifikasinya, dan orang yang memverifikasi tidak bisa memvalidasinya. Dokter Sp.PK tidak bisa membuka data lengkap pasien, hanya hasil. Matriks lengkap dan prosedurnya ada di [dokumen 10](10-pengendalian-dan-sop.md).
+
+`KOORDINATOR` (koordinator lab) mendapat semua akses `ANALIS` pada tabel di atas, ditambah fungsi kepala ruang inventory. `LOGISTIK` (admin logistik) hanya membuka menu Inventory. Hak akses inventory per peran ada di [dokumen 12](12-inventory.md#peran-dan-akses).
 
 ## Alur kerja harian
 

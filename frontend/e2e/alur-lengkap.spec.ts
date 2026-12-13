@@ -241,4 +241,15 @@ test('alur lengkap: registrasi sampai cetak hasil', async ({ browser }) => {
   await a.fill('.aksi input', 'Sampel uji, bukan pasien')
   await a.click('button:has-text("Tandai sudah ditangani")')
   await expect(a.locator('.n-message', { hasText: 'ditangani' })).toBeVisible()
+
+  // 6. INVENTORY: hasil Sysmex tadi memotong diluent otomatis, terlihat di kartu stok
+  await a.goto('/inventory/ringkasan')
+  await expect(a.getByText('Nilai pemakaian 6 bulan')).toBeVisible()
+  await foto(a, 'inventory', true)
+  await a.goto('/inventory/stok')
+  await a.locator('tr', { hasText: 'Diluent hematologi' }).first().getByRole('button', { name: 'Kartu stok' }).click()
+  const kartuStok = a.locator('.n-card', { hasText: 'Kartu stok' })
+  await expect(kartuStok.locator('tr', { hasText: 'Pakai pasien' })).toContainText('Interface alat')
+  await a.waitForTimeout(400)  // animasi modal selesai sebelum difoto
+  await foto(a, 'inventory-kartu-stok')
 })

@@ -24,6 +24,8 @@ Aplikasi menegakkan sebagian besar aturan sendiri, tetapi tidak semuanya. Bagian
 | Unduh data pasien (permintaan pasien) | ✓ | | | | |
 | Master data, pengguna, pengaturan, audit log | ✓ | | | | |
 
+Peran `KOORDINATOR` memiliki semua hak kolom `ANALIS` ditambah persetujuan inventory (permintaan, opname, lepas karantina, pemusnahan). Peran `LOGISTIK` tidak memiliki hak apa pun di tabel ini, hanya menu Inventory. Matriks inventory ada di [dokumen 12](12-inventory.md#peran-dan-akses) dan ikut disetujui bersama matriks ini.
+
 Daftar pasien dan hasil pencarian selalu menyamarkan NIK (`3279********0001`) dan No. HP (`********7890`). Data lengkap hanya muncul saat membuka satu pasien, dan setiap pembukaan dicatat di audit log sebagai `LIHAT_PASIEN`. Membuka hasil satu order dicatat sebagai `LIHAT_HASIL`.
 
 **SOP: persetujuan matriks.** Kepala laboratorium menyetujui matriks ini sebelum aplikasi dipakai, dan setiap kali ada perubahan peran.

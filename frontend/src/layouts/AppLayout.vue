@@ -1,15 +1,18 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+import { KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, TestTubes } from 'lucide-vue-next'
 import { useSesi } from '@/stores/sesi'
 import { get } from '@/api/client'
 import type { Peringatan } from '@/api/tipe'
-import { MENU, MENU_ADMIN } from '@/router/menu'
+import { menuUntuk } from '@/router/menu'
 
 const sesi = useSesi()
 const router = useRouter()
+const rute = useRoute()
 const peran = computed(() => sesi.pengguna?.peran)
-const menu = computed(() => MENU.filter((m) => peran.value && m.peran.includes(peran.value)))
+const grup = computed(() => menuUntuk(peran.value))
+
 // Eskalasi (temuan audit T9, T8): tampil di semua halaman untuk peran lab, diperbarui tiap menit.
 const peringatan = ref<Peringatan | null>(null)
 const lab = computed(() => ['ADMIN', 'ANALIS', 'DOKTER_PK'].includes(peran.value ?? ''))
@@ -19,15 +22,45 @@ async function muatPeringatan() {
   try { peringatan.value = await get<Peringatan>('/hasil/peringatan', { latar: true }) } catch { /* banner tidak wajib */ }
 }
 // Sesi bisa selesai dimuat setelah layout terpasang; muat begitu peran diketahui dan tiap pindah halaman.
-const rute = useRoute()
 watch([lab, () => rute.fullPath], ([v]) => { if (v) muatPeringatan() }, { immediate: true })
 onMounted(() => { jedaPeringatan = setInterval(muatPeringatan, 60_000) })
 onBeforeUnmount(() => clearInterval(jedaPeringatan))
-const menuAdmin = computed(() => MENU_ADMIN.filter((m) => peran.value && m.peran.includes(peran.value)))
+
+const adaPeringatan = computed(() => {
+  const p = peringatan.value
+  return !!p && !!(p.kritis_terlambat || p.revisi_belum_disampaikan || p.layanan_alat_mati || p.pesan_alat_perlu_tindakan)
+})
+
+interface Lencana { jumlah: number; nada: 'kritis' | 'waspada'; judul: string }
+/** Angka di samping menu: pekerjaan yang menunggu di halaman itu. */
+const lencana = computed<Record<string, Lencana | undefined>>(() => {
+  const p = peringatan.value
+  if (!p) return {}
+  const hasil = p.kritis_terlambat + p.revisi_belum_disampaikan
+  return {
+    hasil: hasil ? {
+      jumlah: hasil,
+      nada: p.kritis_terlambat ? 'kritis' : 'waspada',
+      judul: `${p.kritis_terlambat} nilai kritis terlambat, ${p.revisi_belum_disampaikan} koreksi belum disampaikan`,
+    } : undefined,
+    alat: p.layanan_alat_mati || p.pesan_alat_perlu_tindakan ? {
+      jumlah: p.pesan_alat_perlu_tindakan,
+      nada: p.layanan_alat_mati ? 'kritis' : 'waspada',
+      judul: p.layanan_alat_mati ? 'Layanan alat tidak berjalan' : `${p.pesan_alat_perlu_tindakan} pesan alat perlu tindakan`,
+    } : undefined,
+  }
+})
+
+// Menu ringkas (hanya ikon) di layar lebar; pilihan disimpan per peramban.
+const KUNCI_RINGKAS = 'lis.menu.ringkas'
+const ringkas = ref(localStorage.getItem(KUNCI_RINGKAS) === '1')
+watch(ringkas, (v) => localStorage.setItem(KUNCI_RINGKAS, v ? '1' : '0'))
 
 const NAMA_PERAN: Record<string, string> = {
   ADMIN: 'Administrator', SAMPLING: 'Petugas sampling', ANALIS: 'Analis', DOKTER_PK: 'Dokter Sp.PK', KASIR: 'Kasir',
 }
+const inisial = computed(() =>
+  (sesi.pengguna?.nama ?? '?').split(/\s+/).filter(Boolean).slice(0, 2).map((k) => k[0]!.toUpperCase()).join(''))
 
 async function keluar() {
   await sesi.keluar()
@@ -36,30 +69,61 @@ async function keluar() {
 </script>
 
 <template>
-  <div class="kerangka">
+  <div class="kerangka" :class="{ ringkas }">
     <aside class="samping">
-      <RouterLink to="/" class="merek">LIS</RouterLink>
-      <nav aria-label="Menu utama">
-        <RouterLink v-for="m in menu" :key="m.nama" :to="{ name: m.nama }" class="tautan">
-          <span class="label">{{ m.label }}</span>
-          <span class="ket">{{ m.keterangan }}</span>
+      <div class="kepala">
+        <RouterLink to="/" class="merek" title="LIS – halaman awal">
+          <span class="lambang"><TestTubes :size="20" :stroke-width="2" /></span>
+          <span class="nama-merek">
+            <strong>LIS</strong>
+            <small>Sistem informasi laboratorium</small>
+          </span>
         </RouterLink>
-        <template v-if="menuAdmin.length">
-          <hr />
-          <RouterLink v-for="m in menuAdmin" :key="m.nama" :to="{ name: m.nama }" class="tautan">
-            <span class="label">{{ m.label }}</span>
-            <span class="ket">{{ m.keterangan }}</span>
+        <button type="button" class="ikon-tombol lipat" :aria-label="ringkas ? 'Lebarkan menu' : 'Ringkas menu'"
+          :title="ringkas ? 'Lebarkan menu' : 'Ringkas menu'" @click="ringkas = !ringkas">
+          <PanelLeftOpen v-if="ringkas" :size="18" /><PanelLeftClose v-else :size="18" />
+        </button>
+      </div>
+
+      <nav aria-label="Menu utama">
+        <section v-for="g in grup" :key="g.kelompok" class="grup" :aria-labelledby="`grup-${g.kelompok}`">
+          <h2 :id="`grup-${g.kelompok}`" class="judul-grup">{{ g.judul }}</h2>
+          <RouterLink v-for="m in g.item" :key="m.nama" :to="{ name: m.nama }" class="tautan"
+            :title="`${m.label}: ${m.keterangan}`">
+            <component :is="m.ikon" class="ikon" :size="20" :stroke-width="1.75" aria-hidden="true" />
+            <span class="teks">
+              <span class="label">{{ m.label }}</span>
+              <span class="ket">{{ m.keterangan }}</span>
+            </span>
+            <span v-if="lencana[m.nama]" class="lencana" :class="[lencana[m.nama]!.nada, { titik: !lencana[m.nama]!.jumlah }]" :title="lencana[m.nama]!.judul">
+              <template v-if="lencana[m.nama]!.jumlah">{{ lencana[m.nama]!.jumlah > 99 ? '99+' : lencana[m.nama]!.jumlah }}</template>
+              <span class="sr">{{ lencana[m.nama]!.judul }}</span>
+            </span>
           </RouterLink>
-        </template>
+        </section>
       </nav>
+
       <div class="akun">
-        <strong>{{ sesi.pengguna?.nama }}</strong>
-        <span>{{ NAMA_PERAN[peran ?? ''] }}</span>
-        <button type="button" class="keluar" @click="keluar">Keluar</button>
+        <div class="siapa">
+          <span class="avatar" aria-hidden="true">{{ inisial }}</span>
+          <span class="teks">
+            <strong>{{ sesi.pengguna?.nama }}</strong>
+            <span>{{ NAMA_PERAN[peran ?? ''] }}</span>
+          </span>
+        </div>
+        <div class="aksi-akun">
+          <RouterLink :to="{ name: 'ganti-password' }" class="aksi" title="Ganti password">
+            <KeyRound :size="16" aria-hidden="true" /><span class="teks">Ganti password</span>
+          </RouterLink>
+          <button type="button" class="aksi" title="Keluar" @click="keluar">
+            <LogOut :size="16" aria-hidden="true" /><span class="teks">Keluar</span>
+          </button>
+        </div>
       </div>
     </aside>
+
     <main class="isi">
-      <div v-if="peringatan && (peringatan.kritis_terlambat || peringatan.revisi_belum_disampaikan || peringatan.layanan_alat_mati || peringatan.pesan_alat_perlu_tindakan)" class="eskalasi" role="alert">
+      <div v-if="adaPeringatan && peringatan" class="eskalasi" role="alert">
         <RouterLink v-if="peringatan.kritis_terlambat" :to="{ name: 'hasil', query: { tahap: 'isi' } }" class="butir kritis">
           {{ peringatan.kritis_terlambat }} nilai kritis belum dilaporkan lebih dari {{ peringatan.batas_menit }} menit
         </RouterLink>
@@ -79,35 +143,98 @@ async function keluar() {
 </template>
 
 <style scoped>
-.kerangka { display: grid; grid-template-columns: 216px 1fr; min-height: 100vh; }
+/* Aplikasi khusus komputer: lebar minimum 1024px (monitor lama), di bawah itu halaman bergulir mendatar. */
+.kerangka { --lebar-menu: 248px; display: grid; grid-template-columns: var(--lebar-menu) minmax(0, 1fr); min-height: 100vh; min-width: 1024px; }
+.kerangka.ringkas { --lebar-menu: 68px; }
+
+/* Panel samping */
 .samping {
-  background: var(--ink); color: #dfe7e5; display: flex; flex-direction: column; padding: 1.1rem 0.75rem;
-  position: sticky; top: 0; height: 100vh;
+  background: var(--ink); color: #dfe7e5; display: flex; flex-direction: column; gap: 0.4rem;
+  padding: 0.9rem 0.6rem 0.8rem; position: sticky; top: 0; height: 100vh; z-index: 20;
 }
-.merek { color: #fff; font-weight: 900; font-size: 1.6rem; letter-spacing: 0.04em; text-decoration: none; padding: 0 0.6rem 1rem; }
-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; overflow-y: auto; }
-.tautan { display: flex; flex-direction: column; padding: 0.5rem 0.6rem; border-radius: 4px; color: inherit; text-decoration: none;
-  border-left: 3px solid transparent; }
-.tautan:hover { background: rgba(255, 255, 255, 0.06); }
-.tautan.router-link-active { background: rgba(255, 255, 255, 0.1); border-left-color: #7fb3d8; color: #fff; }
-.label { font-weight: 700; }
-.ket { font-size: 0.78rem; color: #9fb0ad; }
-hr { border: 0; border-top: 1px solid rgba(255, 255, 255, 0.12); margin: 0.6rem 0.4rem; }
-.akun { display: flex; flex-direction: column; gap: 0.1rem; padding: 0.8rem 0.6rem 0; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.86rem; }
-.akun span { color: #9fb0ad; }
-.keluar { margin-top: 0.5rem; align-self: flex-start; background: none; border: 1px solid rgba(255, 255, 255, 0.25);
-  color: #dfe7e5; border-radius: 4px; padding: 0.25rem 0.7rem; font: inherit; cursor: pointer; }
-.keluar:hover { border-color: #fff; color: #fff; }
+.kepala { display: flex; align-items: center; justify-content: space-between; gap: 0.25rem; padding: 0 0.15rem 0.6rem; }
+.merek { display: flex; align-items: center; gap: 0.6rem; color: #fff; text-decoration: none; min-width: 0; border-radius: 6px; }
+.lambang {
+  flex: none; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 8px;
+  background: #7fb3d8; color: var(--ink);
+}
+.nama-merek { display: flex; flex-direction: column; line-height: 1.1; min-width: 0; }
+.nama-merek strong { font-weight: 900; font-size: 1.2rem; letter-spacing: 0.03em; }
+.nama-merek small { font-size: 0.72rem; color: #9fb0ad; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.ikon-tombol {
+  position: relative; display: grid; place-items: center; width: 34px; height: 34px; flex: none;
+  background: none; border: 0; border-radius: 6px; color: inherit; cursor: pointer;
+}
+.ikon-tombol:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
+
+nav { display: flex; flex-direction: column; gap: 0.8rem; flex: 1; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+.grup { display: flex; flex-direction: column; gap: 2px; }
+.judul-grup { font-size: 0.74rem; font-weight: 700; color: #8fa3a0; padding: 0 0.65rem 0.2rem; letter-spacing: 0.01em; }
+
+.tautan {
+  position: relative; display: flex; align-items: center; gap: 0.7rem; padding: 0.5rem 0.65rem; border-radius: 6px;
+  color: inherit; text-decoration: none; min-height: 48px;
+}
+.tautan:hover { background: rgba(255, 255, 255, 0.06); color: #fff; }
+.tautan.router-link-active { background: rgba(127, 179, 216, 0.16); color: #fff; }
+.tautan.router-link-active::before {
+  content: ''; position: absolute; left: -0.6rem; top: 8px; bottom: 8px; width: 3px; border-radius: 0 3px 3px 0; background: #7fb3d8;
+}
+.tautan.router-link-active .ikon { color: #a9cde6; }
+.ikon { flex: none; color: #b9c8c5; }
+.teks { display: flex; flex-direction: column; min-width: 0; flex: 1; }
+.label { font-weight: 700; line-height: 1.25; }
+.ket { font-size: 0.76rem; color: #9fb0ad; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+.lencana {
+  flex: none; min-width: 22px; height: 22px; padding: 0 6px; border-radius: 11px; display: grid; place-items: center;
+  font-size: 0.75rem; font-weight: 900; line-height: 1;
+}
+.lencana.kritis { background: var(--critical); color: #fff; }
+.lencana.waspada { background: var(--warning); color: #3d2a00; }
+.lencana.titik { min-width: 10px; width: 10px; height: 10px; padding: 0; }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
+/* Akun */
+.akun { display: flex; flex-direction: column; gap: 0.5rem; padding: 0.7rem 0.15rem 0; border-top: 1px solid rgba(255, 255, 255, 0.12); font-size: 0.86rem; }
+.siapa { display: flex; align-items: center; gap: 0.6rem; padding: 0 0.45rem; min-width: 0; }
+.avatar {
+  flex: none; width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center;
+  background: rgba(255, 255, 255, 0.12); color: #fff; font-weight: 900; font-size: 0.8rem;
+}
+.siapa .teks span { color: #9fb0ad; font-size: 0.8rem; }
+.siapa strong { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.aksi-akun { display: flex; gap: 0.35rem; }
+.aksi {
+  flex: 1; display: flex; align-items: center; justify-content: center; gap: 0.4rem; padding: 0.4rem 0.5rem;
+  background: none; border: 1px solid rgba(255, 255, 255, 0.18); border-radius: 6px; color: #dfe7e5;
+  font: inherit; font-size: 0.8rem; cursor: pointer; text-decoration: none; white-space: nowrap;
+}
+.aksi:hover { border-color: rgba(255, 255, 255, 0.5); color: #fff; }
+.aksi .teks { flex: none; }
+
+/* Mode ringkas: hanya ikon, label muncul sebagai tooltip. */
+.ringkas .nama-merek, .ringkas .teks, .ringkas .judul-grup { display: none; }
+.ringkas .kepala { flex-direction: column; gap: 0.5rem; }
+.ringkas .tautan { justify-content: center; padding: 0.5rem; }
+.ringkas .grup + .grup { border-top: 1px solid rgba(255, 255, 255, 0.1); padding-top: 0.6rem; }
+.ringkas .lencana { position: absolute; top: 4px; right: 4px; min-width: 18px; height: 18px; font-size: 0.68rem; padding: 0 4px; }
+.ringkas .lencana.titik { min-width: 10px; height: 10px; padding: 0; top: 7px; right: 7px; }
+.ringkas .siapa { justify-content: center; padding: 0; }
+.ringkas .aksi-akun { flex-direction: column; }
+
+/* Monitor pendek (mis. 1366x768): keterangan disembunyikan agar semua menu admin muat tanpa gulir. */
+@media (max-height: 900px) {
+  .ket { display: none; }
+  .tautan { min-height: 40px; padding-block: 0.4rem; }
+  nav { gap: 0.55rem; }
+}
+
 .isi { padding: 1.5rem 2rem 3rem; min-width: 0; }
 .eskalasi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -0.5rem 0 1rem; }
 .butir { padding: 0.45rem 0.8rem; border-radius: 4px; font-weight: 700; text-decoration: none; border-left: 4px solid; }
-.butir.kritis { background: #fdecec; color: var(--critical); border-color: var(--critical); }
+.butir.kritis { background: var(--critical-bg); color: var(--critical); border-color: var(--critical); }
 .butir.revisi { background: var(--warning-bg); color: var(--warning-ink); border-color: var(--warning); }
-@media (max-width: 860px) {
-  .kerangka { grid-template-columns: 1fr; }
-  .samping { position: static; height: auto; }
-  nav { flex-direction: row; flex-wrap: wrap; }
-  .ket { display: none; }
-  .isi { padding: 1rem; }
-}
+
 </style>

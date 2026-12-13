@@ -1,27 +1,61 @@
+import type { Component } from 'vue'
+import {
+  ChartSpline, ClipboardCheck, ClipboardPlus, Database, FileText, History, Microscope,
+  Refrigerator, ScanBarcode, Settings, Syringe, Users,
+} from 'lucide-vue-next'
 import type { Peran } from '@/api/tipe'
 
-export interface ItemMenu { nama: string; label: string; peran: Peran[]; keterangan: string }
+export type Kelompok = 'pra' | 'analitik' | 'pasca' | 'admin'
+
+export interface ItemMenu {
+  nama: string
+  label: string
+  peran: Peran[]
+  keterangan: string
+  ikon: Component
+  kelompok: Kelompok
+}
 
 const SEMUA: Peran[] = ['ADMIN', 'SAMPLING', 'ANALIS', 'DOKTER_PK', 'KASIR']
+const LAB: Peran[] = ['ADMIN', 'ANALIS', 'DOKTER_PK']
+
+/** Judul kelompok mengikuti tahapan mutu laboratorium: pra-analitik, analitik, pasca-analitik. */
+export const JUDUL_KELOMPOK: Record<Kelompok, string> = {
+  pra: 'Pra-analitik',
+  analitik: 'Analitik',
+  pasca: 'Pasca-analitik',
+  admin: 'Administrasi',
+}
 
 /** Urutan mengikuti alur kerja lab, dari pasien datang sampai hasil keluar. */
 export const MENU: ItemMenu[] = [
-  { nama: 'registrasi', label: 'Registrasi', peran: ['ADMIN', 'SAMPLING', 'ANALIS', 'KASIR'], keterangan: 'Pasien dan order baru' },
-  { nama: 'sampling', label: 'Sampling', peran: ['ADMIN', 'SAMPLING', 'ANALIS'], keterangan: 'Ambil sampel, cetak label' },
-  { nama: 'penerimaan', label: 'Penerimaan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Scan tabung masuk lab' },
-  { nama: 'penyimpanan', label: 'Penyimpanan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Simpan dan musnahkan sampel' },
-  { nama: 'qc', label: 'QC harian', peran: ['ADMIN', 'ANALIS', 'DOKTER_PK'], keterangan: 'Kontrol mutu sebelum rilis' },
-  { nama: 'alat', label: 'Alat lab', peran: ['ADMIN', 'ANALIS', 'DOKTER_PK'], keterangan: 'Koneksi analyzer, hasil masuk' },
-  { nama: 'hasil', label: 'Hasil', peran: ['ADMIN', 'ANALIS', 'DOKTER_PK'], keterangan: 'Isi, verifikasi, validasi' },
-  { nama: 'order', label: 'Daftar order', peran: SEMUA, keterangan: 'Cari order, cetak hasil' },
+  { nama: 'registrasi', label: 'Registrasi', peran: ['ADMIN', 'SAMPLING', 'ANALIS', 'KASIR'], keterangan: 'Pasien dan order baru', ikon: ClipboardPlus, kelompok: 'pra' },
+  { nama: 'sampling', label: 'Sampling', peran: ['ADMIN', 'SAMPLING', 'ANALIS'], keterangan: 'Ambil sampel, cetak label', ikon: Syringe, kelompok: 'pra' },
+  { nama: 'penerimaan', label: 'Penerimaan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Scan tabung masuk lab', ikon: ScanBarcode, kelompok: 'pra' },
+  { nama: 'qc', label: 'QC harian', peran: LAB, keterangan: 'Kontrol mutu sebelum rilis', ikon: ChartSpline, kelompok: 'analitik' },
+  { nama: 'alat', label: 'Alat lab', peran: LAB, keterangan: 'Analyzer, hasil masuk', ikon: Microscope, kelompok: 'analitik' },
+  { nama: 'hasil', label: 'Hasil', peran: LAB, keterangan: 'Isi, verifikasi, validasi', ikon: ClipboardCheck, kelompok: 'analitik' },
+  { nama: 'order', label: 'Daftar order', peran: SEMUA, keterangan: 'Cari order, cetak hasil', ikon: FileText, kelompok: 'pasca' },
+  { nama: 'penyimpanan', label: 'Penyimpanan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Simpan dan musnahkan sampel', ikon: Refrigerator, kelompok: 'pasca' },
 ]
 
 export const MENU_ADMIN: ItemMenu[] = [
-  { nama: 'master', label: 'Master data', peran: ['ADMIN'], keterangan: 'Pemeriksaan, dokter, alat' },
-  { nama: 'users', label: 'Pengguna', peran: ['ADMIN'], keterangan: 'Akun dan peran' },
-  { nama: 'pengaturan', label: 'Pengaturan', peran: ['ADMIN'], keterangan: 'Kop hasil, label' },
-  { nama: 'audit', label: 'Audit log', peran: ['ADMIN'], keterangan: 'Jejak aktivitas' },
+  { nama: 'master', label: 'Master data', peran: ['ADMIN'], keterangan: 'Pemeriksaan, dokter, alat', ikon: Database, kelompok: 'admin' },
+  { nama: 'users', label: 'Pengguna', peran: ['ADMIN'], keterangan: 'Akun dan peran', ikon: Users, kelompok: 'admin' },
+  { nama: 'pengaturan', label: 'Pengaturan', peran: ['ADMIN'], keterangan: 'Kop hasil, label', ikon: Settings, kelompok: 'admin' },
+  { nama: 'audit', label: 'Audit log', peran: ['ADMIN'], keterangan: 'Jejak aktivitas', ikon: History, kelompok: 'admin' },
 ]
+
+export interface GrupMenu { kelompok: Kelompok; judul: string; item: ItemMenu[] }
+
+/** Menu yang boleh dilihat satu peran, dikelompokkan; kelompok kosong tidak ditampilkan. */
+export function menuUntuk(peran: Peran | undefined): GrupMenu[] {
+  if (!peran) return []
+  const boleh = [...MENU, ...MENU_ADMIN].filter((m) => m.peran.includes(peran))
+  return (Object.keys(JUDUL_KELOMPOK) as Kelompok[])
+    .map((k) => ({ kelompok: k, judul: JUDUL_KELOMPOK[k], item: boleh.filter((m) => m.kelompok === k) }))
+    .filter((g) => g.item.length > 0)
+}
 
 export function halamanAwal(peran: Peran): string {
   return [...MENU, ...MENU_ADMIN].find((m) => m.peran.includes(peran))?.nama ?? 'order'

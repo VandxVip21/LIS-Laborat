@@ -30,3 +30,55 @@ async def test_buat_user_tanpa_env_mencetak_password_acak(client):
 def test_buat_user_peran_tidak_dikenal_gagal():
     r = _lis("buat-user", "x_user", "X", "--peran", "PRESIDEN")
     assert r.returncode != 0
+
+
+def test_alat_profil_mencetak_daftar():
+    r = _lis("alat", "profil")
+    assert r.returncode == 0, r.stderr
+    assert "sysmex-xn" in r.stdout and "mindray-bc" in r.stdout and "HL7" in r.stdout
+
+
+async def test_alat_jalankan_dan_simulasi_mengisi_hasil(masuk):
+    """Proses layanan sungguhan (lis alat jalankan) menerima hasil dari simulator (lis alat simulasi)."""
+    import asyncio
+    import socket
+
+    from tests.conftest import buat_order_uji, hasil_order
+    from tests.test_alat_alur import _alat
+
+    with socket.socket() as s:
+        s.bind(("127.0.0.1", 0))
+        port = s.getsockname()[1]
+    admin = await masuk("ADMIN")
+    o = await buat_order_uji(await masuk("SAMPLING"))
+    bc = {x["tipe_kode"]: x["barcode"] for x in o["spesimen"]}
+    await _alat(admin, port=str(port))
+    env = {**os.environ, "DATABASE_URL": TEST_DB}
+    layanan = await asyncio.create_subprocess_exec(sys.executable, "-m", "lis.cli", "alat", "jalankan", "--host",
+                                                   "127.0.0.1", cwd=BACKEND, env=env,
+                                                   stderr=asyncio.subprocess.PIPE)
+    try:
+        for _ in range(100):
+            await asyncio.sleep(0.1)
+            try:
+                _, w = await asyncio.open_connection("127.0.0.1", port)
+                w.close()
+                break
+            except OSError:
+                continue
+        sim = await asyncio.create_subprocess_exec(
+            sys.executable, "-m", "lis.cli", "alat", "simulasi", "--profil", "sysmex-xn", "--port", str(port),
+            "--barcode", bc["EDTA"], "--query", cwd=BACKEND, env=env, stdout=asyncio.subprocess.PIPE)
+        out, _ = await asyncio.wait_for(sim.communicate(), 30)
+        assert sim.returncode == 0
+        assert "^^^^HGB^1" in out.decode()
+        a = await masuk("ANALIS")
+        for _ in range(50):
+            if (await hasil_order(a, o["id"]))["HGB"]["nilai"]:
+                break
+            await asyncio.sleep(0.1)
+        assert (await hasil_order(a, o["id"]))["HGB"]["nilai"] == "12.4"
+    finally:
+        layanan.terminate()
+        _, err = await asyncio.wait_for(layanan.communicate(), 15)
+    assert layanan.returncode == 0, err.decode()[-2000:]

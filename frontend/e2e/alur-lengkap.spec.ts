@@ -1,4 +1,5 @@
 import { expect, test, type Browser, type Page } from '@playwright/test'
+import { execFileSync } from 'node:child_process'
 import path from 'node:path'
 
 // Satu skenario dari registrasi sampai cetak hasil. Tiap langkah memakai akun dengan peran yang sesuai.
@@ -6,6 +7,14 @@ import path from 'node:path'
 const AWAL = 'awalan12345'
 const BARU = 'Labuji-2026'
 const GAMBAR = path.resolve(import.meta.dirname, '../../docs/images')
+const BACKEND = path.resolve(import.meta.dirname, '../../backend')
+const PORT_SYSMEX = process.env.E2E_PORT_SYSMEX ?? '5110'
+
+// Simulator alat yang sama dengan yang dipakai teknisi di lapangan (lis alat simulasi).
+function simulasiAlat(barcode: string) {
+  execFileSync('uv', ['run', 'python', '-m', 'lis.cli', 'alat', 'simulasi', '--profil', 'sysmex-xn', '--port', PORT_SYSMEX,
+    '--barcode', barcode], { cwd: BACKEND, stdio: 'pipe' })
+}
 const sudahGanti = new Set<string>()
 
 async function masuk(browser: Browser, username: string): Promise<Page> {
@@ -198,4 +207,38 @@ test('alur lengkap: registrasi sampai cetak hasil', async ({ browser }) => {
   await adm.goto('/users')
   await expect(adm.locator('td', { hasText: 'drpk1' })).toBeVisible()
   await foto(adm, 'pengguna')
+
+  // 5. ALAT: hasil darah lengkap dari Sysmex masuk tanpa diketik
+  const order2 = await s.evaluate(async () => {
+    const api = (u: string, body?: unknown) => fetch(`/api/v1${u}`, body === undefined ? {} : {
+      method: 'POST', headers: { 'Content-Type': 'application/json', 'X-Requested-With': 'lis' }, body: JSON.stringify(body),
+    }).then((r) => r.json())
+    const [pasien] = await api('/pasien?q=078812')
+    const tes = await api('/master/pemeriksaan')
+    const dl = tes.find((t: { kode: string }) => t.kode === 'DL').id
+    return api('/order', { pasien_id: pasien.id, test_ids: [dl] })
+  }) as { id: number; spesimen: { barcode: string }[] }
+  simulasiAlat(order2.spesimen[0].barcode)
+  await a.goto(`/hasil/order/${order2.id}`)
+  await expect(a.locator('[aria-label="Hasil Hemoglobin"]')).toHaveValue('12.4')
+  // Kolom flag hasil ini (td ke-3); kolom "sebelumnya" juga punya flag dari order pertama.
+  await expect(a.locator('tr', { hasText: 'Trombosit' }).locator('td:nth-child(3) .flag')).toHaveText('LL')
+  await a.goto('/alat')
+  await expect(a.locator('article.alat', { hasText: 'Sysmex XN-350' })).toContainText('Menunggu alat')
+  await expect(a.locator('.eskalasi')).toHaveCount(0)  // layanan hidup, belum ada pesan bermasalah
+  await a.locator('.n-radio-button', { hasText: 'Semua pesan' }).click()
+  await a.locator('tr.baris', { hasText: order2.spesimen[0].barcode }).click()
+  await expect(a.locator('.tersimpan')).toContainText('HGB')
+  await foto(a, 'alat', true)
+
+  // Barcode yang tidak terdaftar: tidak disimpan, muncul untuk ditindaklanjuti
+  simulasiAlat('2699999999-01')
+  await a.reload()
+  await expect(a.locator('.eskalasi')).toContainText('1 pesan dari alat perlu ditindaklanjuti')
+  await a.locator('tr.baris', { hasText: '2699999999-01' }).click()
+  await expect(a.locator('.rinci')).toContainText('tidak cocok dengan order mana pun')
+  await foto(a, 'alat-tindakan', true)
+  await a.fill('.aksi input', 'Sampel uji, bukan pasien')
+  await a.click('button:has-text("Tandai sudah ditangani")')
+  await expect(a.locator('.n-message', { hasText: 'ditangani' })).toBeVisible()
 })

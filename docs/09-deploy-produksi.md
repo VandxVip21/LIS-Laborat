@@ -96,16 +96,18 @@ psql "postgresql://lis_app:PASSWORD_LIS_APP@127.0.0.1/lis" -c "DELETE FROM audit
 # ERROR:  permission denied for table audit_log
 ```
 
-## 6. Menjalankan API dengan systemd
+## 6. Menjalankan API dan layanan alat dengan systemd
 
 ```bash
-sudo cp /opt/lis/deploy/systemd/lis-api.service /etc/systemd/system/
+sudo cp /opt/lis/deploy/systemd/lis-api.service /opt/lis/deploy/systemd/lis-alat.service /etc/systemd/system/
 sudo systemctl daemon-reload
-sudo systemctl enable --now lis-api
-journalctl -u lis-api -f
+sudo systemctl enable --now lis-api lis-alat
+journalctl -u lis-api -u lis-alat -f
 ```
 
 API hanya mendengar di `127.0.0.1:8000`. `--proxy-headers --forwarded-allow-ips=127.0.0.1` di unit membuat IP yang tercatat di audit log adalah IP PC pengguna, bukan IP reverse proxy.
+
+`lis-alat` menerima hasil dari analyzer (ASTM/HL7) lewat port yang diatur per alat di **Master data → Alat**, port serial, atau folder. Buka port alat di firewall hanya untuk IP alat. Cara menyambungkan alat dan menguji sebelum dipakai: [dokumen 11](11-interfacing-alat.md).
 
 ## 7. HTTPS
 
@@ -114,7 +116,7 @@ Pilih salah satu:
 - **Caddy** ([`deploy/caddy/Caddyfile`](../deploy/caddy/Caddyfile)): sertifikat otomatis. Untuk nama host intranet tanpa sertifikat publik, `tls internal` membuat CA lokal; pasang sertifikat root Caddy di setiap PC lab agar browser tidak memperingatkan.
 - **nginx** ([`deploy/nginx/lis.conf`](../deploy/nginx/lis.conf)): pakai sertifikat yang diterbitkan TI rumah sakit.
 
-Keduanya mengalihkan HTTP ke HTTPS dan memasang header keamanan (HSTS, `nosniff`, `X-Frame-Options: DENY`). Tutup port 8000 dan 5432 dari jaringan dengan firewall; hanya 443 (dan 80 untuk pengalihan) yang terbuka.
+Keduanya mengalihkan HTTP ke HTTPS dan memasang header keamanan (HSTS, `nosniff`, `X-Frame-Options: DENY`). Tutup port 8000 dan 5432 dari jaringan dengan firewall; hanya 443 (dan 80 untuk pengalihan) yang terbuka, ditambah port alat yang hanya boleh dari IP alat.
 
 Kode QR di cetakan hasil memakai alamat yang dibuka pengguna saat mencetak. Pastikan petugas membuka LIS lewat nama host resmi (`https://lis.rumahsakit.local`), bukan alamat IP, supaya QR bisa dipindai dari perangkat lain di jaringan RS.
 
@@ -181,7 +183,7 @@ sudo -iu lis
 LIS_DATABASE_URL_MIGRASI=postgresql+asyncpg://lis:PASSWORD_LIS@127.0.0.1:5432/lis /opt/lis/deploy/perbarui.sh v1.2.0
 ```
 
-[`perbarui.sh`](../deploy/perbarui.sh) mengambil versi yang diminta (bawaan `main`), **mengambil backup dulu**, menjalankan migrasi dengan user pemilik, memeriksa rantai audit, membangun frontend, lalu me-restart `lis-api`. Skrip berhenti di langkah pertama yang gagal. Bila migrasi menambah tabel, jalankan lagi `peran-db.sql`.
+[`perbarui.sh`](../deploy/perbarui.sh) mengambil versi yang diminta (bawaan `main`), **mengambil backup dulu**, menjalankan migrasi dengan user pemilik, memeriksa rantai audit, membangun frontend, lalu me-restart `lis-api` dan `lis-alat`. Skrip berhenti di langkah pertama yang gagal. Bila migrasi menambah tabel, jalankan lagi `peran-db.sql`.
 
 Perbarui di luar jam sibuk, dan catat versi, waktu, dan petugasnya di buku log perubahan.
 
@@ -190,6 +192,7 @@ Perbarui di luar jam sibuk, dan catat versi, waktu, dan petugasnya di buku log p
 | Kapan | Apa | Siapa |
 |---|---|---|
 | Harian | `backup.log` berisi baris `OK` untuk hari ini | TI |
+| Harian | Menu **Alat lab**: semua alat aktif tersambung, tidak ada pesan **Perlu tindakan** yang menumpuk | Analis penanggung jawab shift |
 | Mingguan | `uv run python -m lis.cli cek-audit` atau panel integritas di menu **Audit log** menyatakan utuh | Admin lab |
 | Bulanan | `uji-restore.log` berisi `LULUS` | TI, dilaporkan ke kepala lab |
 | Bulanan | Tinjau akun di menu **Pengguna** (lihat [dokumen 10](10-pengendalian-dan-sop.md#tinjauan-akses-berkala)) | Admin lab + kepala lab |

@@ -48,6 +48,16 @@ def main() -> None:
         subprocess.run([*lis, "buat-user", username, nama, "--peran", peran, *(["--no-sip", sip] if sip else [])],
                        cwd=BACKEND, check=True)
 
+    # Port alat contoh digeser agar layanan alat uji tidak bentrok dengan layanan pengembangan (5100/5200).
+    async def port_alat():
+        async with engine.begin() as conn:
+            for alat_id, port in ((1, os.environ.get("E2E_PORT_SYSMEX", "5110")),
+                                  (2, os.environ.get("E2E_PORT_MINDRAY", "5210"))):
+                await conn.execute(text("UPDATE alat SET port=:p WHERE id=:i"), {"p": port, "i": alat_id})
+        await engine.dispose()
+
+    asyncio.run(port_alat())
+
 
 if __name__ == "__main__":
     main()

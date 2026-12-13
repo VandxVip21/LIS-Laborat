@@ -163,4 +163,30 @@ export interface OrderKerja {
   kritis_terlambat: boolean
 }
 
-export interface Peringatan { kritis_belum_lapor: number; kritis_terlambat: number; batas_menit: number; revisi_belum_disampaikan: number }
+export interface Peringatan {
+  kritis_belum_lapor: number; kritis_terlambat: number; batas_menit: number; revisi_belum_disampaikan: number
+  pesan_alat_perlu_tindakan: number; layanan_alat_mati: boolean
+}
+
+export interface ProfilAlat {
+  kode: string; nama: string; merk: string; bidang: string; protokol: string; koneksi: string; port: string
+  dua_arah: boolean; catatan: string; jumlah_kode: number
+}
+export interface StatusAlat {
+  id: number; nama: string; merk: string | null; profil: string | null; profil_nama: string | null; protokol: string
+  koneksi: string; host: string | null; port: string | null; bidirectional: boolean; aktif: boolean
+  status_koneksi: string | null; status_ket: string | null; status_waktu: string | null; layanan_hidup: boolean
+  pesan_terakhir: string | null; perlu_tindakan: number; jumlah_mapping: number
+}
+export interface PesanAlat {
+  id: number; alat_id: number; alat_nama: string; arah: 'IN' | 'OUT'; barcode: string | null; status_parse: string
+  error_msg: string | null; perlu_tindakan: boolean; waktu: string; ditangani_at: string | null
+  ditangani_oleh_nama: string | null; catatan_tindakan: string | null
+}
+export interface RincianSpesimen {
+  barcode: string | null; kandidat: string[]; order_id: number | null; no_lab: string | null; status: string
+  tersimpan: { kode: string; test: string; nilai: string; flag: string | null; berubah: boolean }[]
+  dilewati: { kode: string; alasan: string; tindakan: boolean }[]
+  diabaikan: number; tindakan: boolean; galat?: string
+}
+export interface PesanAlatDetail extends PesanAlat { payload: string; rincian: RincianSpesimen[] | null }

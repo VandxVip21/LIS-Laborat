@@ -131,3 +131,5 @@ class Peringatan(BaseModel):
     kritis_terlambat: int
     batas_menit: int
     revisi_belum_disampaikan: int
+    pesan_alat_perlu_tindakan: int = 0
+    layanan_alat_mati: bool = False  # ada alat aktif tetapi middleware tidak mengirim denyut

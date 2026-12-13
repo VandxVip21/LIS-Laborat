@@ -72,6 +72,51 @@ async def _cek_audit() -> int:
     return 1
 
 
+async def _alat_jalankan(alat_ids: list[int] | None, host: str) -> None:
+    import logging
+    import signal
+
+    from lis.alat.layanan import Layanan
+    from lis.core.db import engine
+
+    logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(name)s: %(message)s")
+    lay = Layanan(alat_ids, host_dengar=host)
+    loop = asyncio.get_running_loop()
+    for sig in (signal.SIGINT, signal.SIGTERM):
+        loop.add_signal_handler(sig, lambda: asyncio.ensure_future(lay.berhenti()))
+    await lay.jalankan()
+    await lay.berhenti()
+    await engine.dispose()
+    logging.getLogger("lis.alat").info("Layanan interfacing alat berhenti")
+
+
+async def _alat_simulasi(a) -> None:
+    from lis.alat.astm import parse_astm
+    from lis.alat.contoh import astm_query
+    from lis.alat.profil import PROFIL
+    from lis.alat.simulator import kirim_astm, kirim_hl7
+
+    p = PROFIL[a.profil]
+    teks = Path(a.file).read_text(encoding="latin1") if a.file else p.pesan_contoh(a.barcode)
+    tampil = lambda t: t.replace("\r", "\n").strip()  # noqa: E731
+    if p.protokol == "HL7":
+        print("ACK dari LIS:\n" + tampil(await kirim_hl7(a.host, a.port, teks)))
+        return
+    if a.query:
+        balas = await kirim_astm(a.host, a.port, astm_query(a.barcode), tunggu_balasan=True)
+        print("Balasan host query dari LIS:\n" + tampil(balas or ""))
+    await kirim_astm(a.host, a.port, teks)
+    n = sum(len(s.hasil) for s in parse_astm(teks).spesimen)
+    print(f"Hasil {p.nama} untuk {a.barcode} terkirim ({n} parameter).")
+
+
+def _alat_profil() -> None:
+    from lis.alat.profil import PROFIL
+
+    for p in PROFIL.values():
+        print(f"{p.kode:<14} {p.protokol:<5} {p.koneksi:<11} {'dua arah' if p.dua_arah else 'satu arah':<9}  {p.nama}")
+
+
 def main(argv: list[str] | None = None) -> None:
     p = argparse.ArgumentParser(prog="lis")
     sub = p.add_subparsers(dest="perintah", required=True)
@@ -87,7 +132,27 @@ def main(argv: list[str] | None = None) -> None:
     bu.add_argument("--peran", required=True, choices=PERAN)
     bu.add_argument("--no-sip", default=None, help="nomor SIP (dokter)")
     sub.add_parser("cek-audit", help="periksa rantai hash audit_log; keluar 1 bila rusak")
+    al = sub.add_parser("alat", help="middleware alat lab (analyzer)").add_subparsers(dest="aksi", required=True)
+    j = al.add_parser("jalankan", help="jalankan layanan interfacing untuk semua alat aktif")
+    j.add_argument("--alat", default="", help="hanya id alat ini, dipisah koma (mis. 1,3)")
+    j.add_argument("--host", default="0.0.0.0", help="alamat dengar untuk koneksi TCP_SERVER")
+    si = al.add_parser("simulasi", help="kirim pesan contoh seperti alat sungguhan (uji sambungan)")
+    si.add_argument("--profil", required=True, help="kode profil, lihat: lis alat profil")
+    si.add_argument("--host", default="127.0.0.1")
+    si.add_argument("--port", type=int, required=True)
+    si.add_argument("--barcode", required=True, help="barcode tabung yang sudah diorder, mis. 2612130001-01")
+    si.add_argument("--query", action="store_true", help="kirim host query dulu (ASTM)")
+    si.add_argument("--file", help="kirim isi file ini, bukan pesan contoh")
+    al.add_parser("profil", help="daftar profil alat yang tersedia")
     a = p.parse_args(argv)
+    if a.perintah == "alat":
+        if a.aksi == "jalankan":
+            asyncio.run(_alat_jalankan([int(x) for x in a.alat.split(",") if x.strip()] or None, a.host))
+        elif a.aksi == "simulasi":
+            asyncio.run(_alat_simulasi(a))
+        else:
+            _alat_profil()
+        return
     if a.perintah == "cek-audit":
         sys.exit(asyncio.run(_cek_audit()))
     if a.perintah == "migrasi":

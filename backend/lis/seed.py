@@ -86,8 +86,9 @@ async def seed_contoh(s: AsyncSession) -> None:
         Penjamin(kode="UMUM", nama="Umum"),
         Penjamin(kode="BPJ", nama="BPJS Kesehatan"),
         Alat(id=1, nama="Sysmex XN-350", merk="Sysmex", protokol="ASTM", koneksi="TCP_SERVER", port="5100",
-             bidirectional=True),
-        Alat(id=2, nama="Mindray BS-240", merk="Mindray", protokol="HL7", koneksi="TCP_SERVER", port="5200"),
+             bidirectional=True, profil="sysmex-xn"),
+        Alat(id=2, nama="Mindray BS-240", merk="Mindray", protokol="HL7", koneksi="TCP_SERVER", port="5200",
+             profil="mindray-bs"),
     ])
     await s.flush()
     tes = {t.kode: t.id for t in (await s.execute(select(LabTest))).scalars()}

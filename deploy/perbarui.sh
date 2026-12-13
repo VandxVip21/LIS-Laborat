@@ -21,4 +21,5 @@ npm ci
 npm run build
 
 sudo systemctl restart lis-api
+if systemctl cat lis-alat >/dev/null 2>&1; then sudo systemctl restart lis-alat; fi
 echo "Selesai. Jalankan deploy/sql/peran-db.sql sebagai superuser bila migrasi menambah tabel."

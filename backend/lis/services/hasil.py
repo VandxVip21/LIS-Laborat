@@ -10,7 +10,7 @@ from lis.core.audit import catat_audit
 from lis.core.errors import AturanDilanggar, TidakDitemukan, TidakValid
 from lis.core.waktu import tanggal_lokal
 from lis.models import (
-    Dokter, Hasil, HasilRiwayat, LabKategori, LabOrder, LabOrderItem, LabTest, NilaiKritisLapor, Pasien,
+    Alat, Dokter, InstrumentMessage, Hasil, HasilRiwayat, LabKategori, LabOrder, LabOrderItem, LabTest, NilaiKritisLapor, Pasien,
     PemberitahuanRevisi, Unit, User,
 )
 from lis.schemas.hasil import HasilBaris, HasilInput, Jumlah, OrderKerja, Sebelumnya
@@ -281,8 +281,14 @@ async def peringatan(db: AsyncSession) -> dict:
     ).select_from(belum))).one()
     revisi = (await db.execute(select(func.count()).select_from(PemberitahuanRevisi)
                                .where(PemberitahuanRevisi.disampaikan_at.is_(None)))).scalar()
+    from lis.api.alat import hidup
+
+    pesan_alat = (await db.execute(select(func.count()).select_from(InstrumentMessage).where(
+        InstrumentMessage.perlu_tindakan, InstrumentMessage.ditangani_at.is_(None)))).scalar()
+    denyut = (await db.execute(select(Alat.status_waktu).where(Alat.aktif.is_(True)))).scalars().all()
     return {"kritis_belum_lapor": jml, "kritis_terlambat": telat, "batas_menit": batas,
-            "revisi_belum_disampaikan": revisi}
+            "revisi_belum_disampaikan": revisi, "pesan_alat_perlu_tindakan": pesan_alat,
+            "layanan_alat_mati": bool(denyut) and not any(hidup(w) for w in denyut)}
 
 
 async def daftar_revisi(db: AsyncSession) -> list[dict]:

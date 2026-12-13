@@ -34,7 +34,7 @@ async function muatOpsi() {
   for (const f of props.entitas.field) {
     if (!f.opsiDari) continue
     const rows = await get<Record<string, unknown>[]>(f.opsiDari.url)
-    opsi.value[f.key] = rows.map((r) => ({ label: f.opsiDari!.label(r), value: r.id as number }))
+    opsi.value[f.key] = rows.map((r) => ({ label: f.opsiDari!.label(r), value: f.opsiDari!.nilai ? f.opsiDari!.nilai(r) : (r.id as number) }))
   }
 }
 

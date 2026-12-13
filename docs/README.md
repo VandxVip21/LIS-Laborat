@@ -1,6 +1,6 @@
 # Dokumentasi LIS Interface
 
-Repo ini berisi dua bagian: service Node.js yang menerima hasil dari alat laboratorium (ASTM dan HL7) lalu menulisnya ke database LIS (dokumen 1–7), dan aplikasi web LIS dengan backend Python dan frontend Vue (dokumen 8–10). Ringkasan singkat ada di [README utama](../README.md). Folder ini berisi penjelasan lengkapnya.
+Repo ini berisi dua bagian: service Node.js yang menerima hasil dari alat laboratorium (ASTM dan HL7) lalu menulisnya ke database LIS (dokumen 1–7), dan aplikasi web LIS dengan backend Python dan frontend Vue, termasuk layanan interfacing alat yang menulis ke database aplikasi web (dokumen 8–11). Ringkasan singkat ada di [README utama](../README.md). Folder ini berisi penjelasan lengkapnya.
 
 | No | Dokumen | Isi | Pembaca |
 |---|---|---|---|
@@ -14,6 +14,7 @@ Repo ini berisi dua bagian: service Node.js yang menerima hasil dari alat labora
 | 8 | [Aplikasi web LIS](08-aplikasi-web.md) | Menjalankan backend dan frontend, peran dan hak akses, alur kerja harian dari registrasi sampai cetak hasil, aturan nilai kritis dan koreksi | Petugas lab, IT / developer |
 | 9 | [Memasang di server produksi](09-deploy-produksi.md) | Deploy key server, `.env`, peran database `lis_app`, systemd, HTTPS, backup terenkripsi, uji restore, pembaruan versi | IT |
 | 10 | [Pengendalian internal dan SOP](10-pengendalian-dan-sop.md) | Matriks akses, pengendalian yang ditegakkan aplikasi, SOP per prosedur, retensi data, daftar uji penerimaan (UAT) | Kepala lab, admin lab, auditor |
+| 11 | [Menyambungkan alat lab](11-interfacing-alat.md) | Profil alat (Sysmex, Mindray, Erba, Maglumi), setelan koneksi, mapping, aturan akurasi, menindaklanjuti pesan, simulator, uji sebelum dipakai | Teknisi / TI, admin lab |
 | | [`sql/dashboard-laporan.sql`](sql/dashboard-laporan.sql) | Query siap pakai untuk setiap fitur dashboard (D1–D17) | Developer / DBA |
 | | [`images/`](images/) | Screenshot uji coba nyata: log service, simulator, isi tabel, hasil query dashboard, uji otomatis, mockup dashboard, layar aplikasi web (`web-*.png`) | Semua |
 | | [`mockup/dashboard-operasional.html`](mockup/dashboard-operasional.html) | Sumber mockup tab Operasional (halaman statis) | Developer / desainer |
@@ -23,6 +24,6 @@ Repo ini berisi dua bagian: service Node.js yang menerima hasil dari alat labora
 
 ## Batas cakupan repo ini
 
-Service interfacing Node.js (dokumen 1–6) menulis ke database MySQL `lis`. Aplikasi web LIS (dokumen 8) menangani input order, sampling, penerimaan sampel, input dan verifikasi/validasi hasil, pelaporan nilai kritis, QC harian dengan aturan Westgard, penyimpanan sampel, dan cetak hasil ber-QR, dengan database PostgreSQL sendiri. Keduanya belum tersambung: service interfacing akan dipindah ke Python dan menulis ke database aplikasi web pada tahap berikutnya. Dashboard juga menyusul.
+Aplikasi web LIS (dokumen 8) menangani input order, sampling, penerimaan sampel, input dan verifikasi/validasi hasil, pelaporan nilai kritis, QC harian dengan aturan Westgard, penyimpanan sampel, dan cetak hasil ber-QR, dengan database PostgreSQL. Hasil dari analyzer masuk lewat layanan interfacing Python di backend yang sama (dokumen 11). Service Node.js di dokumen 1–6 adalah versi awal yang menulis ke MySQL; perilakunya menjadi patokan uji layanan Python, dan tidak perlu dijalankan bersama aplikasi web. Dashboard menyusul.
 
 Dashboard laporan pada dokumen 7 adalah **rancangan**: belum ada kodenya. Query di `sql/dashboard-laporan.sql` sudah diuji ke skema `sql/00_lis_schema.sql` dan bisa dijadikan dasar implementasinya.

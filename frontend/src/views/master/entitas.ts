@@ -6,7 +6,7 @@ export interface Field {
   jenis: 'teks' | 'angka' | 'desimal' | 'pilih' | 'saklar' | 'panjang'
   wajib?: boolean
   opsi?: Opsi[]
-  opsiDari?: { url: string; label: (x: Record<string, unknown>) => string }
+  opsiDari?: { url: string; label: (x: Record<string, unknown>) => string; nilai?: (x: Record<string, unknown>) => string | number }
   tampilJika?: (data: Record<string, unknown>) => boolean
   bantuan?: string
 }
@@ -104,12 +104,26 @@ export const ENTITAS: Entitas[] = [
   },
   {
     nama: 'alat', label: 'Alat', url: '/master/alat', detail: 'alat',
-    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'protokol', label: 'Protokol' }, { key: 'koneksi', label: 'Koneksi' }, { key: 'port', label: 'Port' }, { key: 'aktif', label: 'Aktif', format: ya }],
+    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'profil', label: 'Profil' }, { key: 'protokol', label: 'Protokol' }, { key: 'koneksi', label: 'Koneksi' }, { key: 'port', label: 'Port' }, { key: 'aktif', label: 'Aktif', format: ya }],
     field: [
       { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true }, { key: 'merk', label: 'Merk', jenis: 'teks' },
-      { key: 'protokol', label: 'Protokol', jenis: 'pilih', wajib: true, opsi: pilihan('ASTM', 'HL7', 'LIS2-A2', 'FILE', 'LAINNYA') },
-      { key: 'koneksi', label: 'Koneksi', jenis: 'pilih', wajib: true, opsi: pilihan('TCP_SERVER', 'TCP_CLIENT', 'SERIAL', 'FOLDER') },
-      { key: 'host', label: 'Host', jenis: 'teks' }, { key: 'port', label: 'Port', jenis: 'teks', bantuan: 'mis. 5100 atau COM3' },
+      {
+        key: 'profil', label: 'Profil alat', jenis: 'pilih',
+        opsiDari: { url: '/alat/profil', label: (x) => `${x.nama} (${x.protokol})`, nilai: (x) => x.kode as string },
+        bantuan: 'Format pesan dan mapping kode lazim untuk merk/model ini. Kosongkan untuk alat lain.',
+      },
+      { key: 'protokol', label: 'Protokol', jenis: 'pilih', wajib: true, opsi: pilihan('ASTM', 'HL7') },
+      {
+        key: 'koneksi', label: 'Koneksi', jenis: 'pilih', wajib: true,
+        opsi: [
+          { label: 'TCP, alat menyambung ke LIS (TCP_SERVER)', value: 'TCP_SERVER' },
+          { label: 'TCP, LIS menyambung ke alat (TCP_CLIENT)', value: 'TCP_CLIENT' },
+          { label: 'Kabel serial RS-232 / USB (SERIAL)', value: 'SERIAL' },
+          { label: 'Folder file hasil (FOLDER)', value: 'FOLDER' },
+        ],
+      },
+      { key: 'host', label: 'Host / folder', jenis: 'teks', bantuan: 'IP alat (TCP_CLIENT) atau path folder (FOLDER)' },
+      { key: 'port', label: 'Port', jenis: 'teks', bantuan: 'Nomor port TCP, mis. 5100; serial: /dev/ttyUSB0@9600 atau COM3@9600' },
       { key: 'bidirectional', label: 'Dua arah (host query)', jenis: 'saklar' }, { key: 'aktif', label: 'Aktif', jenis: 'saklar' },
     ],
     bawaan: { protokol: 'ASTM', koneksi: 'TCP_SERVER', bidirectional: false, aktif: true },

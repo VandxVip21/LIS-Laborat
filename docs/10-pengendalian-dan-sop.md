@@ -52,6 +52,7 @@ Daftar pasien dan hasil pencarian selalu menyamarkan NIK (`3279********0001`) da
 | T12 | Penyimpanan dan pemusnahan sampel | Lokasi simpan, waktu, dan petugas tercatat. Pemusnahan ditolak sebelum order selesai dan sebelum lama simpan (bawaan 7 hari) lewat |
 | T13 | Retensi dan hak subjek data | Lihat [Retensi data](#retensi-data) dan [Permintaan data oleh pasien](#permintaan-data-oleh-pasien) |
 | T14 | SOP dan UAT | Dokumen ini |
+| Alat | Hasil dari alat akurat dan tidak hilang | Pesan alat dicatat mentah sebelum diproses. Nilai dan flag memakai aturan input manual. Hasil meragukan (barcode tak dikenal, tabung lain, nilai mustahil, nilai ganda, sudah terverifikasi) tidak disimpan dan ditandai perlu tindakan sampai diproses ulang atau ditangani (`PROSES_ULANG_PESAN_ALAT`, `SELESAI_PESAN_ALAT`). Spanduk muncul bila layanan alat mati: [dokumen 11](11-interfacing-alat.md) |
 
 ## Pengaturan pengendalian
 
@@ -108,6 +109,15 @@ Diubah admin di menu **Pengaturan**, bagian Pengendalian. Setiap perubahan terca
 2. Segera beri tahu dokter pengirim atau ruangan bahwa hasil sudah direvisi, lalu buka tab **Revisi** di menu Hasil dan tekan **Catat tersampaikan** (kepada siapa, caranya).
 3. Cetakan lama otomatis dinyatakan **sudah direvisi** di halaman verifikasi QR. Bila cetakan lama sudah di tangan pasien, minta dikembalikan dan berikan cetakan baru.
 4. Koreksi dilakukan satu orang (dokter Sp.PK), tidak butuh persetujuan kedua. Kepala lab meninjau semua koreksi bulan itu saat tinjauan bulanan (filter audit `KOREKSI_HASIL`).
+
+### Pesan dari alat
+
+**SOP.**
+1. Di awal setiap shift, analis penanggung jawab membuka menu **Alat lab**: semua alat aktif berstatus **Tersambung** atau **Menunggu alat**. Bila **Layanan tidak berjalan** atau **Gagal dijalankan**, hubungi TI dan isi hasil manual sampai pulih.
+2. Spanduk kuning "pesan dari alat perlu ditindaklanjuti" diselesaikan dalam shift yang sama. Buka **Perlu tindakan**, baca alasannya, lalu bereskan sumbernya (daftarkan order, perbaiki label, lengkapi mapping, ulang pemeriksaan) dan tekan **Proses ulang**.
+3. Bila tidak ada hasil yang perlu disimpan (sampel QC, sampel yang sudah diulang dan masuk), tekan **Tandai sudah ditangani** dengan catatan yang jelas.
+4. Jangan mengetik ulang hasil dari layar/cetakan alat bila pesannya bisa diproses ulang; proses ulang menjaga sumber hasil tetap tercatat dari alat.
+5. Mengubah mapping atau faktor hanya oleh admin, dan setiap perubahan diuji ulang dengan satu sampel ([dokumen 11](11-interfacing-alat.md#uji-sebelum-dipakai)).
 
 ### Penyimpanan dan pemusnahan sampel
 
@@ -181,8 +191,12 @@ Jalankan di server produksi dengan data uji (pasien fiktif) sebelum dipakai untu
 | 21 | T12 | Coba musnahkan tabung dari order yang belum selesai | Ditolak | | |
 | 22 | T13 | Admin menekan Unduh data pasien | Berkas JSON berisi data lengkap; audit `EKSPOR_PASIEN` | | |
 | 23 | Umum | Alur penuh registrasi → sampling → terima → isi → verifikasi → QC → validasi → cetak | Berhasil tanpa galat | | |
+| 24 | Alat | Jalankan sampel pasien di setiap alat yang tersambung, bandingkan dengan cetakan alat | Nilai, desimal, satuan, dan flag sama; status Draf, sumber alat | | |
+| 25 | Alat | Masukkan tabung dengan barcode yang tidak terdaftar ke alat | Muncul di **Alat lab → Perlu tindakan**; spanduk kuning | | |
+| 26 | Alat | Hentikan layanan `lis-alat` | Dalam satu menit spanduk merah "Layanan alat tidak berjalan" | | |
+| 27 | Alat | Sysmex dua arah: scan tabung berorder darah lengkap | Alat menerima daftar tes HGB, WBC, HCT, PLT (sesuai mapping) | | |
 
-Uji otomatis yang sama (kecuali nomor 6–9 yang butuh server sungguhan) dijalankan oleh `uv run pytest` dan `npx playwright test`; lihat [dokumen 8](08-aplikasi-web.md#pengujian).
+Uji otomatis yang sama (kecuali nomor 6–9 dan 24–27 yang butuh server dan alat sungguhan) dijalankan oleh `uv run pytest` dan `npx playwright test`; lihat [dokumen 8](08-aplikasi-web.md#pengujian).
 
 ## Di luar cakupan versi ini
 

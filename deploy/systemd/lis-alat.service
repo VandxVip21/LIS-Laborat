@@ -1,0 +1,27 @@
+[Unit]
+Description=LIS Laborat layanan interfacing alat (ASTM/HL7)
+After=network-online.target postgresql.service
+Wants=network-online.target
+
+[Service]
+User=lis
+Group=lis
+# Akses port serial (/dev/ttyUSB*, /dev/ttyS*) untuk alat yang memakai kabel RS-232.
+SupplementaryGroups=dialout
+WorkingDirectory=/opt/lis/backend
+EnvironmentFile=/opt/lis/backend/.env
+# Mendengar di semua antarmuka agar alat di jaringan lab bisa menyambung. Batasi dengan firewall:
+# port alat (5100, 5200, ...) hanya boleh dari IP alat. Lihat docs/11-interfacing-alat.md.
+ExecStart=/opt/lis/backend/.venv/bin/python -m lis.cli alat jalankan
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/lis/backend
+# Alat dengan koneksi FOLDER: tambahkan path folder hasilnya, mis.
+# ReadWritePaths=/opt/lis/backend /srv/hasil-alat
+
+[Install]
+WantedBy=multi-user.target

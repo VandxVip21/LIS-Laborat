@@ -4,6 +4,8 @@ from typing import Literal
 
 from pydantic import BaseModel, ConfigDict, Field, computed_field
 
+from lis.alat.profil import PROFIL
+
 Peran = Literal["ADMIN", "SAMPLING", "ANALIS", "DOKTER_PK", "KASIR"]
 
 
@@ -129,19 +131,25 @@ class RujukanBaca(_Baca, RujukanTulis):
 
 
 # --- Alat ---
+KodeProfil = Literal[tuple(PROFIL)]  # type: ignore[valid-type]
+
 class AlatTulis(BaseModel):
     nama: str = Field(min_length=1, max_length=100)
     merk: str | None = None
     protokol: Literal["ASTM", "HL7", "LIS2-A2", "FILE", "LAINNYA"]
     koneksi: Literal["SERIAL", "TCP_SERVER", "TCP_CLIENT", "FOLDER"]
-    host: str | None = None
-    port: str | None = None
+    host: str | None = Field(None, max_length=255)
+    port: str | None = Field(None, max_length=120)
     bidirectional: bool = False
     aktif: bool = True
+    profil: KodeProfil | None = None  # Literal, bukan validator: ikut terbawa ke skema PUT parsial
 
 
 class AlatBaca(_Baca, AlatTulis):
     id: int
+    status_koneksi: str | None = None
+    status_ket: str | None = None
+    status_waktu: datetime | None = None
 
 
 class MappingTulis(BaseModel):

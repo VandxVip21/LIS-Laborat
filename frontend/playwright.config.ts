@@ -19,7 +19,9 @@ export default defineConfig({
     timezoneId: 'Asia/Jakarta',
   },
   webServer: {
-    command: `uv run python scripts/siapkan_e2e.py && uv run uvicorn lis.main:app --host 127.0.0.1 --port ${PORT}`,
+    // Layanan alat ikut dijalankan (di latar, satu grup proses dengan API) supaya jalur alat -> LIS teruji.
+    command: `uv run python scripts/siapkan_e2e.py && (uv run python -m lis.cli alat jalankan --host 127.0.0.1 &) && `
+      + `uv run uvicorn lis.main:app --host 127.0.0.1 --port ${PORT}`,
     cwd: '../backend',
     url: `http://127.0.0.1:${PORT}/api/v1/health`,
     reuseExistingServer: false,

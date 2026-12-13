@@ -117,6 +117,8 @@ Ketik nilai lalu tekan Enter untuk pindah ke pemeriksaan berikutnya. Desimal bol
 
 ![Input hasil: trombosit 18 ribu bertanda LL](images/web-hasil-isi.png)
 
+Hasil dari analyzer yang tersambung masuk sendiri berstatus Draf, dengan flag yang dihitung dengan aturan yang sama. Status sambungan alat dan pesan yang tidak bisa disimpan otomatis ada di menu **Alat lab** ([dokumen 11](11-interfacing-alat.md)).
+
 Mengubah hasil yang berasal dari alat, atau yang diisi analis lain, wajib disertai alasan. Setiap perubahan tercatat dan bisa dilihat lewat tombol **Riwayat**.
 
 Nilai yang mustahil secara fisiologis (misalnya hemoglobin 45 g/dL) harus dikonfirmasi dulu, dan konfirmasinya tercatat di audit log. Bila hasil berubah jauh dari hasil pasien sebelumnya (delta check), tanda **Δ** muncul dan verifikator harus menyatakan sudah meninjau perubahannya. Batas mustahil dan batas delta diatur per pemeriksaan di **Master data**.
@@ -170,9 +172,9 @@ Selain kop hasil dan ukuran label, menu **Pengaturan** punya bagian **Pengendali
 ## Pengujian
 
 ```bash
-cd backend && uv run pytest -q                 # 231 tes API dan aturan bisnis (butuh database lis_test)
+cd backend && uv run pytest -q                 # 278 tes API, aturan bisnis, dan interfacing alat (butuh database lis_test)
 cd frontend && npx vitest run                  # tes unit frontend
 cd frontend && npm run build && npx playwright test   # alur lengkap di Chrome
 ```
 
-Uji ujung ke ujung mengosongkan database `lis_test`, mengisinya ulang, membuat akun `sampling1`, `analis1`, `analis2`, `drpk1`, dan `admin1` (password awal `awalan12345`, wajib diganti saat masuk), lalu menjalankan backend di port 8010 yang melayani `frontend/dist`. Skenarionya mencakup pemisahan tugas (analis1 ditolak memverifikasi hasilnya sendiri), validasi yang tertahan sampai QC diinput, kode QR dan halaman verifikasinya, koreksi dan pemberitahuan revisi, penyimpanan sampel, serta panel integritas audit log. Skrip penyiapannya ([`backend/scripts/siapkan_e2e.py`](../backend/scripts/siapkan_e2e.py)) menolak berjalan bila nama database tidak berakhiran `_test`. Playwright memakai Google Chrome yang terpasang (`channel: 'chrome'`); ganti dengan variabel `E2E_BROWSER_CHANNEL` bila perlu.
+Uji ujung ke ujung mengosongkan database `lis_test`, mengisinya ulang, membuat akun `sampling1`, `analis1`, `analis2`, `drpk1`, dan `admin1` (password awal `awalan12345`, wajib diganti saat masuk), lalu menjalankan backend di port 8010 yang melayani `frontend/dist` beserta layanan alat (Sysmex di port 5110, Mindray di 5210). Skenarionya mencakup pemisahan tugas (analis1 ditolak memverifikasi hasilnya sendiri), validasi yang tertahan sampai QC diinput, kode QR dan halaman verifikasinya, koreksi dan pemberitahuan revisi, penyimpanan sampel, panel integritas audit log, serta hasil darah lengkap yang dikirim simulator Sysmex dan masuk tanpa diketik (termasuk barcode tak terdaftar yang muncul di **Perlu tindakan**). Skrip penyiapannya ([`backend/scripts/siapkan_e2e.py`](../backend/scripts/siapkan_e2e.py)) menolak berjalan bila nama database tidak berakhiran `_test`. Playwright memakai Google Chrome yang terpasang (`channel: 'chrome'`); ganti dengan variabel `E2E_BROWSER_CHANNEL` bila perlu.

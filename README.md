@@ -7,6 +7,8 @@ Dokumentasi lengkap (arsitektur, instalasi, konfigurasi, protokol, database, tro
 
 Aplikasi web LIS (backend Python/FastAPI di [`backend/`](backend/), frontend Vue di [`frontend/`](frontend/), PostgreSQL) untuk registrasi, sampling, penerimaan, input, verifikasi, validasi, QC harian, penyimpanan sampel, dan cetak hasil dijelaskan di [`docs/08-aplikasi-web.md`](docs/08-aplikasi-web.md). Pemasangan di server produksi (HTTPS, backup terenkripsi, uji restore) ada di [`docs/09-deploy-produksi.md`](docs/09-deploy-produksi.md), dan pengendalian internal, SOP, serta daftar uji penerimaan di [`docs/10-pengendalian-dan-sop.md`](docs/10-pengendalian-dan-sop.md).
 
+**Memakai aplikasi web?** Hasil dari analyzer masuk lewat layanan interfacing Python di backend (`lis alat jalankan`), yang menulis langsung ke database aplikasi web dan sudah punya profil untuk Sysmex XN/XP, Mindray BC/BS, Erba XL, dan Snibe Maglumi. Panduannya di [`docs/11-interfacing-alat.md`](docs/11-interfacing-alat.md). Service Node.js di bawah ini adalah versi awal yang menulis ke MySQL dan tidak perlu dijalankan bersama aplikasi web.
+
 | Protokol | Dukungan |
 |---|---|
 | ASTM E1381 / LIS1-A (ENQ, ACK, frame, checksum, EOT) | Terima hasil, kirim balasan host query |

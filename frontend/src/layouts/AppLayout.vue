@@ -59,12 +59,18 @@ async function keluar() {
       </div>
     </aside>
     <main class="isi">
-      <div v-if="peringatan && (peringatan.kritis_terlambat || peringatan.revisi_belum_disampaikan)" class="eskalasi" role="alert">
+      <div v-if="peringatan && (peringatan.kritis_terlambat || peringatan.revisi_belum_disampaikan || peringatan.layanan_alat_mati || peringatan.pesan_alat_perlu_tindakan)" class="eskalasi" role="alert">
         <RouterLink v-if="peringatan.kritis_terlambat" :to="{ name: 'hasil', query: { tahap: 'isi' } }" class="butir kritis">
           {{ peringatan.kritis_terlambat }} nilai kritis belum dilaporkan lebih dari {{ peringatan.batas_menit }} menit
         </RouterLink>
         <RouterLink v-if="peringatan.revisi_belum_disampaikan" :to="{ name: 'hasil', query: { tahap: 'revisi' } }" class="butir revisi">
           {{ peringatan.revisi_belum_disampaikan }} koreksi hasil belum disampaikan ke pengirim
+        </RouterLink>
+        <RouterLink v-if="peringatan.layanan_alat_mati" :to="{ name: 'alat' }" class="butir kritis">
+          Layanan alat tidak berjalan: hasil dari analyzer tidak masuk ke LIS
+        </RouterLink>
+        <RouterLink v-if="peringatan.pesan_alat_perlu_tindakan" :to="{ name: 'alat' }" class="butir revisi">
+          {{ peringatan.pesan_alat_perlu_tindakan }} pesan dari alat perlu ditindaklanjuti
         </RouterLink>
       </div>
       <slot />

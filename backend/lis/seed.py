@@ -65,9 +65,12 @@ async def seed_inventory_master(s: AsyncSession) -> None:
 
 async def seed_master(s: AsyncSession) -> None:
     await seed_inventory_master(s)
-    if (await s.execute(select(Role.id).limit(1))).first():
+    # Peran dilengkapi satu per satu: migrasi 0010 sudah memasukkan KOORDINATOR dan LOGISTIK ke database baru,
+    # jadi adanya peran bukan tanda master sudah diisi.
+    ada = set((await s.execute(select(Role.kode))).scalars())
+    s.add_all(Role(kode=k, nama=n) for k, n in ROLES if k not in ada)
+    if (await s.execute(select(LabTest.id).limit(1))).first():
         return
-    s.add_all(Role(kode=k, nama=n) for k, n in ROLES)
     kat = {n: LabKategori(nama=n, urutan=u) for n, u in KATEGORI}
     sp = {k: SpesimenTipe(kode=k, nama=n, warna_tabung=w, volume_ml=v, stabilitas_jam=st, snomed_code=sn)
           for k, n, w, v, st, sn in SPESIMEN}
@@ -182,8 +185,8 @@ async def seed_inventory_contoh(s: AsyncSession) -> None:
                    sup_id=sup["DIST"].id, stabil=30, suhu="DINGIN", minimum="150", lead=10, harga="1200000"),
         "CHOL": brg("KK-CHOL", "Reagen kolesterol CHOD-PAP 4x100 ml", "REAGEN", "kit", "tes", "400", alat_id=kimia,
                     sup_id=sup["DIST"].id, stabil=30, suhu="DINGIN", minimum="100", lead=10, harga="1350000"),
-        "KTRL": brg("HEM-KTRL", "Kontrol hematologi 3 level", "KONTROL", "set", "run", "6", alat_id=hema,
-                    sup_id=sup["KSO"].id, kso=True, stabil=14, suhu="DINGIN", minimum="2", lead=21, harga="3600000"),
+        "KTRL": brg("HEM-KTRL", "Kontrol hematologi 3 level", "KONTROL", "set", "run level", "18", alat_id=hema,
+                    sup_id=sup["KSO"].id, kso=True, stabil=14, suhu="DINGIN", minimum="6", lead=21, harga="3600000"),
         "EDTA": brg("BMHP-EDTA3", "Tabung EDTA 3 ml", "BMHP", "box", "pcs", "100", sup_id=sup["FAR"].id,
                     minimum="100", lead=3, harga="185000"),
         "SER": brg("BMHP-SER5", "Tabung serum 5 ml", "BMHP", "box", "pcs", "100", sup_id=sup["FAR"].id,

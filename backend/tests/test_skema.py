@@ -2,6 +2,8 @@ import pytest
 from sqlalchemy import text
 from sqlalchemy.exc import IntegrityError
 
+from lis.seed import seed_master
+
 TABEL = {
     "roles", "users", "sesi", "audit_log", "pengaturan", "nomor_urut", "pasien", "dokter", "unit",
     "penjamin", "lab_kategori", "spesimen_tipe", "lab_test", "lab_test_panel", "nilai_rujukan", "alat",
@@ -42,6 +44,17 @@ async def test_seed_master(db):
         "SELECT r.jk FROM nilai_rujukan r JOIN lab_test t ON t.id=r.test_id WHERE t.kode='HGB' ORDER BY r.jk"
     )).scalars().all()
     assert jk == ["L", "P"]
+
+
+async def test_seed_master_tetap_mengisi_master_setelah_migrasi_menambah_peran(db):
+    # Migrasi 0010 sudah memasukkan peran KOORDINATOR dan LOGISTIK ke database baru. Seed pertama setelah
+    # `lis migrasi` tetap harus mengisi katalog pemeriksaan dan peran lainnya.
+    await db.execute(text("DELETE FROM roles WHERE kode NOT IN ('KOORDINATOR', 'LOGISTIK')"))
+    await db.execute(text("TRUNCATE lab_kategori, spesimen_tipe, lab_test RESTART IDENTITY CASCADE"))
+    await seed_master(db)
+    await db.flush()
+    assert (await db.execute(text("SELECT count(*) FROM roles"))).scalar() == 7
+    assert (await db.execute(text("SELECT count(*) FROM lab_test WHERE kode IN ('WBC', 'GDS')"))).scalar() == 2
 
 
 async def test_timestamptz(db):

@@ -3,11 +3,15 @@
 Service Node.js yang menerima hasil dari alat laboratorium lalu menulisnya ke database LIS (tabel `hasil`).
 Daftar alat dibaca dari tabel `alat`, jadi menambah alat cukup lewat database, tanpa mengubah kode.
 
-Dokumentasi lengkap (arsitektur, instalasi, konfigurasi, protokol, database, troubleshooting, rancangan dashboard laporan) ada di folder [`docs/`](docs/README.md).
+Dokumentasi lengkap (arsitektur, instalasi, konfigurasi, protokol, database, troubleshooting, rancangan dashboard laporan, inventory) ada di folder [`docs/`](docs/README.md).
 
 Aplikasi web LIS (backend Python/FastAPI di [`backend/`](backend/), frontend Vue di [`frontend/`](frontend/), PostgreSQL) untuk registrasi, sampling, penerimaan, input, verifikasi, validasi, QC harian, penyimpanan sampel, dan cetak hasil dijelaskan di [`docs/08-aplikasi-web.md`](docs/08-aplikasi-web.md). Pemasangan di server produksi (HTTPS, backup terenkripsi, uji restore) ada di [`docs/09-deploy-produksi.md`](docs/09-deploy-produksi.md), dan pengendalian internal, SOP, serta daftar uji penerimaan di [`docs/10-pengendalian-dan-sop.md`](docs/10-pengendalian-dan-sop.md).
 
 **Memakai aplikasi web?** Hasil dari analyzer masuk lewat layanan interfacing Python di backend (`lis alat jalankan`), yang menulis langsung ke database aplikasi web dan sudah punya profil untuk Sysmex XN/XP, Mindray BC/BS, Erba XL, dan Snibe Maglumi. Panduannya di [`docs/11-interfacing-alat.md`](docs/11-interfacing-alat.md). Service Node.js di bawah ini adalah versi awal yang menulis ke MySQL dan tidak perlu dijalankan bersama aplikasi web.
+
+**Inventory laboratorium.** Aplikasi web juga mencatat stok reagen, kontrol, BMHP, dan rapid test per lot dan tanggal kedaluwarsa (FEFO). Stok berkurang otomatis saat hasil dari alat, tabung, dan QC tercatat; pesan alat yang dikirim ulang tidak memotong dua kali, dan hasil pasien tidak pernah tertahan karena stok. Tersedia buka vial dengan label, log suhu pagi/sore, permintaan dan penerimaan barang dengan karantina, opname bulanan, berita acara pemusnahan, laporan Excel/PDF, dan dua peran baru (koordinator lab, admin logistik). Panduannya di [`docs/12-inventory.md`](docs/12-inventory.md).
+
+![Ringkasan inventory laboratorium](docs/images/web-inventory.png)
 
 | Protokol | Dukungan |
 |---|---|

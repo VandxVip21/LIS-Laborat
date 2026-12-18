@@ -122,6 +122,9 @@ test('alur lengkap: registrasi sampai cetak hasil', async ({ browser }) => {
   // Nilai kritis dilaporkan oleh analis yang menelepon dokter
   await a.click('button:has-text("Lapor nilai kritis")')
   await a.fill('.n-dialog input[placeholder*="Nama dokter"]', 'dr. Andi (IGD)')
+  // Laporan telepon tidak bisa disimpan sebelum penerima membacakan ulang nilainya
+  await expect(a.locator('.n-dialog button:has-text("Simpan laporan")')).toBeDisabled()
+  await a.click('.n-dialog .n-checkbox')
   await foto(a, 'lapor-kritis')
   await a.click('.n-dialog button:has-text("Simpan laporan")')
   await expect(a.locator('.n-message', { hasText: 'Laporan nilai kritis PLT disimpan' })).toBeVisible()
@@ -218,6 +221,11 @@ test('alur lengkap: registrasi sampai cetak hasil', async ({ browser }) => {
     const dl = tes.find((t: { kode: string }) => t.kode === 'DL').id
     return api('/order', { pasien_id: pasien.id, test_ids: [dl] })
   }) as { id: number; spesimen: { barcode: string }[] }
+  // Tabung harus discan di Penerimaan dulu; hasil alat untuk tabung yang belum diterima tidak disimpan.
+  await a.goto('/penerimaan')
+  await a.locator('.scan input').fill(order2.spesimen[0].barcode)
+  await a.locator('.scan input').press('Enter')
+  await expect(a.locator('.status-besar')).toHaveText('Diterima')
   simulasiAlat(order2.spesimen[0].barcode)
   await a.goto(`/hasil/order/${order2.id}`)
   await expect(a.locator('[aria-label="Hasil Hemoglobin"]')).toHaveValue('12.4')

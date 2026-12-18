@@ -43,6 +43,9 @@ const routes: RouteRecordRaw[] = [
   { path: '/cetak/inventory/berita-acara/:id', name: 'cetak-berita-acara', component: () => import('@/views/cetak/BeritaAcaraCetak.vue'), props: true, meta: { peran: ['ADMIN', 'KOORDINATOR'], polos: true, judul: 'Berita acara pemusnahan' } },
   { path: '/cetak/inventory/suhu/:lokasi/:bulan', name: 'cetak-rekap-suhu', component: () => import('@/views/cetak/RekapSuhuCetak.vue'), props: true, meta: { peran: INV_BACA, polos: true, judul: 'Rekap log suhu' } },
   { path: '/cetak/inventory/laporan/:jenis', name: 'cetak-laporan-inventory', component: () => import('@/views/cetak/LaporanInventoryCetak.vue'), props: true, meta: { peran: ['ADMIN', 'KOORDINATOR', 'LOGISTIK'], polos: true, judul: 'Laporan inventory' } },
+  { path: '/dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { peran: LAB, judul: 'Dashboard lab' } },
+  { path: '/laporan', name: 'laporan', component: () => import('@/views/LaporanView.vue'), meta: { peran: ['ADMIN', 'DOKTER_PK', 'KOORDINATOR'], judul: 'Laporan' } },
+  { path: '/pasien-ganda', name: 'pasien-ganda', component: () => import('@/views/master/PasienGandaView.vue'), meta: { peran: ['ADMIN'], judul: 'Pasien ganda' } },
   { path: '/audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { peran: ['ADMIN'], judul: 'Audit log' } },
   { path: '/:rest(.*)*', name: 'tidak-ada', redirect: { name: 'beranda' } },
 ]

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IsianTanggal from '@/components/IsianTanggal.vue'
 import { computed, onMounted, ref } from 'vue'
 import { NButton, NInput, NInputNumber, NModal, NSelect, useMessage } from 'naive-ui'
 import { get, post } from '@/api/client'
@@ -74,7 +75,7 @@ const total = (ba: BeritaAcara) => ba.item.reduce((a, i) => a + Number(i.nilai),
       @update:show="(v: boolean) => { if (!v) form = null }">
       <template v-if="form">
         <div class="kisi-form">
-          <label><span>Tanggal</span><input v-model="form.tgl" type="date" class="tgl" :max="hariIni()" /></label>
+          <label><span>Tanggal</span><IsianTanggal v-model="form.tgl" :maks="hariIni()" /></label>
           <label><span>Saksi</span><NInput v-model:value="form.saksi" placeholder="Nama saksi, pisahkan dengan koma" /></label>
           <label class="lebar"><span>Metode</span><NInput v-model:value="form.metode" /></label>
           <label class="lebar"><span>Catatan (opsional)</span><NInput v-model:value="form.catatan" /></label>

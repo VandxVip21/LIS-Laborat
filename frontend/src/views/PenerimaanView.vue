@@ -2,7 +2,7 @@
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { NButton, NInput, NModal, NSelect, useMessage } from 'naive-ui'
-import { post } from '@/api/client'
+import { GalatApi, post } from '@/api/client'
 import type { HasilScan, SpesimenInfo } from '@/api/tipe'
 import { jam, tanggal } from '@/lib/format'
 import KolomScan from '@/components/KolomScan.vue'
@@ -18,26 +18,57 @@ const alasan = ref<string | null>(null)
 const keterangan = ref('')
 const ALASAN = [
   { label: 'Hemolisis', value: 'HEMOLISIS' }, { label: 'Lipemik', value: 'LIPEMIK' },
-  { label: 'Volume kurang', value: 'VOLUME_KURANG' }, { label: 'Label salah', value: 'LABEL_SALAH' }, { label: 'Lainnya', value: 'LAINNYA' },
+  { label: 'Volume kurang', value: 'VOLUME_KURANG' }, { label: 'Label salah', value: 'LABEL_SALAH' },
+  { label: 'Lewat batas stabilitas', value: 'LEWAT_STABILITAS' }, { label: 'Lainnya', value: 'LAINNYA' },
 ]
+/** Tabung yang diambil terlalu lama: analis memilih tolak (dianjurkan) atau tetap terima (dicatat di audit). */
+const stabil = ref<{ barcode: string; teks: string } | null>(null)
 
 function catat(barcode: string, teks: string, ok: boolean) {
   riwayat.value.unshift({ waktu: new Date().toISOString(), barcode, teks, ok })
   riwayat.value = riwayat.value.slice(0, 15)
 }
 
-async function terima(barcode: string) {
+async function terima(barcode: string, konfirmasi_stabilitas = false) {
   sibuk.value = true
   try {
-    const r = await post<HasilScan>('/spesimen/terima', { barcode })
-    kini.value = { ok: true, teks: 'Diterima', s: r.spesimen }
-    catat(r.spesimen.barcode, `Diterima, ${r.spesimen.pasien_nama}`, true)
+    const r = await post<HasilScan>('/spesimen/terima', { barcode, konfirmasi_stabilitas })
+    kini.value = { ok: true, teks: konfirmasi_stabilitas ? 'Diterima (lewat stabilitas)' : 'Diterima', s: r.spesimen }
+    catat(r.spesimen.barcode, `Diterima${konfirmasi_stabilitas ? ' lewat stabilitas' : ''}, ${r.spesimen.pasien_nama}`, true)
   } catch (e) {
+    if (e instanceof GalatApi && e.kode === 'LEWAT_STABILITAS') {
+      stabil.value = { barcode, teks: e.message }
+      return
+    }
     kini.value = { ok: false, teks: (e as Error).message }
     catat(barcode.toUpperCase(), (e as Error).message, false)
   } finally {
     sibuk.value = false
   }
+}
+
+async function tolakLewatStabilitas() {
+  if (!stabil.value) return
+  const barcode = stabil.value.barcode
+  stabil.value = null
+  try {
+    const r = await post<HasilScan>('/spesimen/tolak', { barcode, alasan: 'LEWAT_STABILITAS' })
+    kini.value = { ok: false, teks: 'Ditolak: lewat batas stabilitas', s: r.spesimen, pengganti: r.pengganti }
+    catat(r.spesimen.barcode, `Ditolak (lewat stabilitas), pengganti ${r.pengganti?.barcode}`, false)
+    pesan.warning(`Tabung ditolak. Tabung pengganti ${r.pengganti?.barcode} perlu diambil ulang.`)
+  } catch (e) {
+    pesan.error((e as Error).message)
+  } finally {
+    scan.value?.fokus()
+  }
+}
+
+async function terimaTetap() {
+  if (!stabil.value) return
+  const barcode = stabil.value.barcode
+  stabil.value = null
+  await terima(barcode, true)
+  scan.value?.fokus()
 }
 
 async function tolak() {
@@ -93,6 +124,14 @@ async function tolak() {
         </ol>
       </aside>
     </div>
+
+    <NModal :show="!!stabil" preset="dialog" type="warning" title="Sampel lewat batas stabilitas"
+      positive-text="Tolak, minta sampel baru" negative-text="Tetap terima" @positive-click="tolakLewatStabilitas"
+      @negative-click="terimaTetap" @close="stabil = null">
+      <p>{{ stabil?.teks }}</p>
+      <p class="redup">Tetap terima hanya bila sampel disimpan sesuai syarat (mis. didinginkan). Keputusan ini dicatat di audit log
+        dan hasilnya ditandai "lewat stabilitas".</p>
+    </NModal>
 
     <NModal v-model:show="tolakBuka" preset="dialog" type="warning" title="Tolak tabung" positive-text="Tolak" negative-text="Batal"
       :positive-button-props="{ disabled: !alasan || (alasan === 'LAINNYA' && !keterangan.trim()) }" @positive-click="tolak">

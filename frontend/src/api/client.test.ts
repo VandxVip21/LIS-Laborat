@@ -22,6 +22,14 @@ describe('api', () => {
     expect(r.push).toHaveBeenCalledWith({ name: 'masuk', query: { kembali: '/hasil/order/5', habis: '1' } })
   })
 
+  it('belum pernah masuk (kunjungan pertama) diarahkan ke masuk tanpa pesan sesi berakhir', async () => {
+    vi.stubGlobal('fetch', balas(401, { detail: 'Silakan masuk terlebih dahulu.', kode: 'BELUM_MASUK' }))
+    const r = routerPalsu('/', undefined as never)
+    pasangRouter(r as never)
+    await expect(api('GET', '/auth/saya')).rejects.toBeInstanceOf(SesiHabis)
+    expect(r.push).toHaveBeenCalledWith({ name: 'masuk', query: { kembali: '/' } })
+  })
+
   it('401 saat sudah di halaman masuk tidak mengarahkan ulang', async () => {
     vi.stubGlobal('fetch', balas(401, { detail: 'x', kode: 'MASUK_GAGAL' }))
     const r = routerPalsu('/masuk', 'masuk')

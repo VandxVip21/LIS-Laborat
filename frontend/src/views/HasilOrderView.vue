@@ -256,6 +256,7 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
                 {{ NAMA_STATUS_HASIL[b.status] }}
                 <span v-if="b.revisi" class="revisi">revisi {{ b.revisi }}</span>
                 <small v-if="b.sumber === 'ALAT'" class="redup"> dari alat</small>
+                <span v-if="b.lewat_stabilitas" class="stabil" title="Sampel diperiksa setelah batas stabilitasnya lewat. Tinjau sebelum verifikasi.">lewat stabilitas</span>
               </td>
               <td class="k-aksi">
                 <NButton v-if="kritisBelum(b) && bolehInput" size="tiny" type="error" @click="bukaLapor(b)">Lapor nilai kritis</NButton>
@@ -333,6 +334,7 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
 .k-rujukan { width: 11%; }
 .k-satuan { width: 9%; }
 .k-sebelum { width: 11%; }
+.stabil { display: inline-block; background: var(--warning-bg); color: var(--warning-ink); font-size: 0.78rem; font-weight: 700; padding: 0 0.3rem; border-radius: 3px; margin-left: 0.2rem; }
 .delta { display: inline-block; background: var(--warning); color: var(--ink); font-weight: 900; padding: 0 0.3rem; border-radius: 3px; margin-right: 0.2rem; }
 .k-status { width: 12%; }
 .k-nilai { width: 150px; }

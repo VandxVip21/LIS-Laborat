@@ -9,10 +9,17 @@ describe('menu per peran', () => {
     expect(nama('KASIR')).toEqual([['Pra-analitik', ['registrasi']], ['Pasca-analitik', ['order']]])
   })
   it('dokter PK tidak melihat kelompok pra-analitik dan administrasi', () => {
-    expect(nama('DOKTER_PK')).toEqual([['Analitik', ['qc', 'alat', 'hasil']], ['Pasca-analitik', ['order']]])
+    expect(nama('DOKTER_PK')).toEqual([['Analitik', ['qc', 'alat', 'hasil']], ['Pasca-analitik', ['order']],
+      ['Mutu dan laporan', ['dashboard', 'laporan']]])
   })
-  it('admin melihat kelima kelompok sesuai urutan alur kerja', () => {
-    expect(menuUntuk('ADMIN').map((g) => g.judul)).toEqual(['Pra-analitik', 'Analitik', 'Pasca-analitik', 'Logistik lab', 'Administrasi'])
+  it('admin melihat semua kelompok sesuai urutan alur kerja', () => {
+    expect(menuUntuk('ADMIN').map((g) => g.judul)).toEqual(['Pra-analitik', 'Analitik', 'Pasca-analitik', 'Mutu dan laporan',
+      'Logistik lab', 'Administrasi'])
+    expect(nama('ADMIN').at(-1)).toEqual(['Administrasi', ['master', 'users', 'pasien-ganda', 'pengaturan', 'audit']])
+  })
+  it('analis melihat dashboard tetapi tidak laporan manajemen; koordinator melihat keduanya', () => {
+    expect(nama('ANALIS')).toContainEqual(['Mutu dan laporan', ['dashboard']])
+    expect(nama('KOORDINATOR')).toContainEqual(['Mutu dan laporan', ['dashboard', 'laporan']])
   })
   it('tanpa sesi tidak ada menu', () => expect(menuUntuk(undefined)).toEqual([]))
   it('setiap item punya ikon', () => {

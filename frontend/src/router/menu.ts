@@ -1,12 +1,12 @@
 import type { Component } from 'vue'
 import {
-  ChartSpline, ClipboardCheck, ClipboardPlus, Database, FileText, History, Microscope, PackageOpen,
-  Refrigerator, ScanBarcode, Settings, Syringe, Users,
+  ChartSpline, ClipboardCheck, ClipboardPlus, Database, FileText, FileBarChart, History, LayoutDashboard, Microscope,
+  PackageOpen, Refrigerator, ScanBarcode, Settings, Syringe, UserRoundSearch, Users,
 } from 'lucide-vue-next'
 import type { Peran } from '@/api/tipe'
 import { peranBoleh } from '@/lib/peran'
 
-export type Kelompok = 'pra' | 'analitik' | 'pasca' | 'logistik' | 'admin'
+export type Kelompok = 'pra' | 'analitik' | 'pasca' | 'mutu' | 'logistik' | 'admin'
 
 export interface ItemMenu {
   nama: string
@@ -25,6 +25,7 @@ export const JUDUL_KELOMPOK: Record<Kelompok, string> = {
   pra: 'Pra-analitik',
   analitik: 'Analitik',
   pasca: 'Pasca-analitik',
+  mutu: 'Mutu dan laporan',
   logistik: 'Logistik lab',
   admin: 'Administrasi',
 }
@@ -39,12 +40,15 @@ export const MENU: ItemMenu[] = [
   { nama: 'hasil', label: 'Hasil', peran: LAB, keterangan: 'Isi, verifikasi, validasi', ikon: ClipboardCheck, kelompok: 'analitik' },
   { nama: 'order', label: 'Daftar order', peran: SEMUA, keterangan: 'Cari order, cetak hasil', ikon: FileText, kelompok: 'pasca' },
   { nama: 'penyimpanan', label: 'Penyimpanan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Simpan dan musnahkan sampel', ikon: Refrigerator, kelompok: 'pasca' },
+  { nama: 'dashboard', label: 'Dashboard', peran: LAB, keterangan: 'Antrean, kritis, alat hari ini', ikon: LayoutDashboard, kelompok: 'mutu' },
+  { nama: 'laporan', label: 'Laporan', peran: ['ADMIN', 'DOKTER_PK', 'KOORDINATOR'], keterangan: 'TAT, volume, penolakan', ikon: FileBarChart, kelompok: 'mutu' },
   { nama: 'inventory', label: 'Inventory', peran: ['ADMIN', 'ANALIS', 'LOGISTIK'], keterangan: 'Reagen, BMHP, suhu', ikon: PackageOpen, kelompok: 'logistik' },
 ]
 
 export const MENU_ADMIN: ItemMenu[] = [
   { nama: 'master', label: 'Master data', peran: ['ADMIN'], keterangan: 'Pemeriksaan, dokter, alat', ikon: Database, kelompok: 'admin' },
   { nama: 'users', label: 'Pengguna', peran: ['ADMIN'], keterangan: 'Akun dan peran', ikon: Users, kelompok: 'admin' },
+  { nama: 'pasien-ganda', label: 'Pasien ganda', peran: ['ADMIN'], keterangan: 'Gabung data pasien', ikon: UserRoundSearch, kelompok: 'admin' },
   { nama: 'pengaturan', label: 'Pengaturan', peran: ['ADMIN'], keterangan: 'Kop hasil, label', ikon: Settings, kelompok: 'admin' },
   { nama: 'audit', label: 'Audit log', peran: ['ADMIN'], keterangan: 'Jejak aktivitas', ikon: History, kelompok: 'admin' },
 ]

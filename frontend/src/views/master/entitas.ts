@@ -104,7 +104,9 @@ export const ENTITAS: Entitas[] = [
   },
   {
     nama: 'alat', label: 'Alat', url: '/master/alat', detail: 'alat',
-    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'profil', label: 'Profil' }, { key: 'protokol', label: 'Protokol' }, { key: 'koneksi', label: 'Koneksi' }, { key: 'port', label: 'Port' }, { key: 'aktif', label: 'Aktif', format: ya }],
+    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'profil', label: 'Profil' }, { key: 'protokol', label: 'Protokol' }, { key: 'koneksi', label: 'Koneksi' }, { key: 'port', label: 'Port' },
+      { key: 'ip_diizinkan', label: 'IP diizinkan', format: (v, b) => (b.koneksi !== 'TCP_SERVER' ? '-' : (v as string) || 'Semua (belum dibatasi)') },
+      { key: 'aktif', label: 'Aktif', format: ya }],
     field: [
       { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true }, { key: 'merk', label: 'Merk', jenis: 'teks' },
       {
@@ -124,6 +126,11 @@ export const ENTITAS: Entitas[] = [
       },
       { key: 'host', label: 'Host / folder', jenis: 'teks', bantuan: 'IP alat (TCP_CLIENT) atau path folder (FOLDER)' },
       { key: 'port', label: 'Port', jenis: 'teks', bantuan: 'Nomor port TCP, mis. 5100; serial: /dev/ttyUSB0@9600 atau COM3@9600' },
+      {
+        key: 'ip_diizinkan', label: 'IP alat yang diizinkan', jenis: 'teks', tampilJika: (d) => d.koneksi === 'TCP_SERVER',
+        bantuan: 'Hanya alamat ini yang boleh mengirim hasil ke port alat, dipisah koma, mis. 192.168.1.21 atau 192.168.1.0/24. '
+          + 'Kosong = semua komputer di jaringan boleh menyambung.',
+      },
       { key: 'bidirectional', label: 'Dua arah (host query)', jenis: 'saklar' }, { key: 'aktif', label: 'Aktif', jenis: 'saklar' },
     ],
     bawaan: { protokol: 'ASTM', koneksi: 'TCP_SERVER', bidirectional: false, aktif: true },

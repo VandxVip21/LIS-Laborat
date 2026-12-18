@@ -38,7 +38,27 @@ async function eksporPasien() {
     pesanEkspor.error((e as Error).message)
   }
 }
-const bisaCetak = computed(() => o.value && ['PROSES', 'VERIFIKASI', 'SELESAI'].includes(o.value.status))
+const bisaCetak = computed(() => o.value && ['PROSES', 'VERIFIKASI', 'SELESAI'].includes(o.value.status)
+  && (sesi.pengguna?.peran !== 'KASIR' || !!o.value.lunas_at))  // kasir menyerahkan hasil hanya setelah lunas
+const kasir = computed(() => sesi.punyaPeran('ADMIN', 'KASIR'))
+const batalBayar = ref(false)
+const alasanBayar = ref('')
+
+async function tandaiLunas() {
+  try {
+    o.value = await post<OrderDetail>(`/order/${props.id}/lunas`)
+    pesan.success(`Order ${o.value.no_lab} ditandai lunas.`)
+  } catch (e) { pesan.error((e as Error).message) }
+}
+
+async function batalkanLunas() {
+  try {
+    o.value = await post<OrderDetail>(`/order/${props.id}/batal-lunas`, { alasan: alasanBayar.value.trim() })
+    pesan.success('Tanda lunas dibatalkan.')
+    batalBayar.value = false
+    alasanBayar.value = ''
+  } catch (e) { pesan.error((e as Error).message) }
+}
 
 function bukaTab(name: string) {
   window.open(router.resolve({ name, params: { id: props.id } }).href, '_blank')
@@ -125,7 +145,22 @@ async function konfirmasiBatal() {
         </tbody>
         <tfoot><tr><td></td><td><strong>Total</strong></td><td class="kanan"><strong>{{ rupiah(o.total_harga) }}</strong></td><td></td></tr></tfoot>
       </table>
+      <div class="bayar">
+        <p v-if="o.lunas_at" class="lunas">Lunas, dicatat {{ o.lunas_oleh }} {{ tanggalJam(o.lunas_at) }}</p>
+        <p v-else class="redup">Belum ditandai lunas.<template v-if="sesi.pengguna?.peran === 'KASIR'"> Hasil baru bisa dicetak kasir setelah lunas.</template></p>
+        <template v-if="kasir && o.status !== 'BATAL'">
+          <NButton v-if="!o.lunas_at" type="primary" size="small" @click="tandaiLunas">Tandai lunas</NButton>
+          <NButton v-else size="small" quaternary @click="batalBayar = true">Batalkan tanda lunas</NButton>
+        </template>
+      </div>
     </section>
+
+    <NModal :show="batalBayar" preset="dialog" type="warning" title="Batalkan tanda lunas?" positive-text="Batalkan tanda lunas"
+      negative-text="Kembali" :positive-button-props="{ disabled: !alasanBayar.trim() }"
+      @positive-click="batalkanLunas" @negative-click="batalBayar = false" @close="batalBayar = false">
+      <p>Dipakai bila salah menandai. Tercatat di audit log.</p>
+      <NInput v-model:value="alasanBayar" placeholder="Alasan (wajib)" autofocus />
+    </NModal>
 
     <NModal :show="!!batal" preset="dialog" type="warning" :title="batal?.jenis === 'order' ? `Batalkan order ${batal?.label}?` : `Batalkan ${batal?.label}?`"
       positive-text="Batalkan" negative-text="Kembali" :positive-button-props="{ disabled: !alasan.trim() }"
@@ -155,6 +190,9 @@ dd { margin: 0; }
 .tabel .kanan { text-align: right; }
 .ditolak td { color: var(--ink-3); }
 .batal-info { color: var(--critical); margin: -0.4rem 0 1rem; }
+.bayar { display: flex; align-items: center; justify-content: flex-end; gap: 0.8rem; margin-top: 0.7rem; }
+.bayar p { margin: 0; }
+.lunas { color: var(--good); font-weight: 700; }
 .galat { color: var(--critical); }
 @media (max-width: 1000px) { .dua { grid-template-columns: 1fr; } }
 </style>

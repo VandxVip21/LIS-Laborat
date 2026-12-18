@@ -62,7 +62,9 @@ export async function api<T = unknown>(method: string, path: string, body?: unkn
   if (res.status === 401) {
     const sekarang = router?.currentRoute.value
     if (router && sekarang?.name !== 'masuk') {
-      router.push({ name: 'masuk', query: { kembali: sekarang?.fullPath, habis: '1' } })
+      // "Sesi berakhir" hanya bila memang ada sesi yang habis; kunjungan pertama (BELUM_MASUK) cukup diarahkan.
+      const habis = kode === 'SESI_HABIS' ? { habis: '1' } : {}
+      router.push({ name: 'masuk', query: { kembali: sekarang?.fullPath, ...habis } })
       throw new SesiHabis(401, pesan, (kode as string) ?? null, ekstra)
     }
   }

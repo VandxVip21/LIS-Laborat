@@ -113,6 +113,10 @@ const sambungan = (a: StatusAlat) =>
           Mapping kode belum diisi, hasil tidak akan tersimpan.
           <RouterLink v-if="admin" :to="{ name: 'master', params: { entitas: 'alat' } }">Isi mapping</RouterLink>
         </p>
+        <p v-if="a.aktif && a.koneksi === 'TCP_SERVER' && !a.ip_diizinkan" class="peringatan">
+          Port menerima sambungan dari komputer mana pun. Batasi ke IP alat di master Alat.
+        </p>
+        <p v-else-if="a.koneksi === 'TCP_SERVER'" class="ket">Hanya dari {{ a.ip_diizinkan }}</p>
         <div class="baris-bawah">
           <span class="redup">Hasil terakhir {{ a.pesan_terakhir ? tanggalJam(a.pesan_terakhir) : 'belum ada' }}</span>
           <button type="button" class="tautan-pesan" :class="{ ada: a.perlu_tindakan }" @click="lihatAlat(a)">

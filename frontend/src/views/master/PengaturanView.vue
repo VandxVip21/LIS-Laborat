@@ -75,8 +75,9 @@ async function simpan() {
         <NFormItem label="Masa berlaku password">
           <div class="ukuran"><NInput v-model:value="form.masa_berlaku_password_hari" style="width: 90px" /> <span class="redup">hari (0 = tidak pernah kedaluwarsa)</span></div>
         </NFormItem>
-        <NFormItem label="Akun dianggap tidak aktif setelah">
-          <div class="ukuran"><NInput v-model:value="form.batas_akun_tidak_aktif_hari" style="width: 90px" /> <span class="redup">hari tanpa login</span></div>
+        <NFormItem label="Nonaktifkan akun setelah">
+          <div class="ukuran"><NInput v-model:value="form.batas_akun_tidak_aktif_hari" style="width: 90px" /> <span class="redup">hari tanpa login
+            (otomatis, kecuali akun Administrator; aktifkan lagi di Pengguna)</span></div>
         </NFormItem>
         <NFormItem label="Lama simpan spesimen">
           <div class="ukuran"><NInput v-model:value="form.lama_simpan_spesimen_hari" style="width: 90px" /> <span class="redup">hari sebelum boleh dimusnahkan</span></div>

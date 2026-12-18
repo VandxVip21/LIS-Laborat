@@ -23,6 +23,18 @@ const sibuk = ref(false)
 const dipilih = computed(() => material.value.find((m) => m.id === pilih.value) ?? null)
 const satuan = ref<Record<number, string | null>>({})
 
+/** Hasil pasien sejak QC terakhir yang lulus: ditinjau atau diperiksa ulang setelah QC ditolak. */
+interface Terdampak { hasil_id: number; order_id: number; no_lab: string; pasien_nama: string; kode: string; nilai: string | null
+  flag: string | null; status: string; input_at: string | null }
+const terdampak = ref<{ qc: Qc; daftar: Terdampak[] } | null>(null)
+async function lihatTerdampak(qc: Qc) {
+  try {
+    terdampak.value = { qc, daftar: await get<Terdampak[]>(`/qc/hasil/${qc.id}/hasil-pasien`) }
+  } catch (e) {
+    pesan.error((e as Error).message)
+  }
+}
+
 async function muat() {
   material.value = await get<Material[]>('/qc/material')
   if (pilih.value === null && material.value.length) pilih.value = material.value[0].id
@@ -45,7 +57,10 @@ async function simpan() {
   sibuk.value = true
   try {
     const r = await post<Qc>('/qc/hasil', { qc_material_id: dipilih.value.id, nilai: nilai.value.replace(',', '.'), tindakan: tindakan.value || null })
-    if (r.status === 'DITOLAK') pesan.error(`QC ditolak (${r.aturan_westgard}). Hasil pasien ${dipilih.value.test_kode} tertahan sampai QC diulang dan diterima.`)
+    if (r.status === 'DITOLAK') {
+      pesan.error(`QC ditolak (${r.aturan_westgard}). Hasil pasien ${dipilih.value.test_kode} tertahan sampai QC diulang dan diterima.`)
+      await lihatTerdampak(r)
+    }
     else if (r.status === 'PERINGATAN') pesan.warning(`Peringatan ${r.aturan_westgard}. Hasil boleh dikeluarkan; perhatikan tren.`)
     else pesan.success('QC diterima.')
     nilai.value = ''
@@ -127,20 +142,40 @@ async function simpanForm() {
         <GrafikLeveyJennings v-if="titik.length" :titik="titik" :satuan="satuan[dipilih.test_id]" />
         <p v-else class="redup">Belum ada hasil QC untuk bahan ini.</p>
         <table v-if="riwayat.length" class="tabel">
-          <thead><tr><th>Waktu</th><th class="kanan">Nilai</th><th class="kanan">z</th><th>Status</th><th>Tindakan</th><th>Oleh</th></tr></thead>
+          <thead><tr><th>Waktu</th><th class="kanan">Nilai</th><th class="kanan">z</th><th>Status</th><th>Tindakan</th><th>Oleh</th><th></th></tr></thead>
           <tbody>
             <tr v-for="q in riwayat.slice(0, 15)" :key="q.id">
               <td>{{ tanggalJam(q.waktu) }}</td>
               <td class="kanan">{{ Number(q.nilai) }}</td>
               <td class="kanan">{{ Number(q.z_score).toFixed(2) }}</td>
-              <td><span class="status" :class="q.status">{{ NAMA[q.status] }}<template v-if="q.aturan_westgard"> {{ q.aturan_westgard }}</template></span></td>
+              <td><span class="status" :class="q.status">{{ NAMA[q.status] }}{{ q.aturan_westgard ? ` ${q.aturan_westgard}` : '' }}</span></td>
               <td>{{ q.tindakan ?? '' }}</td>
               <td>{{ q.user_nama }}</td>
+              <td><NButton v-if="q.status === 'DITOLAK'" size="tiny" quaternary @click="lihatTerdampak(q)">Hasil pasien</NButton></td>
             </tr>
           </tbody>
         </table>
       </section>
     </div>
+    <NModal :show="!!terdampak" preset="card" title="Hasil pasien yang perlu ditinjau" style="width: min(760px, 96vw)"
+      @close="terdampak = null" @mask-click="terdampak = null">
+      <p class="redup">QC ditolak {{ terdampak ? tanggalJam(terdampak.qc.waktu) : '' }}<template v-if="terdampak?.qc.aturan_westgard">
+        ({{ terdampak?.qc.aturan_westgard }})</template>. Berikut hasil pasien pemeriksaan ini sejak QC terakhir yang lulus. Tinjau,
+        dan periksa ulang sampelnya bila perlu; hasil yang sudah divalidasi dikoreksi lewat koreksi hasil.</p>
+      <p v-if="!terdampak?.daftar.length" class="redup">Tidak ada hasil pasien sejak QC terakhir yang lulus.</p>
+      <table v-else class="tabel">
+        <thead><tr><th>Diisi</th><th>No. lab</th><th>Pasien</th><th>Kode</th><th class="kanan">Nilai</th><th>Status</th></tr></thead>
+        <tbody>
+          <tr v-for="x in terdampak?.daftar" :key="x.hasil_id">
+            <td>{{ x.input_at ? tanggalJam(x.input_at) : '-' }}</td>
+            <td><RouterLink class="kode" :to="{ name: 'hasil-order', params: { id: x.order_id } }">{{ x.no_lab }}</RouterLink></td>
+            <td>{{ x.pasien_nama }}</td><td class="kode">{{ x.kode }}</td>
+            <td class="kanan">{{ x.nilai }} <span v-if="x.flag && x.flag !== 'N'" class="flag" :class="`flag-${x.flag}`">{{ x.flag }}</span></td>
+            <td>{{ x.status === 'VALIDASI' ? 'Sudah divalidasi' : x.status === 'VERIFIKASI' ? 'Terverifikasi' : 'Draf' }}</td>
+          </tr>
+        </tbody>
+      </table>
+    </NModal>
     <NModal v-model:show="form.buka" preset="card" :title="form.id ? 'Ubah bahan kontrol' : 'Tambah bahan kontrol'" style="width: min(520px, 96vw)">
       <NForm label-placement="left" label-width="150" @submit.prevent="simpanForm">
         <NFormItem label="Pemeriksaan" required><NSelect v-model:value="form.test_id" :options="opsiTes" filterable /></NFormItem>

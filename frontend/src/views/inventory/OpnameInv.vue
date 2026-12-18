@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IsianTanggal from '@/components/IsianTanggal.vue'
 import { computed, onMounted, ref } from 'vue'
 import { NButton, NInput, NInputNumber, NSelect, useDialog, useMessage } from 'naive-ui'
 import { get, post, put } from '@/api/client'
@@ -69,7 +70,7 @@ const nada = (s: string) => ({ DRAFT: 'netral', DIHITUNG: 'waspada', DISETUJUI: 
 <template>
   <div>
     <div class="baris-alat">
-      <label class="bulan"><span>Periode</span><input v-model="baru.periode" type="month" :max="bulanIni()" /></label>
+      <label class="bulan"><span>Periode</span><IsianTanggal v-model="baru.periode" jenis="month" :maks="bulanIni()" /></label>
       <label><span class="lbl">Lokasi</span><NSelect v-model:value="baru.lokasi_id" :options="acuan.opsiLokasi()" placeholder="Pilih lokasi" style="width: 230px" /></label>
       <NButton type="primary" :disabled="!baru.lokasi_id" class="turun" @click="buat">Buat lembar hitung</NButton>
       <p class="bantuan turun">Jumlah sistem difoto saat lembar dibuat. Hitung fisik, isi alasan untuk setiap selisih, lalu ajukan.</p>

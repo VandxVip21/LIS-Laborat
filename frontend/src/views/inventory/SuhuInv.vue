@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IsianTanggal from '@/components/IsianTanggal.vue'
 import { computed, onMounted, ref, watch } from 'vue'
 import { NButton, NInput, NInputNumber, NModal, NSelect, useMessage } from 'naive-ui'
 import { get, post } from '@/api/client'
@@ -52,7 +53,7 @@ const cetakRekap = () => window.open(`/cetak/inventory/suhu/${rekapLokasi.value}
 <template>
   <div>
     <div class="baris-alat">
-      <label class="tgl"><span>Tanggal</span><input v-model="tgl" type="date" :max="hariIni()" /></label>
+      <label class="tgl"><span>Tanggal</span><IsianTanggal v-model="tgl" :maks="hariIni()" /></label>
       <p class="bantuan">Sesi wajib: pagi dan sore. Klik kotak untuk mengisi atau memperbaiki. Suhu di luar rentang wajib disertai tindakan.</p>
     </div>
     <p v-if="data && !data.lokasi.length" class="kosong">Belum ada lokasi yang wajib log suhu. Atur di Pengaturan, tab Lokasi.</p>
@@ -84,7 +85,7 @@ const cetakRekap = () => window.open(`/cetak/inventory/suhu/${rekapLokasi.value}
       <h2>Rekap bulanan (untuk akreditasi)</h2>
       <div class="kisi-form">
         <label><span>Lokasi</span><NSelect v-model:value="rekapLokasi" :options="opsiLokasi" placeholder="Pilih lokasi" /></label>
-        <label class="tgl"><span>Bulan</span><input v-model="rekapBulan" type="month" :max="bulanIni()" /></label>
+        <label class="tgl"><span>Bulan</span><IsianTanggal v-model="rekapBulan" jenis="month" :maks="bulanIni()" /></label>
         <div><NButton :disabled="!rekapLokasi" @click="cetakRekap">Cetak rekap</NButton></div>
       </div>
     </section>

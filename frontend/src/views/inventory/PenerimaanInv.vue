@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IsianTanggal from '@/components/IsianTanggal.vue'
 import { onMounted, ref } from 'vue'
 import { NButton, NCheckbox, NInput, NInputNumber, NModal, NSelect, useDialog, useMessage } from 'naive-ui'
 import { useRoute, useRouter } from 'vue-router'
@@ -159,7 +160,7 @@ const nadaCek = (s: string) => ({ DITERIMA: 'baik', KARANTINA: 'waspada', DITOLA
       <template v-if="form">
         <div class="kisi-form">
           <label><span>Dari</span><NSelect v-model:value="form.supplier_id" :options="acuan.opsiSupplier()" placeholder="Supplier" /></label>
-          <label><span>Tanggal terima</span><input v-model="form.tgl_terima" type="date" class="tgl" :max="hariIni()" /></label>
+          <label><span>Tanggal terima</span><IsianTanggal v-model="form.tgl_terima" :maks="hariIni()" /></label>
           <label><span>Suhu saat terima (°C)</span><NInputNumber v-model:value="form.suhu_saat_terima" :precision="1" :show-button="false" clearable placeholder="Wajib untuk barang dingin/beku" /></label>
           <label><span>No. faktur</span><NInput v-model:value="form.no_faktur" /></label>
           <label><span>No. surat jalan</span><NInput v-model:value="form.no_surat_jalan" /></label>
@@ -172,7 +173,7 @@ const nadaCek = (s: string) => ({ DITERIMA: 'baik', KARANTINA: 'waspada', DITOLA
               <tr>
                 <td class="lebar-barang"><NSelect v-model:value="i.barang_id" :options="acuan.opsiBarang()" filterable size="small" /></td>
                 <td><NInput v-model:value="i.no_lot" size="small" style="width: 110px" /></td>
-                <td><input v-model="i.tgl_expired" type="date" class="tgl kecil" /></td>
+                <td><IsianTanggal v-model="i.tgl_expired" kecil clearable /></td>
                 <td><div class="qty"><NInputNumber v-model:value="i.qty_beli" :min="0" :show-button="false" size="small" style="width: 80px" /><span>{{ barang(i.barang_id)?.satuan_beli }}</span></div></td>
                 <td><NInputNumber v-model:value="i.harga_satuan_beli" :min="0" :show-button="false" size="small" style="width: 120px" /></td>
                 <td><NCheckbox v-model:checked="i.kondisi_ok" /></td>

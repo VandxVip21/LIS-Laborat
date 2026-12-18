@@ -252,4 +252,9 @@ nav { display: flex; flex-direction: column; gap: 0.8rem; flex: 1; overflow-y: a
 .butir.kritis { background: var(--critical-bg); color: var(--critical); border-color: var(--critical); }
 .butir.revisi { background: var(--warning-bg); color: var(--warning-ink); border-color: var(--warning); }
 
+/* Halaman yang dicetak langsung (mis. Laporan): hanya isi, tanpa menu dan banner. */
+@media print {
+  .kerangka { display: block; min-width: 0; }
+  .samping, .eskalasi { display: none !important; }
+}
 </style>

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import IsianTanggal from '@/components/IsianTanggal.vue'
 import { computed, onMounted, ref } from 'vue'
 import { NButton, NSelect, useMessage } from 'naive-ui'
 import { get } from '@/api/client'
@@ -46,8 +47,8 @@ const cetak = () => window.open(`/cetak/inventory/laporan/${jenis.value}?${query
   <div>
     <div class="kisi-form">
       <label><span>Laporan</span><NSelect v-model:value="jenis" :options="jenisList.map((j) => ({ label: j.nama, value: j.kode }))" @update:value="hasil = null" /></label>
-      <label><span>Dari</span><input v-model="dari" type="date" class="tgl" /></label>
-      <label><span>Sampai</span><input v-model="sampai" type="date" class="tgl" :max="hariIni()" /></label>
+      <label><span>Dari</span><IsianTanggal v-model="dari" /></label>
+      <label><span>Sampai</span><IsianTanggal v-model="sampai" :maks="hariIni()" /></label>
       <label v-if="perluBarang"><span>Barang</span><NSelect v-model:value="barangId" :options="acuan.opsiBarang()" filterable placeholder="Pilih barang" /></label>
       <label v-if="pakaiLokasi"><span>Lokasi</span><NSelect v-model:value="lokasiId" :options="acuan.opsiLokasi()" clearable placeholder="Semua lokasi" /></label>
     </div>

@@ -43,6 +43,7 @@ const kolom: DataTableColumns<OrderRingkas> = [
   { key: 'pasien_nama', title: 'Pasien', render: (r) => h('span', [h('strong', r.pasien_nama), h('span', { class: 'redup' }, `  ${r.no_rm}`)]) },
   { key: 'unit_nama', title: 'Unit', render: (r) => r.unit_nama ?? '-' },
   { key: 'pemeriksaan', title: 'Pemeriksaan', ellipsis: { tooltip: true } },
+  { key: 'lunas', title: 'Bayar', width: 80, render: (r) => (r.lunas ? h('span', { style: 'color: var(--good); font-weight: 700' }, 'Lunas') : h('span', { class: 'redup' }, 'Belum')) },
   { key: 'status', title: 'Status', width: 150, render: (r) => h('span', { class: `status s-${r.status}` }, NAMA_STATUS_ORDER[r.status] ?? r.status) },
 ]
 </script>

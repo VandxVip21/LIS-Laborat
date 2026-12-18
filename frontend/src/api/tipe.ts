@@ -55,6 +55,8 @@ export interface OrderDetail {
   diagnosa_klinis: string | null
   catatan: string | null
   alasan_batal: string | null
+  lunas_at: string | null
+  lunas_oleh: string | null
   total_harga: string
   items: ItemOrder[]
   spesimen: SpesimenBaca[]
@@ -70,6 +72,7 @@ export interface OrderRingkas {
   no_rm: string
   unit_nama: string | null
   pemeriksaan: string
+  lunas: boolean
 }
 
 export interface Anggota { test_id: number; kode: string; nama: string; urutan: number }
@@ -145,6 +148,7 @@ export interface HasilBaris {
   sebelumnya: { nilai: string | null; flag: string | null; waktu: string | null } | null
   delta: boolean
   kritis_dilaporkan: boolean
+  lewat_stabilitas?: boolean
   revisi: number
 }
 
@@ -175,6 +179,7 @@ export interface ProfilAlat {
 export interface StatusAlat {
   id: number; nama: string; merk: string | null; profil: string | null; profil_nama: string | null; protokol: string
   koneksi: string; host: string | null; port: string | null; bidirectional: boolean; aktif: boolean
+  ip_diizinkan?: string | null
   status_koneksi: string | null; status_ket: string | null; status_waktu: string | null; layanan_hidup: boolean
   pesan_terakhir: string | null; perlu_tindakan: number; jumlah_mapping: number
 }

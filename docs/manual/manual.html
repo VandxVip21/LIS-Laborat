@@ -1,0 +1,899 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Buku Manual LIS</title>
+<style>
+@page { size: A4; margin: 16mm 16mm 18mm 16mm; }
+@page :first { margin: 0; }
+:root {
+  --tinta: #1f2a2e; --teks: #2b3639; --redup: #5d6a6e; --garis: #d5dcda; --latar: #f3f5f4;
+  --oranye: #e8590c; --oranye-muda: #fff1e8; --hijau: #2b7a3d; --hijau-muda: #e9f5ec;
+  --kuning-muda: #fff6dc; --kuning: #a86b00; --merah: #c3262b; --merah-muda: #fdeceb; --biru: #1d5f86; --biru-muda: #e8f1f7;
+}
+* { box-sizing: border-box; }
+html { font-family: Lato, 'Segoe UI', sans-serif; font-size: 10.5pt; color: var(--teks); line-height: 1.55; }
+body { margin: 0; }
+h1, h2, h3, h4 { color: var(--tinta); line-height: 1.25; margin: 0; }
+p { margin: 0 0 0.6em; }
+strong { color: var(--tinta); }
+code, .kode { font-family: 'DejaVu Sans Mono', monospace; font-size: 0.88em; background: var(--latar); padding: 0.05em 0.3em; border-radius: 3px; }
+ul, ol { margin: 0 0 0.7em; padding-left: 1.3em; }
+li { margin-bottom: 0.2em; }
+table { border-collapse: collapse; width: 100%; margin: 0.3em 0 0.9em; font-size: 0.93em; }
+th, td { text-align: left; vertical-align: top; padding: 0.35em 0.5em; border-bottom: 1px solid var(--garis); }
+th { background: var(--latar); color: var(--tinta); font-weight: 700; }
+tr { break-inside: avoid; }
+.satu { break-inside: avoid; }
+.ya { color: var(--hijau); font-weight: 700; }
+.tidak { color: #a7b0b2; }
+
+/* Sampul */
+.sampul { height: 297mm; padding: 26mm 22mm; background: var(--tinta); color: #fff; display: flex; flex-direction: column; page-break-after: always; position: relative; overflow: hidden; }
+.sampul .tanda { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: 0.02em; font-size: 12pt; color: #cfd8d6; }
+.sampul .tanda span.logo { width: 34px; height: 34px; border-radius: 8px; background: #2f6f86; display: inline-flex; align-items: center; justify-content: center; }
+.sampul h1 { color: #fff; font-size: 44pt; font-weight: 900; line-height: 1.02; margin-top: 52mm; }
+.sampul .anak { font-size: 15pt; color: #d6dedc; margin-top: 8mm; max-width: 135mm; line-height: 1.45; }
+.sampul .garis-alur { margin-top: auto; display: flex; gap: 0; align-items: center; flex-wrap: wrap; }
+.sampul .garis-alur span { font-size: 9.5pt; color: #fff; padding: 5px 10px; border: 1.5px solid #e8590c; border-radius: 99px; margin: 0 6px 8px 0; }
+.sampul .kaki { margin-top: 10mm; display: flex; justify-content: space-between; color: #b9c4c1; font-size: 10pt; border-top: 1px solid #3a4a4f; padding-top: 5mm; }
+
+/* Daftar isi */
+.daftar-isi { page-break-after: always; }
+.daftar-isi h2 { font-size: 22pt; margin-bottom: 6mm; }
+.di-bagian { font-weight: 900; color: var(--oranye); margin: 4mm 0 1.5mm; font-size: 10pt; }
+.di-baris { display: flex; align-items: baseline; gap: 6px; padding: 1.2mm 0; border-bottom: 1px dotted var(--garis); }
+.di-baris .no { width: 9mm; font-weight: 700; color: var(--redup); }
+.di-baris .judul { flex: 1; }
+.di-baris .hal { font-weight: 700; color: var(--tinta); min-width: 8mm; text-align: right; }
+
+/* Bab */
+.bagian-judul { page-break-before: always; height: 230mm; display: flex; flex-direction: column; justify-content: center; }
+.bagian-judul .ke { font-size: 11pt; color: var(--oranye); font-weight: 900; }
+.bagian-judul h1 { font-size: 34pt; font-weight: 900; margin: 3mm 0 5mm; }
+.bagian-judul p { font-size: 12pt; color: var(--redup); max-width: 140mm; }
+section.bab { page-break-before: always; }
+section.bab.sambung { page-break-before: auto; margin-top: 9mm; }
+.bab > h2 { font-size: 19pt; font-weight: 900; display: flex; gap: 10px; align-items: baseline; margin-bottom: 2.5mm; }
+.bab > h2 .no { color: var(--oranye); }
+.ringkas { display: flex; gap: 0; margin: 0 0 4mm; border: 1px solid var(--garis); border-radius: 6px; overflow: hidden; font-size: 0.92em; }
+.ringkas div { padding: 2mm 3mm; flex: 1; border-right: 1px solid var(--garis); }
+.ringkas div:last-child { border-right: 0; }
+.ringkas b { display: block; font-size: 0.82em; color: var(--redup); font-weight: 700; }
+h3 { font-size: 13pt; margin: 5mm 0 2mm; }
+h4 { font-size: 11pt; margin: 3mm 0 1.5mm; }
+
+figure { margin: 2mm 0 3mm; break-inside: avoid; }
+figure img { width: 100%; border: 1px solid var(--garis); border-radius: 4px; display: block; }
+figure img.tinggi { max-height: 215mm; width: auto; max-width: 100%; margin: 0 auto; }
+figure img.sedang { max-height: 150mm; width: auto; max-width: 100%; margin: 0 auto; }
+figcaption { font-size: 0.85em; color: var(--redup); margin-top: 1.5mm; }
+figcaption b { color: var(--tinta); }
+
+/* Langkah bernomor, cocok dengan lingkaran oranye di gambar */
+ol.langkah { list-style: none; padding: 0; margin: 0 0 3mm; counter-reset: none; }
+ol.langkah > li { position: relative; padding-left: 9mm; margin-bottom: 2mm; break-inside: avoid; min-height: 6.5mm; }
+ol.langkah > li::before { content: attr(data-n); position: absolute; left: 0; top: 0.1mm; width: 6.2mm; height: 6.2mm; border-radius: 50%; background: var(--oranye); color: #fff; font-weight: 900; font-size: 9pt; display: flex; align-items: center; justify-content: center; }
+ol.langkah > li.biasa::before { background: #fff; color: var(--oranye); border: 1.5px solid var(--oranye); }
+
+.kotak { border-radius: 6px; padding: 2.5mm 3.5mm; margin: 2mm 0 3.5mm; break-inside: avoid; border-left: 4px solid; }
+.kotak p:last-child, .kotak ul:last-child { margin-bottom: 0; }
+.kotak .judul { font-weight: 900; display: block; margin-bottom: 0.8mm; }
+.tips { background: var(--biru-muda); border-color: var(--biru); }
+.tips .judul { color: var(--biru); }
+.awas { background: var(--kuning-muda); border-color: #d99a00; }
+.awas .judul { color: var(--kuning); }
+.bahaya { background: var(--merah-muda); border-color: var(--merah); }
+.bahaya .judul { color: var(--merah); }
+.oke { background: var(--hijau-muda); border-color: var(--hijau); }
+.oke .judul { color: var(--hijau); }
+
+/* Diagram alur */
+.alur { display: grid; grid-template-columns: repeat(3, 1fr); gap: 3mm; margin: 3mm 0 4mm; }
+.alur .kel { border: 1px solid var(--garis); border-radius: 8px; padding: 3mm; background: #fff; }
+.alur .kel h4 { margin: 0 0 2mm; font-size: 10pt; color: var(--oranye); }
+.alur .langkah-alur { display: flex; flex-direction: column; align-items: stretch; }
+.alur .langkah-alur div { border: 1.5px solid var(--tinta); border-radius: 6px; padding: 1.6mm 2mm; font-weight: 700; font-size: 9.5pt; background: var(--latar); }
+.alur .langkah-alur div small { display: block; font-weight: 400; color: var(--redup); font-size: 8.5pt; }
+.alur .langkah-alur i { text-align: center; color: var(--oranye); font-style: normal; font-weight: 900; line-height: 1.1; margin: 0.6mm 0; }
+
+.label-flag { display: inline-block; min-width: 6mm; text-align: center; font-weight: 900; font-size: 0.85em; border-radius: 3px; padding: 0 1.2mm; }
+.f-n { background: #eef1f0; color: #5d6a6e; }
+.f-lh { background: #fbe6a6; color: #7a5200; }
+.f-krit { background: #d9302c; color: #fff; }
+
+.prioritas { font-weight: 900; font-size: 0.82em; border-radius: 99px; padding: 0.3mm 2.2mm; white-space: nowrap; }
+.p-tinggi { background: var(--merah); color: #fff; }
+.p-sedang { background: #f0a500; color: #2b2100; }
+.p-rendah { background: #cfd8d6; color: var(--tinta); }
+.rekom td:first-child { width: 20mm; }
+.rekom td:nth-child(2) { width: 52mm; }
+.st { font-weight: 900; font-size: 0.82em; border-radius: 99px; padding: 0.3mm 2.2mm; white-space: nowrap; }
+.st-ok { background: var(--hijau); color: #fff; }
+.st-belum { background: #cfd8d6; color: var(--tinta); }
+.kecil { font-size: 0.88em; color: var(--redup); }
+.dua { display: grid; grid-template-columns: 1fr 1fr; gap: 4mm; }
+</style>
+</head>
+<body>
+
+<!-- ============================================================ SAMPUL -->
+<div class="sampul">
+  <div class="tanda"><span class="logo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2"><path d="M9 3v13a3 3 0 0 0 6 0V3M7 3h10M9 9h6"/></svg></span> LIS &nbsp;Sistem informasi laboratorium</div>
+  <h1>Buku Manual<br>Penggunaan dan<br>Pengaturan LIS</h1>
+  <p class="anak">Panduan langkah demi langkah untuk petugas sampling, analis, koordinator lab, dokter Sp.PK, kasir, admin logistik, dan administrator.</p>
+  <div class="garis-alur">
+    <span>Registrasi</span><span>Sampling</span><span>Penerimaan</span><span>QC</span><span>Alat</span><span>Hasil</span><span>Verifikasi</span><span>Validasi</span><span>Cetak dan QR</span><span>Penyimpanan</span><span>Dashboard dan laporan</span><span>Inventory</span>
+  </div>
+  <div class="kaki"><span>Versi aplikasi: cabang <b>feat/lis-inti</b></span><span>Disusun 18 Desember 2026</span></div>
+</div>
+
+<!-- ============================================================ DAFTAR ISI -->
+<div class="daftar-isi">
+  <h2>Daftar isi</h2>
+  <div id="isi-daftar"></div>
+</div>
+
+<!-- ============================================================ BAGIAN A -->
+<div class="bagian-judul" data-bagian="Bagian A: Mengenal LIS">
+  <div class="ke">Bagian A</div>
+  <h1>Mengenal LIS</h1>
+  <p>Gambaran alur kerja, istilah yang sering dipakai, peran pengguna, dan cara masuk ke aplikasi. Baca bagian ini lebih dulu bila Anda baru memakai LIS.</p>
+</div>
+
+<section class="bab" id="b1">
+  <h2><span class="no">1</span> Cara membaca manual ini</h2>
+  <p>Setiap bab membahas satu pekerjaan. Di awal bab ada kotak kecil berisi <b>siapa</b> yang mengerjakan dan <b>menu</b> yang dibuka. Lalu ada gambar layar asli dari aplikasi.</p>
+  <p>Pada gambar, bagian yang perlu Anda perhatikan diberi <b>kotak oranye</b>, <b>panah</b>, dan <b>lingkaran bernomor</b>. Nomor di gambar sama dengan nomor langkah di bawah gambar. Ikuti langkahnya sesuai urutan nomor.</p>
+  <ol class="langkah">
+    <li data-n="1">Lingkaran oranye berisi angka adalah langkah yang harus dilakukan, atau bagian layar yang dijelaskan.</li>
+    <li data-n="i" class="biasa">Lingkaran putih bergaris oranye dipakai di teks untuk catatan tambahan yang tidak ada di gambar.</li>
+  </ol>
+  <div class="dua">
+    <div class="kotak tips"><span class="judul">Tips</span>Saran agar pekerjaan lebih cepat atau lebih rapi.</div>
+    <div class="kotak awas"><span class="judul">Perhatian</span>Hal yang sering keliru dan perlu dicek ulang.</div>
+    <div class="kotak bahaya"><span class="judul">Penting untuk keselamatan pasien</span>Aturan yang tidak boleh dilewati.</div>
+    <div class="kotak oke"><span class="judul">Sudah benar bila</span>Tanda bahwa langkah sudah berhasil.</div>
+  </div>
+  <div class="kotak awas"><span class="judul">Tentang data di gambar</span>Semua nama pasien, nomor RM, dan hasil pada gambar adalah data contoh dari server uji, bukan data pasien sungguhan.</div>
+</section>
+
+<section class="bab" id="b2">
+  <h2><span class="no">2</span> Alur kerja laboratorium di LIS</h2>
+  <p>LIS mencatat perjalanan satu sampel dari pasien datang sampai hasil diterima dokter. Setiap tahap dikerjakan oleh orang yang berbeda dan tercatat di audit log. Menu di sebelah kiri layar disusun menurut tahap ini.</p>
+  <div class="alur">
+    <div class="kel"><h4>Pra-analitik</h4><div class="langkah-alur">
+      <div>Registrasi<small>Pasien dan order pemeriksaan</small></div><i>&#8595;</i>
+      <div>Cetak label<small>Barcode per tabung</small></div><i>&#8595;</i>
+      <div>Sampling<small>Darah diambil, tabung discan</small></div><i>&#8595;</i>
+      <div>Penerimaan<small>Tabung diterima atau ditolak</small></div>
+    </div></div>
+    <div class="kel"><h4>Analitik</h4><div class="langkah-alur">
+      <div>QC harian<small>Bahan kontrol lulus Westgard</small></div><i>&#8595;</i>
+      <div>Alat lab<small>Hasil masuk otomatis</small></div><i>&#8595;</i>
+      <div>Isi hasil<small>Manual untuk yang tidak dari alat</small></div><i>&#8595;</i>
+      <div>Lapor nilai kritis<small>Telepon pengirim, read back</small></div><i>&#8595;</i>
+      <div>Verifikasi<small>Analis kedua memeriksa</small></div>
+    </div></div>
+    <div class="kel"><h4>Pasca-analitik</h4><div class="langkah-alur">
+      <div>Validasi<small>Dokter Sp.PK</small></div><i>&#8595;</i>
+      <div>Cetak hasil dan QR<small>Lembar resmi, bisa dicek keasliannya</small></div><i>&#8595;</i>
+      <div>Koreksi dan revisi<small>Bila ada hasil yang salah</small></div><i>&#8595;</i>
+      <div>Penyimpanan sampel<small>Simpan, lalu musnahkan</small></div>
+    </div></div>
+  </div>
+  <p>Di samping alur itu ada menu <b>Mutu dan laporan</b> (dashboard harian, TAT, laporan manajemen), <b>Inventory</b> (reagen, kontrol, BMHP, log suhu), dan menu <b>Admin</b> (master data, alat, pengguna, pengaturan, audit). Stok reagen dipotong otomatis setiap kali alat mengirim hasil.</p>
+
+  <h3>Istilah yang sering dipakai</h3>
+  <table>
+    <tr><th style="width:38mm">Istilah</th><th>Arti</th></tr>
+    <tr><td>No. lab</td><td>Nomor order lab, 10 angka: tahun, bulan, tanggal, lalu nomor urut. Contoh <span class="kode">2612180006</span> = order ke-6 pada 18-12-2026.</td></tr>
+    <tr><td>Barcode tabung</td><td>No. lab ditambah nomor tabung. Contoh <span class="kode">2612180006-01</span> (EDTA) dan <span class="kode">-02</span> (serum). Satu order bisa punya beberapa tabung.</td></tr>
+    <tr><td>CITO</td><td>Permintaan segera. Order CITO selalu tampil paling atas dan bertanda merah.</td></tr>
+    <tr><td>Flag</td><td>Tanda di samping hasil: <span class="label-flag f-n">N</span> normal, <span class="label-flag f-lh">L</span> rendah, <span class="label-flag f-lh">H</span> tinggi, <span class="label-flag f-krit">LL</span> <span class="label-flag f-krit">HH</span> nilai kritis yang wajib dilaporkan.</td></tr>
+    <tr><td>Draf</td><td>Hasil sudah ada (dari alat atau diketik) tetapi belum diperiksa orang kedua. Draf masih bisa diubah.</td></tr>
+    <tr><td>Verifikasi</td><td>Pemeriksaan teknis oleh analis <b>lain</b> dari orang yang mengisi. Setelah diverifikasi, hasil terkunci.</td></tr>
+    <tr><td>Validasi</td><td>Persetujuan medis oleh dokter Sp.PK. Setelah divalidasi, hasil boleh dicetak dan diserahkan.</td></tr>
+    <tr><td>Delta check</td><td>Peringatan bila hasil berubah jauh dibanding hasil pasien yang sama sebelumnya.</td></tr>
+    <tr><td>Batas mustahil</td><td>Angka yang hampir pasti salah ketik (misalnya Hb 125). Sistem menolak angka di luar batas ini.</td></tr>
+    <tr><td>Westgard</td><td>Aturan statistik untuk menilai QC: 1-2s peringatan; 1-3s, 2-2s, R-4s, 4-1s, 10x berarti QC ditolak.</td></tr>
+    <tr><td>Batch / lot</td><td>Di inventory, satu batch = satu lot barang dengan tanggal kedaluwarsa (ED) sendiri, punya label kode <span class="kode">B0000001</span>.</td></tr>
+  </table>
+</section>
+
+<section class="bab" id="b3">
+  <h2><span class="no">3</span> Peran pengguna dan hak akses</h2>
+  <p>Setiap orang punya satu akun dan satu peran. Peran menentukan menu yang muncul. Bila menu yang Anda perlukan tidak ada, minta administrator memeriksa peran akun Anda.</p>
+  <table>
+    <tr><th>Menu</th><th>Admin</th><th>Sampling</th><th>Analis</th><th>Koordinator</th><th>Dokter Sp.PK</th><th>Kasir</th><th>Logistik</th></tr>
+    <tr><td>Registrasi</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="tidak">-</td><td class="ya">Ya</td><td class="tidak">-</td></tr>
+    <tr><td>Sampling</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+    <tr><td>Penerimaan, Penyimpanan</td><td class="ya">Ya</td><td class="tidak">-</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+    <tr><td>QC harian, Alat lab, Hasil</td><td class="ya">Lihat</td><td class="tidak">-</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+    <tr><td>Isi hasil dan verifikasi</td><td class="tidak">-</td><td class="tidak">-</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+    <tr><td>Validasi, kembalikan, koreksi</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+    <tr><td>Daftar order, cetak hasil</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya, setelah lunas</td><td class="tidak">-</td></tr>
+    <tr><td>Tandai lunas</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td><td class="ya">Ya</td><td class="tidak">-</td></tr>
+    <tr><td>Dashboard lab</td><td class="ya">Ya</td><td class="tidak">-</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+    <tr><td>Laporan TAT dan manajemen</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td><td class="ya">Ya</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+    <tr><td>Inventory</td><td class="ya">Ya</td><td class="tidak">-</td><td class="ya">Ya</td><td class="ya">Ya + setujui</td><td class="tidak">-</td><td class="tidak">-</td><td class="ya">Ya</td></tr>
+    <tr><td>Master data, Pengguna, Pasien ganda, Pengaturan, Audit log</td><td class="ya">Ya</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td><td class="tidak">-</td></tr>
+  </table>
+  <p class="kecil">Koordinator lab memiliki semua akses analis, ditambah wewenang kepala ruang di inventory: mengajukan, menyetujui, dan menolak permintaan barang, melepas karantina, menyetujui opname, dan pemusnahan.</p>
+  <div class="kotak bahaya"><span class="judul">Pemisahan tugas</span>Orang yang mengisi hasil tidak boleh memverifikasi hasilnya sendiri. Verifikasi harus dilakukan analis lain. Aturan ini hanya boleh dimatikan administrator untuk lab yang benar-benar hanya punya satu petugas per shift (lihat Bab 21).</div>
+</section>
+
+<section class="bab" id="b4">
+  <h2><span class="no">4</span> Masuk ke aplikasi dan ganti password</h2>
+  <div class="ringkas"><div><b>Siapa</b>Semua pengguna</div><div><b>Alamat</b>Alamat LIS dari bagian IT, misalnya http://lis.rs.local</div></div>
+  <figure><img src="gambar/01-masuk.jpg" class="sedang"><figcaption><b>Gambar 4.1</b> Halaman masuk.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Ketik <b>Username</b> yang diberikan administrator.</li>
+    <li data-n="2">Ketik <b>Password</b>. Huruf besar dan kecil dibedakan.</li>
+    <li data-n="3">Klik <b>Masuk</b>. Aplikasi langsung membuka halaman kerja pertama sesuai peran Anda.</li>
+  </ol>
+  <h3>Masuk pertama kali</h3>
+  <p>Akun baru selalu diminta mengganti password saat pertama masuk. Password baru minimal 10 karakter, berisi huruf dan angka, dan tidak boleh sama dengan 5 password terakhir. Password juga harus diganti berkala (bawaan 90 hari). Untuk mengganti kapan saja, klik <b>Ganti password</b> di kiri bawah layar. Saat password diganti, semua sesi akun Anda di komputer lain langsung berakhir; hanya komputer yang sedang Anda pakai yang tetap masuk.</p>
+  <div class="kotak awas"><span class="judul">Akun terkunci</span>Setelah 5 kali salah password, akun terkunci 15 menit. Tunggu 15 menit, atau minta administrator mereset password. Bila dari satu komputer terjadi 20 kali gagal masuk dalam 15 menit (dengan username apa pun), komputer itu ditahan 15 menit dengan pesan <i>Terlalu banyak percobaan masuk</i>.</div>
+  <div class="kotak awas"><span class="judul">Akun dinonaktifkan otomatis</span>Akun yang tidak dipakai lebih dari 90 hari (diatur di Pengaturan) dinonaktifkan otomatis, kecuali akun Administrator. Bila saat masuk muncul pesan <i>Akun dinonaktifkan otomatis</i>, minta administrator mengaktifkannya lagi di menu Pengguna.</div>
+  <div class="kotak tips"><span class="judul">Keluar dari aplikasi</span>Klik <b>Keluar</b> di kiri bawah setiap kali meninggalkan komputer. Jangan meminjamkan akun: semua tindakan tercatat atas nama pemilik akun.</div>
+</section>
+
+<!-- ============================================================ BAGIAN B -->
+<div class="bagian-judul" data-bagian="Bagian B: Alur pemeriksaan sampel">
+  <div class="ke">Bagian B</div>
+  <h1>Alur pemeriksaan sampel</h1>
+  <p>Langkah harian dari pasien datang sampai hasil tervalidasi, dicetak, dan sampel disimpan. Contoh di bab-bab ini memakai satu pasien yang sama, sehingga Anda bisa mengikuti perjalanan satu order dari awal sampai akhir.</p>
+</div>
+
+<section class="bab" id="b5">
+  <h2><span class="no">5</span> Registrasi pasien dan order</h2>
+  <div class="ringkas"><div><b>Siapa</b>Petugas sampling, analis, kasir</div><div><b>Menu</b>Pra-analitik &#8250; Registrasi</div></div>
+  <h3>5.1 Cari pasien</h3>
+  <figure><img src="gambar/02-registrasi-cari.jpg"><figcaption><b>Gambar 5.1</b> Mencari pasien yang sudah pernah terdaftar.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Ketik <b>No. RM, NIK, atau nama</b> pasien di kotak pencarian. Daftar pasien yang cocok muncul di bawahnya. Klik nama pasien yang benar.</li>
+    <li data-n="2">Bila pasien belum ada di daftar, klik <b>Daftarkan pasien baru</b>.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Pastikan pasien yang benar</span>Nama yang sama bisa dimiliki beberapa orang. Cocokkan selalu <b>No. RM dan tanggal lahir</b> dengan gelang atau kartu pasien sebelum memilih. Jangan mendaftarkan pasien baru bila pasien sudah ada, supaya riwayat hasilnya tidak terpisah. Data contoh di server uji berisi beberapa "Rahma Putri" ganda dari masa sebelum ada pengecekan pasien mirip; administrator menggabungkannya lewat menu Pasien ganda (Bab 18.3). Data yang sudah digabung tidak muncul lagi di pencarian.</div>
+
+  <h3>5.2 Daftarkan pasien baru</h3>
+  <figure><img src="gambar/03-registrasi-pasien-baru.jpg"><figcaption><b>Gambar 5.2</b> Formulir pasien baru.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Isi <b>No. RM</b> sesuai nomor rekam medis di SIMRS. Untuk pasien luar atau MCU tanpa No. RM, centang <i>Pasien luar / MCU</i>: nomor dibuat otomatis.</li>
+    <li data-n="2">Isi <b>Nama</b>, <b>Jenis kelamin</b>, dan <b>Tanggal lahir</b> (format hari-bulan-tahun). Jenis kelamin dan umur dipakai untuk memilih nilai rujukan, jadi harus benar. NIK, No. HP, dan alamat boleh dikosongkan.</li>
+    <li data-n="3">Klik <b>Simpan pasien</b>. Bila tidak ada data yang mirip, pasien langsung terpilih untuk order. Bila ada, LIS menahan pendaftaran (lihat 5.3).</li>
+  </ol>
+
+  <h3>5.3 Bila muncul peringatan pasien mirip</h3>
+  <figure><img src="gambar/03b-pasien-mirip.jpg" class="tinggi"><figcaption><b>Gambar 5.3</b> LIS menahan pendaftaran karena nama dan tanggal lahir yang sama sudah terdaftar.</figcaption></figure>
+  <p>Sebelum menyimpan pasien baru, LIS mencari data yang mungkin orang yang sama: <b>NIK yang sama</b>, atau <b>nama dan tanggal lahir yang sama</b> (huruf besar-kecil dan spasi tidak dibedakan). Bila ada, pasien belum disimpan dan muncul kotak kuning.</p>
+  <ol class="langkah">
+    <li data-n="1">Baca pesannya, lalu cocokkan daftar <b>pasien serupa</b> (No. RM, jenis kelamin, tanggal lahir) dengan gelang atau kartu pasien.</li>
+    <li data-n="2">Bila orangnya sama, klik <b>Pakai pasien ini</b> pada baris yang benar. Order dibuat untuk data yang sudah ada, sehingga riwayat hasil dan delta check tetap utuh.</li>
+    <li data-n="3">Klik <b>Orang lain, tetap daftarkan baru</b> hanya bila Anda yakin ini orang yang berbeda, misalnya nama umum dengan tanggal lahir sama. Bila yang sama adalah NIK, periksa dulu apakah NIK salah ketik.</li>
+  </ol>
+
+  <h3>5.4 Buat order pemeriksaan</h3>
+  <figure><img src="gambar/04-registrasi-order.jpg"><figcaption><b>Gambar 5.4</b> Memilih pemeriksaan dan mengisi data order.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Centang <b>pemeriksaan</b> yang diminta dokter. Ketik kode atau nama di kotak cari untuk menyaring. Panel (misalnya Darah Lengkap) otomatis berisi semua parameternya. Tarif dan total tampil di kotak <i>Dipesan</i>.</li>
+    <li data-n="2">Pilih <b>Prioritas</b>: Rutin, atau CITO bila diminta segera.</li>
+    <li data-n="3">Pilih <b>Dokter pengirim</b>. Isi juga unit/ruangan, penjamin, asal pasien, dan No. rawat bila ada.</li>
+    <li data-n="4">Isi <b>Diagnosa klinis</b>. Informasi ini membantu dokter Sp.PK saat memvalidasi.</li>
+    <li data-n="5">Klik <b>Simpan order</b>. Halaman detail order terbuka.</li>
+  </ol>
+
+  <h3>5.5 Detail order</h3>
+  <figure><img src="gambar/05-order-detail.jpg"><figcaption><b>Gambar 5.5</b> Order yang baru dibuat.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Nomor lab</b> order ini. Tanda CITO muncul di sampingnya bila order CITO. Garis di bawahnya menunjukkan tahap order: Order, Sampling, Diterima lab, Diproses, Terverifikasi, Selesai.</li>
+    <li data-n="2">Daftar <b>tabung yang harus diambil</b>. LIS menghitung sendiri jenis tabung dari pemeriksaan yang dipesan (contoh: EDTA ungu untuk darah lengkap, serum merah/kuning untuk glukosa).</li>
+    <li data-n="3">Klik <b>Cetak label</b> untuk mencetak label barcode semua tabung.</li>
+  </ol>
+  <div class="kotak awas"><span class="judul">Membatalkan order</span>Tombol <b>Batalkan order</b> hanya bisa dipakai selama belum ada hasil. Pemeriksaan satu per satu bisa dibatalkan lewat tautan <b>Batalkan</b> di baris pemeriksaan.</div>
+</section>
+
+<section class="bab" id="b6">
+  <h2><span class="no">6</span> Cetak label dan pengambilan sampel</h2>
+  <div class="ringkas"><div><b>Siapa</b>Petugas sampling</div><div><b>Menu</b>Pra-analitik &#8250; Sampling</div><div><b>Alat</b>Printer label 50 &times; 25 mm, scanner barcode</div></div>
+  <h3>6.1 Label barcode</h3>
+  <figure><img src="gambar/06-label.jpg" class="sedang"><figcaption><b>Gambar 6.1</b> Pratinjau label. Dialog cetak browser terbuka otomatis.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Setiap tabung punya satu label: nama pasien, tanda CITO, <b>barcode tabung</b>, No. RM, tanggal lahir dan jenis kelamin, serta jenis tabung. Pilih printer label di dialog cetak, lalu tempel label lurus memanjang di tabung yang sesuai jenisnya.</li>
+  </ol>
+  <div class="kotak tips"><span class="judul">Ukuran label tidak pas?</span>Administrator bisa mengubah ukuran label di menu Pengaturan (Bab 21). Di dialog cetak, pilih skala 100% dan matikan header/footer browser.</div>
+
+  <h3>6.2 Mencatat sampel sudah diambil</h3>
+  <figure><img src="gambar/07-sampling.jpg"><figcaption><b>Gambar 6.2</b> Daftar order yang menunggu pengambilan sampel.</figcaption></figure>
+  <p>Halaman Sampling menampilkan order hari ini dan kemarin yang tabungnya belum semua diambil, dan diperbarui sendiri setiap 30 detik.</p>
+  <ol class="langkah">
+    <li data-n="1">Setelah darah diambil, klik <b>Sudah diambil</b> di baris tabung itu. Cara yang lebih cepat: scan barcode tabung di kotak <i>Scan tabung setelah sampel diambil</i>. Status berubah menjadi <i>Diambil</i> beserta jamnya.</li>
+    <li data-n="2"><b>Cetak label</b> untuk mencetak ulang label bila rusak atau hilang.</li>
+    <li data-n="3">Order <b>CITO</b> selalu tampil paling atas. Kerjakan lebih dulu.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Identifikasi pasien</span>Tempel label di samping pasien, segera setelah darah diambil. Jangan menempel label sebelum pengambilan dan jangan membawa label beberapa pasien sekaligus.</div>
+</section>
+
+<section class="bab" id="b7">
+  <h2><span class="no">7</span> Penerimaan sampel di lab</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis</div><div><b>Menu</b>Pra-analitik &#8250; Penerimaan</div><div><b>Alat</b>Scanner barcode</div></div>
+  <figure><img src="gambar/08-penerimaan.jpg"><figcaption><b>Gambar 7.1</b> Tabung berhasil diterima.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Klik kotak <b>Scan tabung masuk</b>, lalu scan barcode setiap tabung yang datang ke lab. Bila scanner rusak, ketik barcode lalu tekan Enter.</li>
+    <li data-n="2">Lihat <b>hasil scan</b>. Hijau <i>Diterima</i> berarti tabung sudah tercatat masuk lab, lengkap dengan nama pasien dan jenis tabung. Merah berarti ada masalah, misalnya barcode tidak terdaftar atau tabung sudah ditolak. Kolom <i>Scan terakhir</i> di kanan menyimpan riwayat scan Anda.</li>
+    <li data-n="3">Bila sampel tidak layak, klik <b>Tolak tabung ini</b>.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Scan penerimaan wajib sebelum ada hasil</span>Hasil, baik dari alat maupun diketik manual, hanya diterima untuk tabung yang sudah berstatus <i>Diterima</i> di sini. Tabung yang langsung dimasukkan ke alat tanpa scan penerimaan tidak menghasilkan apa pun: pesannya masuk ke <i>Perlu tindakan</i> di menu Alat lab (Bab 9), dan isian hasil manualnya ditolak.</div>
+  <h3>7.1 Menolak tabung yang tidak layak</h3>
+  <figure><img src="gambar/09-penerimaan-tolak.jpg"><figcaption><b>Gambar 7.2</b> Dialog penolakan tabung.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>alasan penolakan</b>: hemolisis, lipemik, volume kurang, label salah, lewat batas stabilitas, atau lainnya.</li>
+    <li data-n="2">Klik <b>Tolak</b>. Hasil draf dari tabung itu dikosongkan dan LIS membuat <b>tabung pengganti</b> dengan barcode baru. Klik <i>Buka order</i> untuk mencetak label pengganti, lalu minta sampel ulang.</li>
+    <li data-n="3"><b>Batal</b> bila tidak jadi menolak.</li>
+  </ol>
+  <div class="kotak awas"><span class="judul">Tidak bisa ditolak</span>Tabung yang hasilnya sudah diverifikasi tidak bisa ditolak lagi. Bila ternyata salah, gunakan alur koreksi (Bab 14).</div>
+  <h3>7.2 Sampel lewat batas stabilitas</h3>
+  <p>Setiap tipe spesimen punya <b>batas stabilitas</b> dalam jam (master Tipe spesimen, Bab 18). Bila saat discan umur sampel, dihitung dari jam diambil, sudah melewati batas itu, tabung tidak langsung diterima. Muncul dialog <i>Sampel lewat batas stabilitas</i> yang menyebut umur sampel dan batasnya.</p>
+  <ul>
+    <li><b>Tolak, minta sampel baru</b>: pilihan yang disarankan. Tabung ditolak dengan alasan <i>Lewat batas stabilitas</i> dan LIS membuat tabung pengganti.</li>
+    <li><b>Tetap terima</b>: hanya bila dokter meminta sampel itu tetap diperiksa. Keputusan ini tercatat di audit log, dan hasil dari tabung itu bertanda <i>lewat stabilitas</i> di halaman hasil.</li>
+  </ul>
+</section>
+
+<section class="bab" id="b8">
+  <h2><span class="no">8</span> QC harian</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis</div><div><b>Menu</b>Analitik &#8250; QC harian</div><div><b>Kapan</b>Setiap hari sebelum hasil pasien dirilis</div></div>
+  <p>Jalankan bahan kontrol di alat sebelum hasil pasien dikeluarkan. Bila QC suatu pemeriksaan ditolak atau belum diisi hari ini, validasi hasil pasien untuk pemeriksaan itu <b>tertahan</b> sampai QC lulus.</p>
+  <figure><img src="gambar/10-qc-input.jpg"><figcaption><b>Gambar 8.1</b> Mengisi nilai kontrol.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>bahan kontrol</b> di kolom kiri (contoh: HGB XN Check L1). Target dan SD tampil di atas grafik.</li>
+    <li data-n="2">Ketik <b>nilai kontrol</b> yang terbaca di alat. Kolom <i>Tindakan</i> wajib diisi bila Anda mengulang QC setelah ditolak (contoh: kalibrasi ulang, kontrol baru dibuka).</li>
+    <li data-n="3">Klik <b>Simpan QC</b>. Status langsung dihitung.</li>
+  </ol>
+  <figure><img src="gambar/11-qc-grafik.jpg"><figcaption><b>Gambar 8.2</b> Grafik Levey-Jennings dan riwayat QC.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Grafik Levey-Jennings</b>: setiap titik adalah satu run QC. Garis putus-putus menandai mean &plusmn;1, 2, dan 3 SD.</li>
+    <li data-n="2"><b>Status</b> setiap run menurut aturan Westgard: <i>Diterima</i>, <i>Peringatan</i> (1-2s), atau <i>Ditolak</i> (1-3s, 2-2s, R-4s, 4-1s, 10x). LIS juga membandingkan level kontrol yang berbeda pada hari yang sama: bila L1 dan L2 sama-sama lewat 2 SD, QC ditolak dengan aturan <i>2-2s antar level</i> (searah) atau <i>R-4s antar level</i> (berlawanan arah).</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">QC ditolak</span>Hentikan pengeluaran hasil pasien untuk pemeriksaan itu. Cari penyebab (reagen, kalibrasi, alat), perbaiki, jalankan QC ulang, dan tulis tindakannya. Tinjau juga hasil pasien sejak QC terakhir yang lulus (8.1).</div>
+  <h3>8.1 Hasil pasien setelah QC ditolak</h3>
+  <figure><img src="gambar/11b-qc-terdampak.jpg"><figcaption><b>Gambar 8.3</b> Daftar hasil pasien yang perlu ditinjau setelah QC ditolak.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Saat QC ditolak, jendela <b>Hasil pasien yang perlu ditinjau</b> terbuka otomatis. Jendela yang sama bisa dibuka lagi dengan tombol <i>Hasil pasien</i> di baris QC yang ditolak.</li>
+    <li data-n="2">Daftar ini berisi <b>hasil pasien</b> pemeriksaan yang sama, dari alat yang sama atau diketik manual, sejak QC terakhir yang lulus, beserta statusnya.</li>
+    <li data-n="3">Klik <b>No. lab</b> untuk membuka ordernya. Hasil yang masih draf bisa diperiksa ulang sebelum diverifikasi; hasil yang sudah divalidasi diperbaiki lewat koreksi (Bab 14).</li>
+  </ol>
+</section>
+
+<section class="bab" id="b9">
+  <h2><span class="no">9</span> Alat lab: hasil otomatis dari analyzer</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis</div><div><b>Menu</b>Analitik &#8250; Alat lab</div></div>
+  <p>Analyzer yang tersambung mengirim hasil langsung ke LIS. Analis cukup meletakkan tabung berlabel di alat. LIS mencocokkan barcode dengan tabung yang terdaftar dan sudah diterima lab, menyimpan hasil sebagai draf, dan memotong stok reagen. Pesan asli dari alat selalu disimpan, sehingga tidak ada hasil yang hilang.</p>
+  <figure><img src="gambar/12-alat.jpg" class="tinggi"><figcaption><b>Gambar 9.1</b> Status alat dan daftar pesan yang masuk.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Status koneksi alat</b>: nama alat, protokol, port, dan waktu hasil terakhir. <i>Menunggu alat</i> berarti LIS siap dan menunggu alat menyambung atau mengirim. Bila port alat belum dibatasi ke IP analyzer, kartu alat menampilkan peringatan <i>Port menerima sambungan dari komputer mana pun</i>; minta administrator mengisi IP alat (Bab 19).</li>
+    <li data-n="2">Daftar <b>pesan dari alat</b>. Pilih <i>Semua pesan</i> untuk melihat semuanya, atau <i>Perlu tindakan</i> untuk pesan bermasalah saja. Klik satu baris untuk melihat isinya.</li>
+    <li data-n="3"><b>Parameter yang tersimpan</b> ke order beserta flag-nya. Di kanan tampil <i>pesan mentah</i> persis seperti yang dikirim alat. Catatan seperti "RBC kode alat belum dipetakan" berarti kode itu belum diatur di mapping (Bab 19).</li>
+  </ol>
+  <h3>9.1 Pesan yang perlu ditindaklanjuti</h3>
+  <figure><img src="gambar/13-alat-tindakan.jpg"><figcaption><b>Gambar 9.2</b> Pesan dengan barcode yang tidak dikenal.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Spanduk kuning di atas memberi tahu ada <b>pesan yang perlu ditindaklanjuti</b>. Angka kuning juga muncul di menu Alat lab.</li>
+    <li data-n="2">Baca <b>alasan hasil tidak tersimpan</b> (contoh: barcode tidak cocok dengan order mana pun). Periksa label tabung. Bila order belum didaftarkan, daftarkan dulu lalu klik <i>Proses ulang</i>. LIS hanya menerima barcode yang persis sama dengan tabung terdaftar. Alasan <i>tabung belum diterima di lab</i> berarti tabung belum discan di Penerimaan: scan dulu (Bab 7), lalu klik <i>Proses ulang</i>. Catatan <i>sampel diperiksa N jam setelah diambil</i> berarti sampel lewat batas stabilitas: hasil tetap tersimpan, tetapi tinjau sebelum verifikasi.</li>
+    <li data-n="3">Bila pesan memang tidak perlu disimpan (misalnya sampel kontrol teknisi), <b>tulis tindakan</b> yang Anda ambil.</li>
+    <li data-n="4">Klik <b>Tandai sudah ditangani</b>.</li>
+  </ol>
+  <div class="kotak tips"><span class="judul">Alat tidak mengirim hasil?</span>Lihat Bab 28, bagian "Hasil dari alat tidak masuk".</div>
+</section>
+
+<section class="bab" id="b10">
+  <h2><span class="no">10</span> Mengisi hasil dan melaporkan nilai kritis</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis</div><div><b>Menu</b>Analitik &#8250; Hasil</div></div>
+  <figure><img src="gambar/14-hasil-daftar.jpg"><figcaption><b>Gambar 10.1</b> Daftar order yang menunggu hasil.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>tahap</b>: <i>Perlu diisi</i>, <i>Perlu verifikasi</i>, <i>Perlu validasi</i>, atau <i>Revisi belum disampaikan</i>. Order dengan nilai kritis yang terlambat dilapor tampil paling atas, lalu nilai kritis lain dan CITO. Kolom Catatan menunjukkan berapa menit nilai kritis belum dilapor.</li>
+    <li data-n="2">Klik baris <b>order</b> untuk membukanya.</li>
+  </ol>
+  <figure><img src="gambar/15-hasil-isi.jpg"><figcaption><b>Gambar 10.2</b> Halaman hasil satu order.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Hasil <b>dari alat</b> sudah terisi otomatis dengan keterangan <i>Draf dari alat</i>. Periksa angkanya.</li>
+    <li data-n="2"><b>Ketik hasil manual</b> untuk pemeriksaan yang tidak dari alat. Tekan Enter untuk pindah ke hasil berikutnya. Angka desimal boleh memakai koma.</li>
+    <li data-n="3">Perhatikan <b>flag</b>. LL atau HH berwarna merah berarti nilai kritis, dan tombol <i>Lapor nilai kritis</i> muncul di baris itu. Tautan <i>Riwayat</i> menampilkan perubahan hasil.</li>
+    <li data-n="4">Klik <b>Simpan</b> setelah selesai mengetik.</li>
+  </ol>
+  <div class="kotak awas"><span class="judul">Pesan yang mungkin muncul saat menyimpan</span>
+    <ul>
+      <li><b>Di luar batas mustahil</b>: angka hampir pasti salah ketik. Periksa lagi sebelum menyimpan.</li>
+      <li><b>Delta check</b>: hasil berubah jauh dari hasil pasien sebelumnya. Pastikan sampel milik pasien yang benar. Saat verifikasi Anda harus menyatakan sudah meninjau perubahan ini.</li>
+      <li><b>Tabung belum diterima di lab</b>: scan tabungnya di Penerimaan dulu (Bab 7), lalu simpan lagi.</li>
+      <li>Tanda kuning <b>lewat stabilitas</b> di samping nama pemeriksaan: sampel diperiksa setelah batas stabilitasnya. Pertimbangkan sebelum verifikasi.</li>
+      <li><b>Hasil sudah diverifikasi</b>: hasil terkunci dan tidak bisa diubah di sini. Minta dokter mengembalikan (Bab 12) atau mengoreksi (Bab 14).</li>
+      <li>Bila <b>jenis kelamin atau tanggal lahir pasien diubah</b>, flag hasil yang belum divalidasi dihitung ulang. Hasil terverifikasi yang flagnya berubah kembali menjadi draf dan perlu diverifikasi ulang; riwayat hasil mencatat perubahannya.</li>
+    </ul>
+  </div>
+  <h3>10.1 Melaporkan nilai kritis</h3>
+  <figure><img src="gambar/16-lapor-kritis.jpg"><figcaption><b>Gambar 10.3</b> Formulir lapor nilai kritis.</figcaption></figure>
+  <p>Telepon dokter atau perawat pengirim segera setelah nilai kritis keluar, lalu klik <b>Lapor nilai kritis</b> di baris hasil itu dan catat laporannya.</p>
+  <ol class="langkah">
+    <li data-n="1">Tulis <b>nama penerima</b> laporan (contoh: dr. Andi (IGD)).</li>
+    <li data-n="2">Pilih cara melapor: <b>Telepon, WhatsApp, langsung</b>, atau sistem. Waktu lapor terisi otomatis "sekarang"; ubah bila Anda mencatat belakangan.</li>
+    <li data-n="3"><b>Read back</b>: minta penerima membacakan ulang nilai yang Anda sebutkan, lalu centang kotak ini. Kotak ini kosong dari awal. Untuk laporan lewat telepon atau langsung, read back <b>wajib</b>: tombol Simpan laporan baru aktif setelah kotak dicentang.</li>
+    <li data-n="4">Klik <b>Simpan laporan</b>. Di baris hasil muncul keterangan <i>kritis dilapor</i>.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Nilai kritis wajib dilapor</span>Order dengan nilai kritis yang belum dilapor tidak bisa diverifikasi. Batas waktu lapor diatur di Pengaturan (bawaan 30 menit). Laporan terikat pada <b>nilai</b> yang dilaporkan: bila hasil kritis diubah (misalnya PLT 18 diganti 15) atau dikoreksi dokter, nilai baru itu harus dilaporkan lagi sebelum order bisa diverifikasi.</div>
+</section>
+
+<section class="bab" id="b11">
+  <h2><span class="no">11</span> Verifikasi hasil</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis atau koordinator, <b style="display:inline;color:inherit">bukan</b> orang yang mengisi</div><div><b>Menu</b>Hasil &#8250; Perlu verifikasi</div></div>
+  <figure><img src="gambar/17-verifikasi.jpg"><figcaption><b>Gambar 11.1</b> Order siap diverifikasi oleh analis kedua.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Periksa <b>status</b> setiap hasil. Semua harus terisi (Draf), nilai kritis sudah dilapor, dan delta check sudah ditinjau.</li>
+    <li data-n="2">Klik <b>Verifikasi N hasil</b>. Tombol ini hanya aktif untuk pengguna yang <b>bukan</b> pengisi hasil. Setelah diverifikasi, hasil terkunci dan order pindah ke tahap <i>Perlu validasi</i>.</li>
+  </ol>
+  <div class="kotak oke"><span class="judul">Sudah benar bila</span>Status setiap baris berubah menjadi <i>Terverifikasi</i> dan order hilang dari tab Perlu verifikasi.</div>
+</section>
+
+<section class="bab" id="b12">
+  <h2><span class="no">12</span> Validasi oleh dokter Sp.PK</h2>
+  <div class="ringkas"><div><b>Siapa</b>Dokter Sp.PK</div><div><b>Menu</b>Hasil &#8250; Perlu validasi</div></div>
+  <figure><img src="gambar/18-validasi-daftar.jpg"><figcaption><b>Gambar 12.1</b> Order yang menunggu validasi.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Buka tab <b>Perlu validasi</b>.</li>
+    <li data-n="2">Klik <b>order</b> yang akan divalidasi. Kolom Catatan memberi tahu bila ada nilai kritis dan apakah sudah dilapor.</li>
+  </ol>
+  <figure><img src="gambar/19-validasi.jpg"><figcaption><b>Gambar 12.2</b> Memvalidasi hasil.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Bila semua hasil masuk akal secara klinis, klik <b>Validasi N hasil</b>.</li>
+    <li data-n="2">Bila ada hasil yang meragukan, klik <b>Kembalikan</b> di baris itu dan tulis alasannya. Hasil kembali ke analis untuk diperiksa atau diulang.</li>
+    <li data-n="3">Kolom <b>Sebelumnya</b> menampilkan hasil pasien yang sama dari pemeriksaan terdahulu, sebagai bahan pertimbangan.</li>
+  </ol>
+  <figure><img src="gambar/20-selesai.jpg"><figcaption><b>Gambar 12.3</b> Order selesai setelah divalidasi.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Status order menjadi <b>Selesai</b> dan setiap hasil bertanda <i>Divalidasi</i>.</li>
+    <li data-n="2">Klik <b>Cetak hasil</b> untuk membuka lembar hasil resmi.</li>
+  </ol>
+  <div class="kotak awas"><span class="judul">Validasi tertahan?</span>Biasanya karena QC hari ini untuk pemeriksaan itu belum diisi atau ditolak. Selesaikan QC dulu (Bab 8).</div>
+</section>
+
+<section class="bab" id="b13">
+  <h2><span class="no">13</span> Cetak hasil dan cek keaslian dengan QR</h2>
+  <div class="ringkas"><div><b>Siapa</b>Semua peran yang boleh membuka order. Kasir hanya untuk order yang sudah ditandai lunas</div><div><b>Menu</b>Daftar order &#8250; buka order &#8250; Cetak hasil</div></div>
+  <figure><img src="gambar/21-cetak-hasil.jpg" class="tinggi"><figcaption><b>Gambar 13.1</b> Lembar hasil laboratorium.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Hasil di luar nilai rujukan dicetak <b>tebal</b> dengan flagnya (L, H, LL, HH). Keterangan flag ada di bawah tabel.</li>
+    <li data-n="2">Nama, No. SIP, dan waktu <b>dokter yang memvalidasi</b> tercetak otomatis sebagai tanda validasi elektronik.</li>
+    <li data-n="3"><b>QR keaslian</b>. Siapa pun yang memegang lembar ini bisa memindai QR untuk memastikan lembar itu asli dan belum ada revisi.</li>
+  </ol>
+  <p>Klik tombol <b>Cetak</b> di atas lembar, lalu pilih printer atau <i>Simpan sebagai PDF</i>. Kop surat (nama RS, alamat, telepon, logo) diatur di Pengaturan.</p>
+  <h3>13.1 Halaman verifikasi QR</h3>
+  <figure><img src="gambar/22-verifikasi-qr.jpg" class="sedang"><figcaption><b>Gambar 13.2</b> Hasil memindai QR pada lembar asli.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Kotak hijau <b>Asli dan masih berlaku</b> berarti isi lembar sama dengan catatan lab. Nama pasien disamarkan (contoh: Ra*** Pu***) agar data pribadi tidak terbuka bagi orang lain yang memindai.</li>
+  </ol>
+</section>
+
+<section class="bab" id="b14">
+  <h2><span class="no">14</span> Koreksi hasil setelah validasi</h2>
+  <div class="ringkas"><div><b>Siapa</b>Dokter Sp.PK</div><div><b>Menu</b>Hasil &#8250; buka order &#8250; Koreksi</div></div>
+  <p>Hasil yang sudah divalidasi tidak bisa diubah biasa. Bila ternyata ada kesalahan (misalnya salah ketik), dokter membuat <b>koreksi</b>. Nilai lama tetap tersimpan di riwayat, dan lembar cetak berikutnya bertanda revisi.</p>
+  <figure><img src="gambar/23-koreksi.jpg"><figcaption><b>Gambar 14.1</b> Dialog koreksi hasil.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Klik <b>Koreksi</b> di baris hasil, lalu ketik <b>nilai baru</b>. Nilai yang sekarang tampil sebagai pembanding.</li>
+    <li data-n="2">Tulis <b>alasan koreksi</b> yang jelas (contoh: salah ketik saat input).</li>
+    <li data-n="3">Klik <b>Simpan koreksi</b>.</li>
+  </ol>
+  <h3>14.1 Menyampaikan revisi ke pengirim</h3>
+  <figure><img src="gambar/24-revisi.jpg"><figcaption><b>Gambar 14.2</b> Daftar koreksi yang belum disampaikan.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Spanduk kuning dan angka di menu Hasil mengingatkan ada <b>koreksi yang belum disampaikan</b> ke pengirim.</li>
+    <li data-n="2">Tab <i>Revisi belum disampaikan</i> menampilkan <b>nilai lama dan baru</b> (nilai lama dicoret), alasan, dan siapa yang mengoreksi.</li>
+    <li data-n="3">Hubungi dokter/ruangan pengirim, serahkan lembar terbaru, lalu klik <b>Catat tersampaikan</b> dan isi caranya.</li>
+  </ol>
+  <figure><img src="gambar/25-verifikasi-qr-revisi.jpg" class="sedang"><figcaption><b>Gambar 14.3</b> Memindai QR pada lembar lama setelah ada koreksi.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Lembar lama yang dipindai akan menampilkan kotak kuning <b>Asli, tetapi sudah direvisi</b>, dengan pesan agar pemegang lembar meminta lembar terbaru ke laboratorium.</li>
+  </ol>
+</section>
+
+<section class="bab" id="b15">
+  <h2><span class="no">15</span> Penyimpanan dan pemusnahan sampel</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis</div><div><b>Menu</b>Pasca-analitik &#8250; Penyimpanan</div></div>
+  <figure><img src="gambar/26-penyimpanan.jpg"><figcaption><b>Gambar 15.1</b> Mencatat lokasi simpan tabung.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Di tab <i>Simpan</i>, isi <b>lokasi simpan</b> (contoh: Kulkas 2 / Rak B). Lokasi ini dipakai untuk semua scan berikutnya.</li>
+    <li data-n="2"><b>Scan tabung</b> yang dimasukkan ke lokasi itu, satu per satu.</li>
+    <li data-n="3">Tabung masuk daftar <b>Tersimpan</b> beserta lokasi, waktu, dan tanggal mulai boleh dimusnahkan. Nyalakan <i>Hanya yang sudah boleh dimusnahkan</i> untuk melihat tabung yang masa simpannya lewat.</li>
+  </ol>
+  <p>Untuk memusnahkan, buka tab <b>Musnahkan</b> lalu scan tabung. Tabung hanya boleh dimusnahkan bila ordernya sudah selesai dan masa simpannya lewat (bawaan 7 hari, diatur di Pengaturan).</p>
+</section>
+
+<section class="bab" id="b16">
+  <h2><span class="no">16</span> Daftar order dan pembayaran</h2>
+  <div class="ringkas"><div><b>Siapa</b>Semua peran (kecuali admin logistik). Tandai lunas: kasir dan administrator</div><div><b>Menu</b>Pasca-analitik &#8250; Daftar order</div></div>
+  <figure><img src="gambar/27-daftar-order.jpg"><figcaption><b>Gambar 16.1</b> Mencari order. Contoh ini dilihat dari akun kasir.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Cari order</b> dengan no. lab, No. RM, atau nama. Pencarian berlaku untuk semua tanggal. Tanpa kata kunci, daftar menampilkan order pada tanggal yang dipilih.</li>
+    <li data-n="2"><b>Saring</b> menurut status (Order, Sampling, Diproses, Selesai, dan lain-lain) dan prioritas.</li>
+    <li data-n="3">Klik baris order untuk membuka <b>detail</b>, mencetak label, atau mencetak hasil.</li>
+    <li data-n="4">Kolom <b>Bayar</b> menunjukkan order yang sudah ditandai lunas.</li>
+  </ol>
+  <h3>16.1 Menandai order lunas</h3>
+  <figure><img src="gambar/27b-order-bayar.jpg"><figcaption><b>Gambar 16.2</b> Status pembayaran di detail order, dilihat dari akun kasir.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Di bawah daftar pemeriksaan tampil <b>status pembayaran</b>: belum lunas, atau lunas beserta nama kasir dan jamnya.</li>
+    <li data-n="2">Setelah pasien membayar, klik <b>Tandai lunas</b>. Kasir baru bisa mencetak dan menyerahkan hasil setelah order lunas; peran lain tidak dibatasi status bayar.</li>
+  </ol>
+  <div class="kotak awas"><span class="judul">Salah menandai lunas?</span>Klik <b>Batalkan tanda lunas</b> dan tulis alasannya. Tanda lunas dan pembatalannya tercatat di audit log. Order yang sudah dibatalkan tidak bisa ditandai lunas.</div>
+</section>
+
+<section class="bab" id="b17">
+  <h2><span class="no">17</span> Dashboard lab dan laporan mutu</h2>
+  <div class="ringkas"><div><b>Siapa</b>Dashboard: analis, koordinator, dokter Sp.PK, administrator. Laporan: koordinator, dokter Sp.PK, administrator</div><div><b>Menu</b>Mutu dan laporan &#8250; Dashboard atau Laporan</div></div>
+  <h3>17.1 Dashboard lab</h3>
+  <figure><img src="gambar/38-dashboard.jpg"><figcaption><b>Gambar 17.1</b> Keadaan lab hari ini dalam satu layar.</figcaption></figure>
+  <p>Dashboard diperbarui otomatis setiap menit. Halaman ini cocok dibiarkan terbuka di layar ruang lab, atau dibuka koordinator saat pergantian shift.</p>
+  <ol class="langkah">
+    <li data-n="1"><b>Angka penting hari ini</b>: jumlah order (dan berapa yang CITO), nilai kritis yang belum dilaporkan (merah bila ada yang lewat batas waktu), TAT median hari ini, dan QC hari ini (bahan kontrol yang lulus, ditolak, atau belum diisi).</li>
+    <li data-n="2"><b>Antrean kerja</b> per tahap: menunggu sampling, tabung belum diterima lab, menunggu isi hasil, verifikasi, validasi, revisi yang belum disampaikan, dan tabung ditolak. Klik satu baris untuk langsung membuka halaman kerjanya.</li>
+    <li data-n="3"><b>Status alat</b>: sambungan tiap alat dan jumlah pesan yang perlu tindakan. Bila layanan alat di server mati, muncul peringatan merah.</li>
+  </ol>
+  <h3>17.2 Laporan TAT</h3>
+  <figure><img src="gambar/39-laporan-tat.jpg"><figcaption><b>Gambar 17.2</b> Turnaround time per pemeriksaan.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>periode</b> Dari dan Sampai, paling panjang satu tahun. Bawaannya tanggal 1 bulan ini sampai hari ini.</li>
+    <li data-n="2">Klik <b>Tampilkan</b>.</li>
+    <li data-n="3">Setiap baris adalah satu pemeriksaan: jumlah, target TAT dari master Pemeriksaan, <b>median</b>, waktu yang dicapai <b>90%</b> pemeriksaan, yang terlama, dan persentase yang <b>sesuai target</b>. Persentase di bawah 90% ditandai merah. TAT diukur dari tabung diterima lab sampai seluruh hasil pemeriksaan itu divalidasi.</li>
+    <li data-n="4"><b>Cetak atau simpan PDF</b> untuk berkas mutu dan akreditasi. Menu dan tombol tidak ikut tercetak.</li>
+  </ol>
+  <h3>17.3 Laporan manajemen</h3>
+  <figure><img src="gambar/39b-laporan-manajemen.jpg" class="tinggi"><figcaption><b>Gambar 17.3</b> Ringkasan periode untuk manajemen.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Ringkasan periode</b>: jumlah order, pasien, pemeriksaan yang dipesan, dan persentase sampel ditolak.</li>
+    <li data-n="2"><b>Volume per pemeriksaan</b>. Di sebelahnya ada volume per bulan, penolakan sampel per alasan, dan rekap nilai kritis: berapa yang dilaporkan, berapa yang dilaporkan dalam batas waktu, dan median waktu lapornya.</li>
+  </ol>
+  <div class="kotak tips"><span class="judul">Kolom Target bertuliskan "belum diisi"?</span>Administrator mengisi target TAT dalam menit untuk setiap pemeriksaan di master Pemeriksaan (Bab 18.2). Tanpa target, kolom Sesuai target tidak bisa dihitung.</div>
+</section>
+
+<!-- ============================================================ BAGIAN C -->
+<div class="bagian-judul" data-bagian="Bagian C: Pengaturan untuk administrator">
+  <div class="ke">Bagian C</div>
+  <h1>Pengaturan untuk administrator</h1>
+  <p>Master data pemeriksaan dan nilai rujukan, data pasien ganda, sambungan alat, akun pengguna, pengaturan lab, dan audit log. Bagian ini hanya bisa dibuka oleh peran Administrator.</p>
+</div>
+
+<section class="bab" id="b18">
+  <h2><span class="no">18</span> Master data dan nilai rujukan</h2>
+  <div class="ringkas"><div><b>Siapa</b>Administrator</div><div><b>Menu</b>Administrasi &#8250; Master data</div></div>
+  <figure><img src="gambar/28-tampilan-utama.jpg"><figcaption><b>Gambar 18.1</b> Tampilan administrator dan halaman Master data.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Menu di kiri <b>dikelompokkan per tahap</b>: Pra-analitik, Analitik, Pasca-analitik, Logistik lab, dan Administrasi. Tombol di pojok kiri atas menciutkan menu agar layar lebih lega.</li>
+    <li data-n="2">Pilih <b>jenis master data</b>: Pemeriksaan, Dokter pengirim, Unit/ruangan, Penjamin, Kategori, Tipe spesimen, Alat.</li>
+    <li data-n="3"><b>Tambah data</b> baru. Untuk mengubah data yang ada, klik <i>Ubah</i> di ujung baris.</li>
+    <li data-n="4"><b>Cari</b> berdasarkan kode atau nama.</li>
+  </ol>
+  <h3>18.1 Nilai rujukan dan nilai kritis</h3>
+  <figure><img src="gambar/29-master-rujukan.jpg"><figcaption><b>Gambar 18.2</b> Tab Nilai rujukan pada satu pemeriksaan.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Buka pemeriksaan, lalu klik tab <b>Nilai rujukan</b>.</li>
+    <li data-n="2">Setiap baris adalah satu <b>rentang</b> untuk jenis kelamin dan rentang umur tertentu. Umur ditulis dalam hari (1 tahun = 365 hari; 54750 hari = 150 tahun). Isi <i>Normal min/max</i>, <i>Kritis min/max</i>, dan <i>Teks di cetakan</i>. Baris dengan jenis kelamin yang cocok dipakai lebih dulu daripada baris "Semua".</li>
+    <li data-n="3"><b>Tambah baris</b> untuk rentang lain (misalnya anak, laki-laki, perempuan).</li>
+    <li data-n="4">Klik <b>Simpan nilai rujukan</b>.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Periksa dua kali</span>Nilai rujukan dan nilai kritis menentukan flag dan kewajiban lapor kritis. Kesalahan di sini berdampak ke semua pasien. Minta dokter Sp.PK memeriksa sebelum disimpan, dan cek hasilnya pada satu order uji.</div>
+  <h3>18.2 Data pemeriksaan</h3>
+  <figure><img src="gambar/30-master-pemeriksaan-data.jpg" class="tinggi"><figcaption><b>Gambar 18.3</b> Tab Data pada pemeriksaan Glukosa Sewaktu.</figcaption></figure>
+  <p>Isi kode (huruf besar/angka, dipakai di rumus), nama, kategori, tipe spesimen, satuan, jumlah desimal, kode LOINC (wajib untuk kirim ke SATUSEHAT), dan target TAT. Tiga isian berikut penting untuk mencegah kesalahan:</p>
+  <ol class="langkah">
+    <li data-n="1"><b>Batas mustahil bawah/atas</b>: angka di luar batas ini ditolak sebagai salah ketik.</li>
+    <li data-n="2"><b>Delta check (%)</b>: perubahan lebih dari persentase ini dibanding hasil sebelumnya akan ditandai. Isi juga jumlah hari ke belakang yang dibandingkan. Kosongkan untuk mematikan.</li>
+    <li data-n="3"><b>Tarif</b> yang muncul di registrasi.</li>
+  </ol>
+  <div class="kotak tips"><span class="judul">Stabilitas sampel</span>Di jenis master <i>Tipe spesimen</i>, isi <b>Stabilitas (jam)</b> untuk setiap tipe tabung. Angka ini dipakai saat penerimaan dan saat hasil alat masuk (Bab 7.2). Kosongkan bila tidak ingin diperiksa.</div>
+  <h3>18.3 Menggabungkan data pasien ganda</h3>
+  <figure><img src="gambar/37-pasien-ganda.jpg"><figcaption><b>Gambar 18.4</b> Kelompok data pasien yang terlihat ganda (menu Administrasi &#8250; Pasien ganda).</figcaption></figure>
+  <p>Halaman ini mengelompokkan data pasien dengan NIK sama, atau nama dan tanggal lahir sama. Data ganda biasanya berasal dari masa sebelum ada peringatan pasien mirip (Bab 5.3), atau dari pendaftaran "orang lain" yang ternyata keliru.</p>
+  <ol class="langkah">
+    <li data-n="1">Periksa setiap <b>kelompok</b>: No. RM, NIK, jenis kelamin, tanggal lahir, dan alamat. Bila ragu, cocokkan dengan SIMRS atau rekam medis. Bila ternyata bukan orang yang sama, biarkan saja.</li>
+    <li data-n="2">Pilih <b>data utama</b>, biasanya yang No. RM-nya sesuai SIMRS.</li>
+    <li data-n="3">Klik <b>Gabungkan ke data utama</b>, tulis alasannya, lalu konfirmasi. Semua order dan hasil dari data lain pindah ke data utama, isian yang masih kosong di data utama diisi dari data lain, dan data lain ditandai sudah digabung sehingga tidak muncul lagi di pencarian.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Pastikan orangnya sama</span>Penggabungan memindahkan riwayat hasil antarpasien dan tidak bisa dibatalkan dari layar. Setiap penggabungan tercatat di audit log.</div>
+</section>
+
+<section class="bab" id="b19">
+  <h2><span class="no">19</span> Menyambungkan alat dan mapping kode</h2>
+  <div class="ringkas"><div><b>Siapa</b>Administrator bersama teknisi alat</div><div><b>Menu</b>Master data &#8250; Alat</div></div>
+  <figure><img src="gambar/31-master-alat.jpg"><figcaption><b>Gambar 19.1</b> Data koneksi alat.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>jenis koneksi</b>: TCP dengan alat menyambung ke LIS (TCP_SERVER), TCP dengan LIS menyambung ke alat (TCP_CLIENT, isi IP alat di Host), serial, atau folder hasil.</li>
+    <li data-n="2">Isi <b>port</b>. Untuk TCP: nomor port, misalnya 5100. Untuk serial: <span class="kode">/dev/ttyUSB0@9600</span> atau <span class="kode">COM3@9600</span>. Nyalakan <i>Dua arah (host query)</i> bila alat menanyakan daftar tes ke LIS.</li>
+    <li data-n="3">Pilih <b>profil merek alat</b> (contoh: Sysmex XN-L, Mindray BS). Profil mengisi format pesan dan mapping yang lazim untuk alat itu. Protokol (ASTM atau HL7) mengikuti profil.</li>
+    <li data-n="4"><b>IP alat yang diizinkan</b> (hanya untuk TCP_SERVER): isi alamat IP analyzer. Boleh beberapa alamat dipisah koma, atau satu jaringan seperti <span class="kode">192.168.1.0/24</span>. Sambungan dari alamat lain langsung ditutup dan tercatat di audit log dengan aksi <i>ALAT_SAMBUNGAN_DITOLAK</i>. Bila kosong, semua komputer di jaringan boleh menyambung, dan menu Alat lab menampilkan peringatan.</li>
+  </ol>
+  <p>Di sisi alat, atur alamat IP komputer server LIS dan port yang sama. Layanan alat membaca perubahan setelan dalam 15 detik. Setelah disimpan, periksa status alat di menu Alat lab: harus <i>Menunggu alat</i> atau tersambung. Bila tidak berubah, minta bagian IT menjalankan ulang layanan alat di server (<span class="kode">lis alat jalankan</span>).</p>
+  <figure><img src="gambar/32-master-mapping.jpg"><figcaption><b>Gambar 19.2</b> Mapping kode parameter alat ke pemeriksaan LIS.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Buka tab <b>Mapping kode</b>.</li>
+    <li data-n="2">Setiap baris memasangkan <b>kode di alat</b> (contoh HGB) dengan <b>pemeriksaan LIS</b>. Isi <i>Faktor</i> bila satuan alat berbeda (misalnya alat mengirim g/L tetapi LIS memakai g/dL: faktor 0,1). Klik <i>Isi dari profil alat</i> untuk mengisi otomatis.</li>
+    <li data-n="3">Klik <b>Simpan mapping</b>.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Uji sebelum dipakai untuk pasien</span>Setelah mengubah koneksi atau mapping, jalankan satu sampel kontrol, lalu bandingkan angka di layar alat dengan angka di LIS satu per satu, termasuk satuan dan desimalnya.</div>
+  <div class="kotak awas"><span class="judul">Keamanan jaringan</span>Isi IP alat yang diizinkan untuk setiap alat TCP_SERVER, dan tetap batasi port alat di firewall server. Keduanya saling melengkapi.</div>
+</section>
+
+<section class="bab" id="b20">
+  <h2><span class="no">20</span> Pengguna</h2>
+  <div class="ringkas"><div><b>Siapa</b>Administrator</div><div><b>Menu</b>Administrasi &#8250; Pengguna</div></div>
+  <figure><img src="gambar/33-pengguna.jpg"><figcaption><b>Gambar 20.1</b> Daftar akun.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Tambah pengguna</b> untuk pegawai baru. Satu akun untuk satu orang.</li>
+    <li data-n="2">Nyalakan saringan <b>akun tidak aktif</b> untuk melihat akun yang lama tidak dipakai. Akun selain Administrator yang tidak dipakai melewati batas di Pengaturan (bawaan 90 hari) dinonaktifkan otomatis: setiap hari oleh tugas harian server, atau saat akun itu mencoba masuk. Untuk mengaktifkan lagi, klik <i>Ubah</i> lalu nyalakan <i>Aktif</i>; hitungan hari dimulai lagi sejak diaktifkan. Akun pegawai yang pindah atau berhenti tetap dinonaktifkan segera, tanpa menunggu batas.</li>
+    <li data-n="3">Klik <b>Ubah</b> untuk mengganti nama, peran, No. SIP, status aktif, atau mereset password.</li>
+  </ol>
+  <figure><img src="gambar/34-pengguna-baru.jpg"><figcaption><b>Gambar 20.2</b> Formulir pengguna baru.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Isi <b>Username</b> (untuk masuk) dan <b>Nama lengkap</b>.</li>
+    <li data-n="2">Pilih <b>Peran</b>. Peran menentukan hak akses (lihat tabel di Bab 3). Untuk dokter, isi <b>No. SIP</b>: nama dan No. SIP ini tercetak di lembar hasil yang divalidasinya.</li>
+    <li data-n="3">Isi <b>Password awal</b> (minimal 10 karakter berisi huruf dan angka), lalu klik <b>Simpan</b>. Berikan password awal secara langsung; pengguna wajib menggantinya saat pertama masuk.</li>
+  </ol>
+</section>
+
+<section class="bab" id="b21">
+  <h2><span class="no">21</span> Pengaturan lab</h2>
+  <div class="ringkas"><div><b>Siapa</b>Administrator</div><div><b>Menu</b>Administrasi &#8250; Pengaturan</div></div>
+  <figure><img src="gambar/35-pengaturan.jpg" class="tinggi"><figcaption><b>Gambar 21.1</b> Halaman Pengaturan.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Kop lembar hasil</b>: nama rumah sakit/lab, alamat, telepon, dan penanggung jawab laboratorium.</li>
+    <li data-n="2"><b>Logo</b> untuk kop (PNG/JPEG/SVG, maksimal 200 KB).</li>
+    <li data-n="3"><b>Ukuran label</b> printer barcode dalam mm (lebar &times; tinggi), misalnya 50 &times; 25.</li>
+    <li data-n="4">Bagian <b>Pengendalian</b>: aturan mutu dan keamanan (dijelaskan di tabel berikut).</li>
+    <li data-n="5">Klik <b>Simpan pengaturan</b>.</li>
+  </ol>
+  <table>
+    <tr><th style="width:52mm">Pengaturan</th><th style="width:22mm">Bawaan</th><th>Arti</th></tr>
+    <tr><td>Izinkan tanpa pemisahan tugas</td><td>Mati</td><td>Bila dinyalakan, pengisi hasil boleh memverifikasi sendiri. Hanya untuk lab dengan satu petugas per shift; setiap kejadian tetap tercatat di audit log.</td></tr>
+    <tr><td>Validasi menunggu QC lulus</td><td>Nyala</td><td>Pemeriksaan yang punya bahan kontrol aktif tidak bisa divalidasi sebelum QC hari ini diterima.</td></tr>
+    <tr><td>Batas lapor nilai kritis</td><td>30 menit</td><td>Lewat batas ini, order tampil paling atas dengan tanda terlambat.</td></tr>
+    <tr><td>Masa berlaku password</td><td>90 hari</td><td>Setelah lewat, pengguna wajib mengganti password. Isi 0 bila tidak pernah kedaluwarsa.</td></tr>
+    <tr><td>Nonaktifkan akun setelah</td><td>90 hari</td><td>Akun selain Administrator yang tidak dipakai selama ini dinonaktifkan otomatis, dan semua sesinya diakhiri. Aktifkan lagi di menu Pengguna. Rentang 30 sampai 365 hari.</td></tr>
+    <tr><td>Lama simpan spesimen</td><td>7 hari</td><td>Tabung baru boleh dimusnahkan setelah lewat masa ini.</td></tr>
+  </table>
+</section>
+
+<section class="bab" id="b22">
+  <h2><span class="no">22</span> Audit log</h2>
+  <div class="ringkas"><div><b>Siapa</b>Administrator</div><div><b>Menu</b>Administrasi &#8250; Audit log</div></div>
+  <figure><img src="gambar/36-audit.jpg" class="tinggi"><figcaption><b>Gambar 22.1</b> Jejak aktivitas pengguna.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Saring</b> menurut rentang tanggal, jenis aksi, atau pengguna.</li>
+    <li data-n="2"><b>Cek rantai hash</b>. Setiap catatan terkait dengan catatan sebelumnya. Kotak hijau "Rantai hash utuh" berarti tidak ada catatan yang diubah atau dihapus.</li>
+    <li data-n="3">Setiap baris menunjukkan <b>siapa, kapan, dan apa</b>: waktu, pengguna, aksi (masuk, cetak, verifikasi, validasi, koreksi, dan lain-lain), data yang disentuh, rincian, dan alamat IP.</li>
+  </ol>
+  <div class="kotak bahaya"><span class="judul">Rantai hash rusak</span>Bila kotak berubah merah, ada catatan audit yang diubah langsung di database. Laporkan ke kepala lab dan bagian IT segera, dan jangan memperbaiki sendiri.</div>
+</section>
+
+<!-- ============================================================ BAGIAN D -->
+<div class="bagian-judul" data-bagian="Bagian D: Inventory laboratorium">
+  <div class="ke">Bagian D</div>
+  <h1>Inventory laboratorium</h1>
+  <p>Reagen, bahan kontrol, BMHP, dan rapid test: stok per lot dan tanggal kedaluwarsa, pemakaian otomatis dari hasil alat, log suhu penyimpanan, permintaan dan penerimaan barang, opname, serta laporan.</p>
+</div>
+
+<section class="bab" id="b23">
+  <h2><span class="no">23</span> Ringkasan, stok, dan kartu stok</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis, koordinator, admin logistik</div><div><b>Menu</b>Logistik lab &#8250; Inventory</div></div>
+  <figure><img src="gambar/40-inv-ringkasan.jpg" class="tinggi"><figcaption><b>Gambar 23.1</b> Ringkasan inventory.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Tab inventory</b>: Ringkasan, Stok, Buka vial, Pemakaian, Log suhu, Permintaan, Penerimaan, Opname, Pemusnahan, Laporan, Pengaturan. Tab yang tampil menyesuaikan peran.</li>
+    <li data-n="2">Kartu <b>ringkasan peringatan</b>: pemakaian tertunda, barang di bawah stok minimum, batch yang kedaluwarsa dalam 90 hari, log suhu hari ini yang belum diisi, dan batch yang dikarantina. Rinciannya ada di tabel di bawah kartu.</li>
+    <li data-n="3"><b>Angka</b> merah di menu Inventory adalah jumlah semua peringatan. Usahakan angka ini nol setiap akhir shift.</li>
+    <li data-n="4">Grafik <b>nilai pemakaian 6 bulan</b>: rupiah yang dipakai untuk pemeriksaan dibanding yang terbuang (rusak, kedaluwarsa). Klik <i>Lihat tabel</i> untuk angkanya.</li>
+  </ol>
+  <figure><img src="gambar/41-inv-stok.jpg"><figcaption><b>Gambar 23.2</b> Daftar stok per batch.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Tampilkan <b>per batch</b> (setiap lot terpisah) atau <b>per barang</b> (dijumlah).</li>
+    <li data-n="2"><b>Cari</b> barang atau lot, atau langsung scan label batch. Saring menurut lokasi dan status.</li>
+    <li data-n="3"><b>Kartu stok</b>: riwayat keluar-masuk batch itu.</li>
+    <li data-n="4"><b>Label</b>: cetak ulang label batch untuk ditempel di kemasan.</li>
+  </ol>
+  <figure><img src="gambar/42-inv-kartu-stok.jpg"><figcaption><b>Gambar 23.3</b> Kartu stok satu batch reagen.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pemakaian untuk pasien <b>dipotong otomatis</b> setiap kali alat mengirim hasil, sesuai aturan pemakaian (Bab 26). Kartu stok hanya bisa bertambah baris; kesalahan dibetulkan lewat penyesuaian opname, bukan dengan menghapus baris.</li>
+  </ol>
+  <div class="kotak tips"><span class="judul">Pemakaian tertunda</span>Bila stok di sistem habis tetapi alat tetap mengirim hasil, hasil pasien tetap tersimpan. Potongan stoknya dicatat sebagai <i>pemakaian tertunda</i> dan selesai sendiri saat barang berikutnya diterima atau saat opname disetujui.</div>
+</section>
+
+<section class="bab" id="b24">
+  <h2><span class="no">24</span> Buka vial, pemakaian, dan log suhu</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis, koordinator</div><div><b>Menu</b>Inventory &#8250; Buka vial, Pemakaian, Log suhu</div></div>
+  <h3>24.1 Membuka vial atau botol baru</h3>
+  <figure><img src="gambar/43-inv-buka-vial.jpg" class="sedang"><figcaption><b>Gambar 24.1</b> Mencatat vial yang dibuka.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Scan label batch</b> di botol yang baru dibuka.</li>
+    <li data-n="2">Vial tercatat di daftar <b>Vial terbuka</b>. Kedaluwarsa setelah dibuka dihitung otomatis: mana yang lebih dulu antara ED lot dan tanggal buka ditambah masa stabil. Vial yang hampir habis masa stabilnya muncul di Ringkasan.</li>
+  </ol>
+  <h3>24.2 Pemakaian di luar otomatis dan pindah lokasi</h3>
+  <figure><img src="gambar/44-inv-pemakaian.jpg"><figcaption><b>Gambar 24.2</b> Halaman Pemakaian.</figcaption></figure>
+  <p>Pemakaian untuk pasien, run ulang dari alat, QC, dan tabung sudah dipotong otomatis. Halaman ini untuk pemakaian lain:</p>
+  <ol class="langkah">
+    <li data-n="1"><b>Kegiatan harian alat</b>: pilih alat dan kegiatan (startup, shutdown, priming, cuci), lalu klik <i>Catat pemakaian</i>. Reagen dipotong sesuai template yang diatur koordinator.</li>
+    <li data-n="2"><b>Pemakaian manual</b>: kalibrasi, QC di luar input QC, run ulang manual, rusak/tumpah/pecah, kedaluwarsa dibuang, atau retur ke vendor. Pilih <i>Batch tertentu</i> (scan labelnya) atau <i>Otomatis FEFO</i> (yang paling cepat kedaluwarsa dipakai lebih dulu), isi jumlah dan alasan.</li>
+    <li data-n="3"><b>Pindah lokasi</b>: misalnya dari gudang ke kulkas reagen di dekat alat. Scan label batch, isi jumlah dan lokasi tujuan, klik <i>Pindahkan</i>.</li>
+  </ol>
+  <h3>24.3 Log suhu penyimpanan</h3>
+  <figure><img src="gambar/45-inv-suhu.jpg"><figcaption><b>Gambar 24.3</b> Tabel log suhu harian.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>tanggal</b>. Bawaannya hari ini.</li>
+    <li data-n="2">Klik kotak <b>sesi</b> (pagi, siang, sore, malam) pada lokasi yang suhunya dibaca. Kotak kuning <i>Belum diisi</i> adalah sesi wajib yang belum dicatat.</li>
+    <li data-n="3"><b>Rekap bulanan</b>: pilih lokasi dan bulan, lalu klik <i>Cetak rekap</i> untuk berkas akreditasi.</li>
+  </ol>
+  <figure><img src="gambar/46-inv-suhu-isi.jpg" class="sedang"><figcaption><b>Gambar 24.4</b> Mengisi suhu satu sesi.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Ketik <b>suhu</b> yang terbaca di termometer (dan kelembapan bila ada). Rentang yang diizinkan tampil di atas.</li>
+    <li data-n="2">Klik <b>Simpan</b>. Bila suhu di luar rentang, Anda wajib menulis tindakan (pintu ditutup, barang dipindah, teknisi dihubungi) sebelum bisa menyimpan.</li>
+  </ol>
+</section>
+
+<section class="bab" id="b25">
+  <h2><span class="no">25</span> Permintaan dan penerimaan barang</h2>
+  <div class="ringkas"><div><b>Siapa</b>Koordinator (permintaan), admin logistik (penerimaan)</div><div><b>Menu</b>Inventory &#8250; Permintaan, Penerimaan</div></div>
+  <figure><img src="gambar/47-inv-permintaan.jpg"><figcaption><b>Gambar 25.1</b> Saran pemesanan dan daftar permintaan.</figcaption></figure>
+  <p><b>Saran pemesanan</b> dihitung dari rata-rata pemakaian 90 hari dikali (lead time + 14 hari cadangan), dikurangi stok tersedia, dan minimal sampai stok minimum.</p>
+  <ol class="langkah">
+    <li data-n="1"><b>Buat permintaan dari saran</b>: semua barang yang disarankan masuk ke satu draf permintaan.</li>
+    <li data-n="2"><b>Permintaan baru</b> untuk membuat permintaan manual.</li>
+    <li data-n="3"><b>Daftar permintaan</b> beserta statusnya. Admin logistik menyiapkan draf dan menandai barang dikirim; mengajukan, menyetujui, dan menolak hanya oleh koordinator.</li>
+  </ol>
+  <figure><img src="gambar/48-inv-penerimaan.jpg"><figcaption><b>Gambar 25.2</b> Formulir penerimaan barang.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>supplier</b>, tanggal terima, suhu saat terima (wajib untuk barang rantai dingin), nomor faktur, dan surat jalan.</li>
+    <li data-n="2">Isi satu baris per lot: <b>barang, lot, ED, jumlah, harga, kondisi, COA, lokasi simpan</b>. Klik <i>Tambah baris</i> untuk lot lain.</li>
+    <li data-n="3">Klik <b>Simpan draf</b>. Buka penerimaan itu dari daftar, periksa sekali lagi, lalu klik <b>Bukukan ke stok</b>. Setelah dibukukan, cetak label batch dan tempel di setiap kemasan.</li>
+  </ol>
+  <div class="kotak awas"><span class="judul">Karantina otomatis</span>Barang yang gagal cek (kondisi rusak, COA wajib tetapi tidak ada, suhu rantai dingin di luar batas) otomatis masuk karantina dan tidak bisa dipakai sampai dilepas koordinator.</div>
+</section>
+
+<section class="bab" id="b26">
+  <h2><span class="no">26</span> Opname, pemusnahan, laporan, dan aturan pemakaian</h2>
+  <div class="ringkas"><div><b>Siapa</b>Analis dan koordinator</div><div><b>Menu</b>Inventory &#8250; Opname, Pemusnahan, Laporan, Pengaturan</div></div>
+  <h3>26.1 Stok opname</h3>
+  <figure><img src="gambar/49-inv-opname.jpg" class="sedang"><figcaption><b>Gambar 26.1</b> Membuat lembar hitung opname.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih periode dan <b>lokasi</b>.</li>
+    <li data-n="2">Klik <b>Buat lembar hitung</b>. Hitung fisik setiap batch, isi jumlahnya, dan tulis alasan bila berbeda dari sistem. Koordinator menyetujui opname; selisihnya menjadi penyesuaian di kartu stok.</li>
+  </ol>
+  <h3>26.2 Pemusnahan barang</h3>
+  <figure><img src="gambar/50-inv-pemusnahan.jpg" class="sedang"><figcaption><b>Gambar 26.2</b> Berita acara pemusnahan.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1"><b>Buat berita acara</b> untuk barang kedaluwarsa, rusak, atau gagal cek. Isi saksi dan batch yang dimusnahkan.</li>
+    <li data-n="2"><b>Cetak</b> berita acara untuk ditandatangani saksi.</li>
+  </ol>
+  <h3>26.3 Laporan</h3>
+  <figure><img src="gambar/51-inv-laporan.jpg" class="sedang"><figcaption><b>Gambar 26.3</b> Membuat laporan inventory.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Pilih <b>jenis laporan</b>: kartu stok, stok per lokasi, mendekati kedaluwarsa, pemakaian per kategori per bulan, rasio reagen terpakai vs tes pasien, pemakaian per vendor KSO, nilai persediaan, atau rekap stok opname. Isi rentang tanggal, barang, dan lokasi bila perlu.</li>
+    <li data-n="2"><b>Tampilkan</b> di layar.</li>
+    <li data-n="3"><b>Unduh Excel</b> untuk diolah lebih lanjut.</li>
+    <li data-n="4"><b>Cetak atau simpan PDF</b>.</li>
+  </ol>
+  <h3>26.4 Aturan pemakaian otomatis</h3>
+  <figure><img src="gambar/52-inv-aturan.jpg" class="sedang"><figcaption><b>Gambar 26.4</b> Pengaturan aturan pemakaian.</figcaption></figure>
+  <ol class="langkah">
+    <li data-n="1">Di tab Pengaturan inventory, pilih <b>Aturan pemakaian</b>. Tab lain mengatur data barang, template harian alat, lokasi, supplier, dan kategori.</li>
+    <li data-n="2">Setiap aturan berisi <b>barang, dasar, dan jumlah</b>. Dasar bisa per sampel di alat, per parameter, per run QC, atau per tabung, dan bisa dibatasi untuk pemeriksaan, alat, atau jenis tabung tertentu. Contoh: diluent 28 ml per sampel di Sysmex XN-350.</li>
+    <li data-n="3"><b>Uji aturan</b>: pilih pemeriksaan satu order contoh, klik <i>Hitung</i>, dan lihat barang yang akan terpotong. Stok tidak berubah saat diuji.</li>
+  </ol>
+</section>
+
+<!-- ============================================================ BAGIAN E -->
+<div class="bagian-judul" data-bagian="Bagian E: Rutinitas, masalah umum, dan status perbaikan">
+  <div class="ke">Bagian E</div>
+  <h1>Rutinitas, masalah umum, dan status perbaikan</h1>
+  <p>Daftar periksa harian, cara mengatasi masalah yang sering terjadi, dan status perbaikan serta penambahan program LIS ini.</p>
+</div>
+
+<section class="bab" id="b27">
+  <h2><span class="no">27</span> Daftar periksa rutin</h2>
+  <table>
+    <tr><th style="width:30mm">Kapan</th><th style="width:34mm">Siapa</th><th>Pekerjaan</th></tr>
+    <tr><td>Awal shift</td><td>Analis</td><td>Startup alat dan catat kegiatan harian alat (Bab 24). Jalankan QC dan isi hasilnya sampai diterima (Bab 8). Isi log suhu sesi pagi.</td></tr>
+    <tr><td>Sepanjang shift</td><td>Petugas sampling</td><td>Registrasi, cetak label, ambil sampel, scan sudah diambil. Dahulukan CITO.</td></tr>
+    <tr><td>Sepanjang shift</td><td>Analis</td><td>Scan penerimaan setiap tabung. Pantau menu Alat lab untuk pesan "Perlu tindakan". Isi hasil manual, lapor nilai kritis dalam batas waktu, verifikasi hasil analis lain.</td></tr>
+    <tr><td>Sepanjang shift</td><td>Dokter Sp.PK</td><td>Validasi order di tab Perlu validasi. Kembalikan hasil yang meragukan dengan alasan yang jelas.</td></tr>
+    <tr><td>Akhir shift</td><td>Analis</td><td>Simpan tabung ke kulkas dan scan lokasi simpan. Isi log suhu sesi sore. Pastikan tab Perlu diisi dan Perlu verifikasi kosong atau sudah diserahterimakan.</td></tr>
+    <tr><td>Harian</td><td>Koordinator</td><td>Buka Dashboard di awal dan akhir shift (Bab 17). Periksa angka peringatan Inventory dan tab Revisi belum disampaikan.</td></tr>
+    <tr><td>Mingguan</td><td>Koordinator</td><td>Saran pemesanan, ajukan dan setujui permintaan. Lepas atau musnahkan barang karantina.</td></tr>
+    <tr><td>Bulanan</td><td>Analis + koordinator</td><td>Opname per lokasi. Cetak rekap log suhu. Musnahkan tabung yang sudah lewat masa simpan.</td></tr>
+    <tr><td>Bulanan</td><td>Koordinator + dokter Sp.PK</td><td>Cetak laporan TAT dan laporan manajemen bulan lalu untuk rapat mutu (Bab 17).</td></tr>
+    <tr><td>Bulanan</td><td>Administrator</td><td>Tinjau Pasien ganda dan akun yang dinonaktifkan otomatis, cek rantai hash audit log, pastikan cadangan database berjalan.</td></tr>
+  </table>
+</section>
+
+<section class="bab" id="b28">
+  <h2><span class="no">28</span> Masalah umum dan cara mengatasinya</h2>
+  <table>
+    <tr><th style="width:52mm">Masalah</th><th>Penyebab yang mungkin dan cara mengatasi</th></tr>
+    <tr><td>Tidak bisa masuk, "Username atau password salah"</td><td>Periksa tombol Caps Lock. Setelah 5 kali salah, akun terkunci 15 menit. Minta administrator mereset password bila lupa.</td></tr>
+    <tr><td>Muncul tulisan "Sesi Anda berakhir"</td><td>Sesi berakhir karena lama tidak dipakai, password akun diganti di komputer lain, atau akun dinonaktifkan. Masuk lagi. Tulisan ini tidak muncul pada kunjungan pertama.</td></tr>
+    <tr><td>"Terlalu banyak percobaan masuk"</td><td>Ada 20 kali gagal masuk dari komputer ini dalam 15 menit. Tunggu 15 menit, lalu masuk dengan username dan password yang benar.</td></tr>
+    <tr><td>"Akun dinonaktifkan otomatis"</td><td>Akun tidak dipakai melewati batas di Pengaturan (bawaan 90 hari). Minta administrator mengaktifkannya lagi (Bab 20).</td></tr>
+    <tr><td>Pasien baru tidak tersimpan, muncul daftar pasien serupa</td><td>Ada data dengan NIK, atau nama dan tanggal lahir, yang sama. Pilih <i>Pakai pasien ini</i> bila orangnya sama (Bab 5.3).</td></tr>
+    <tr><td>Menu yang diperlukan tidak ada</td><td>Peran akun tidak mencakup menu itu. Minta administrator memeriksa peran (Bab 3 dan 19).</td></tr>
+    <tr><td>Scan barcode tidak terjadi apa-apa</td><td>Klik dulu kotak scan sampai bergaris biru, lalu scan ulang. Bila huruf pertama barcode hilang, tunggu halaman selesai terbuka sebelum menscan. Coba ketik barcode lalu tekan Enter.</td></tr>
+    <tr><td>"Barcode tidak terdaftar di LIS"</td><td>Barcode salah ketik/scan, label dari order lain, atau tabung sudah diganti. Cocokkan dengan detail order.</td></tr>
+    <tr><td>Hasil dari alat tidak masuk</td><td>Lihat status alat di menu Alat lab. Pastikan kabel jaringan/serial tersambung, IP dan port di alat sama dengan di master Alat, dan layanan alat di server berjalan. Bila alat memakai daftar IP yang diizinkan, pastikan IP alat ada di daftar itu; sambungan yang ditolak tercatat di audit log (aksi ALAT_SAMBUNGAN_DITOLAK). Bila pesan masuk tetapi bertanda "Perlu tindakan", baca alasannya (Bab 9).</td></tr>
+    <tr><td>"Tabung belum diterima di lab"</td><td>Tabung belum discan di Penerimaan. Scan dulu (Bab 7), lalu simpan hasil lagi, atau klik <i>Proses ulang</i> pada pesan alat.</td></tr>
+    <tr><td>Tombol Simpan laporan nilai kritis tidak aktif</td><td>Untuk laporan lewat telepon atau langsung, centang <i>Read back</i> setelah penerima membacakan ulang nilainya (Bab 10.1).</td></tr>
+    <tr><td>Sebagian parameter tidak tersimpan, "kode alat belum dipetakan"</td><td>Tambahkan kode itu di tab Mapping kode (Bab 19), lalu klik Proses ulang pada pesan.</td></tr>
+    <tr><td>Tidak bisa verifikasi</td><td>Anda pengisi hasil (harus orang lain), ada nilai kritis yang belum dilapor (termasuk nilai kritis yang diubah setelah dilapor), atau delta check belum ditinjau. Hasil yang masih kosong belum bisa ikut diverifikasi.</td></tr>
+    <tr><td>Tidak bisa validasi</td><td>QC hari ini untuk pemeriksaan itu belum diisi atau ditolak. Selesaikan QC, lalu ulangi.</td></tr>
+    <tr><td>Hasil sudah divalidasi tetapi salah</td><td>Dokter Sp.PK membuat koreksi (Bab 14), lalu revisi dicatat tersampaikan ke pengirim.</td></tr>
+    <tr><td>Kasir tidak bisa mencetak hasil</td><td>Order belum ditandai lunas. Tandai lunas setelah pasien membayar (Bab 16.1).</td></tr>
+    <tr><td>Label tercetak terpotong atau terlalu kecil</td><td>Sesuaikan ukuran label di Pengaturan. Di dialog cetak, pilih skala 100%, margin none, dan matikan header/footer.</td></tr>
+    <tr><td>Angka peringatan Inventory tidak hilang</td><td>Buka Ringkasan dan selesaikan setiap peringatan: isi log suhu, terima barang untuk stok minimum, tangani batch mendekati ED atau karantina.</td></tr>
+  </table>
+</section>
+
+<section class="bab" id="b29">
+  <h2><span class="no">29</span> Status perbaikan dan penambahan LIS</h2>
+  <p>Edisi pertama manual ini ditutup dengan daftar temuan audit. Edisi ini mencatat statusnya. Semua temuan prioritas tinggi, sedang, dan rendah sudah dikerjakan, begitu juga fitur dashboard, TAT, laporan manajemen, dan status pembayaran. Setiap perbaikan dibuktikan dengan uji otomatis. Satu fitur belum dikerjakan, yaitu integrasi SIMRS dan SATUSEHAT; alasannya ada di 29.4.</p>
+  <h3>29.1 Prioritas tinggi: keselamatan dan ketepatan hasil</h3>
+  <table class="rekom">
+    <tr><th>Status</th><th>Temuan semula</th><th>Yang sudah dikerjakan</th></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Hasil alat untuk barcode tabung yang <b>tidak terdaftar</b> tetap masuk ke order.</td><td>Barcode harus cocok persis dengan tabung yang terdaftar. Barcode lain tidak mengisi hasil apa pun, dan pesannya masuk ke <i>Perlu tindakan</i> (Bab 9).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Hasil diterima untuk tabung yang <b>belum diterima lab</b>.</td><td>Hasil dari alat, dari tanya-jawab alat (host query), dan dari input manual ditolak bila tabung belum berstatus Diterima. Alat juga tidak mendapat daftar tes untuk tabung itu (Bab 7, 9, 10).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Laporan nilai kritis <b>tidak terikat pada nilainya</b>.</td><td>Laporan menyimpan nilai yang dilaporkan. Bila hasil kritis diubah atau dikoreksi, nilai baru wajib dilaporkan lagi sebelum verifikasi. Laporan lama diberi nilainya saat database diperbarui (Bab 10.1).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td><b>Read back</b> tidak wajib dan kotaknya tercentang dari awal.</td><td>Kotak read back kosong dari awal dan wajib untuk laporan lewat telepon atau langsung. Server juga menolak laporan seperti itu tanpa read back (Bab 10.1).</td></tr>
+  </table>
+  <h3>29.2 Prioritas sedang</h3>
+  <table class="rekom">
+    <tr><th>Status</th><th>Temuan semula</th><th>Yang sudah dikerjakan</th></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Port alat menerima sambungan dari <b>semua alamat</b>.</td><td>Daftar IP yang diizinkan per alat. Sambungan dari alamat lain ditutup dan dicatat di audit log, dan menu Alat lab memperingatkan port yang belum dibatasi (Bab 19).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td><b>Stabilitas sampel</b> tidak pernah diperiksa.</td><td>Penerimaan menahan tabung yang lewat batas: tolak dan minta sampel baru, atau tetap terima dengan catatan audit. Hasilnya bertanda <i>lewat stabilitas</i>, dan pesan alat memberi peringatan (Bab 7.2).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Tidak ada pengecekan <b>pasien ganda</b>.</td><td>Peringatan saat mendaftarkan pasien dengan NIK, atau nama dan tanggal lahir, yang sama. Menu Pasien ganda untuk menggabungkan data; order baru tidak bisa dibuat untuk data yang sudah digabung (Bab 5.3 dan 18.3).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Westgard hanya <b>per level</b>; tidak ada penelusuran hasil pasien setelah QC ditolak.</td><td>Aturan 2-2s dan R-4s antar level. Daftar hasil pasien sejak QC terakhir yang lulus terbuka otomatis saat QC ditolak (Bab 8).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Kasir bisa mencetak <b>hasil</b> lengkap.</td><td>Kasir hanya bisa mencetak hasil order yang sudah ditandai lunas (Bab 16).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Ganti password <b>tidak mengakhiri sesi lain</b>; tidak ada batas percobaan masuk per IP.</td><td>Sesi lain diakhiri saat password diganti. Satu komputer ditahan 15 menit setelah 20 kali gagal masuk, dan percobaan dengan username yang tidak ada juga tercatat di audit log (Bab 4).</td></tr>
+  </table>
+  <h3>29.3 Prioritas rendah</h3>
+  <table class="rekom">
+    <tr><th>Status</th><th>Temuan semula</th><th>Yang sudah dikerjakan</th></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>"Sesi Anda berakhir" muncul pada kunjungan pertama.</td><td>Pesan hanya muncul bila sesi benar-benar habis.</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Isian tanggal Inventory mengikuti bahasa browser.</td><td>Semua isian tanggal Inventory memakai pemilih tanggal yang sama dengan halaman lain, berformat hari-bulan-tahun.</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Akun tidak aktif hanya disaring, tidak pernah dinonaktifkan.</td><td>Akun selain Administrator yang melewati batas dinonaktifkan otomatis oleh tugas harian dan saat mencoba masuk. Mengaktifkan lagi memulai hitungan dari awal (Bab 20 dan 21).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Flag belum tentu dihitung ulang bila data pasien diubah.</td><td>Sudah diuji, dan memang tidak dihitung ulang. Kini flag hasil yang belum divalidasi dihitung ulang saat jenis kelamin atau tanggal lahir diubah; hasil terverifikasi yang flagnya berubah kembali menjadi draf (Bab 10).</td></tr>
+  </table>
+  <h3>29.4 Fitur tambahan</h3>
+  <table class="rekom">
+    <tr><th>Status</th><th>Fitur</th><th>Keterangan</th></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td><b>Dashboard</b> lab <span class="prioritas p-sedang">Sedang</span></td><td>Order hari ini, antrean per tahap, nilai kritis terbuka, QC, dan status alat dalam satu layar (Bab 17.1).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td>Pengukuran <b>TAT</b> <span class="prioritas p-sedang">Sedang</span></td><td>Median, 90%, terlama, dan persentase sesuai target per pemeriksaan untuk periode yang dipilih (Bab 17.2).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td><b>Laporan manajemen</b> <span class="prioritas p-sedang">Sedang</span></td><td>Volume per pemeriksaan dan per bulan, penolakan sampel per alasan, dan rekap nilai kritis dengan ketepatan waktu lapornya (Bab 17.3).</td></tr>
+    <tr><td><span class="st st-ok">Selesai</span></td><td><b>Status pembayaran</b> <span class="prioritas p-rendah">Rendah</span></td><td>Tandai lunas dan batalkan tanda lunas, tercatat di audit log, dan terkait dengan hak cetak kasir (Bab 16.1).</td></tr>
+    <tr><td><span class="st st-belum">Belum</span></td><td>Integrasi <b>SIMRS dan SATUSEHAT</b> <span class="prioritas p-tinggi">Tinggi</span></td><td>Belum dikerjakan karena membutuhkan tiga hal dari luar program: <b>spesifikasi antarmuka SIMRS</b> rumah sakit ini (format order masuk dan hasil keluar, cara autentikasi), <b>kredensial SATUSEHAT</b> milik fasilitas (client ID, client secret, ID organisasi) beserta akses sandbox untuk uji, dan <b>pemetaan kode LOINC</b> tiap pemeriksaan yang disetujui dokter Sp.PK. Tanpa ketiganya, integrasi hanya bisa ditebak dan berisiko mengirim data pasien yang salah. Fondasinya sudah ada: tabel antrean kirim <span class="kode">integrasi_outbox</span> dan kolom LOINC di master Pemeriksaan.</td></tr>
+  </table>
+  <h3>29.5 Yang perlu dilakukan saat memasang versi ini</h3>
+  <ul>
+    <li>Jalankan pembaruan database (migrasi 0011 dan 0012) sebelum aplikasi versi ini dipakai.</li>
+    <li>Isi <b>IP alat yang diizinkan</b> untuk setiap alat TCP_SERVER, dan tetap batasi port alat di firewall server.</li>
+    <li>Isi <b>Stabilitas (jam)</b> untuk setiap tipe spesimen dan <b>target TAT</b> untuk setiap pemeriksaan, supaya pengecekan stabilitas dan laporan TAT bermakna.</li>
+    <li>Buka menu <b>Pasien ganda</b> dan gabungkan data ganda lama setelah dicocokkan dengan SIMRS.</li>
+    <li>Pastikan tugas harian server (<span class="kode">lis-inventory-harian</span>) berjalan. Tugas ini kini juga menonaktifkan akun yang lama tidak dipakai.</li>
+    <li>Beri tahu petugas sampling dan analis bahwa tabung wajib discan di Penerimaan sebelum dimasukkan ke alat.</li>
+  </ul>
+  <div class="kotak oke"><span class="judul">Yang sudah baik</span>
+    <ul>
+      <li>Pemisahan tugas antara pengisi dan pemverifikasi, delta check, batas nilai mustahil, dan QC sebagai syarat validasi.</li>
+      <li>Hasil hanya masuk dari tabung yang terdaftar dan sudah diterima lab; laporan nilai kritis terikat pada nilainya.</li>
+      <li>Audit log berantai hash, verifikasi lembar hasil lewat QR dengan nama pasien disamarkan.</li>
+      <li>Password disimpan dengan argon2, kebijakan password, penguncian akun setelah 5 kali gagal, dan batas percobaan masuk per komputer.</li>
+      <li>Hasil yang sudah terkunci tidak pernah ditimpa oleh alat; nilai ganda atau bukan angka dari alat ditolak, dan pesan asli alat selalu disimpan.</li>
+      <li>350 uji otomatis backend, 37 uji frontend, dan uji alur lengkap di browser lulus.</li>
+    </ul>
+  </div>
+</section>
+
+</body>
+</html>

@@ -11,7 +11,7 @@ from lis.core.errors import AturanDilanggar, TidakDitemukan, TidakValid
 from lis.core.waktu import tanggal_lokal
 from lis.models import (
     Alat, Dokter, InstrumentMessage, Hasil, HasilRiwayat, LabKategori, LabOrder, LabOrderItem, LabTest, NilaiKritisLapor, Pasien,
-    PemberitahuanRevisi, Unit, User,
+    PemberitahuanRevisi, Spesimen, SpesimenTipe, Unit, User,
 )
 from lis.schemas.hasil import HasilBaris, HasilInput, Jumlah, OrderKerja, Sebelumnya
 from lis.services.flag import hitung_flag, parse_number
@@ -22,6 +22,18 @@ from lis.services.rumus import RumusTidakValid, evaluasi_rumus
 
 TERKUNCI = ("VERIFIKASI", "VALIDASI")
 KRITIS = ("LL", "HH")
+VIA_LISAN = ("TELEPON", "LANGSUNG")
+
+# Laporan nilai kritis berlaku untuk nilai yang dilaporkan. Bila nilainya berubah (hasil ulang, input ulang, koreksi),
+# nilai baru harus dilaporkan lagi; kembali ke nilai yang sudah pernah dilaporkan tidak perlu lapor ulang.
+dilapor = exists().where(NilaiKritisLapor.hasil_id == Hasil.id, NilaiKritisLapor.nilai == Hasil.nilai)
+
+
+def cek_read_back(lapor) -> None:
+    """Laporan lisan (telepon/langsung) wajib dibacakan ulang oleh penerima (read back)."""
+    if lapor.via in VIA_LISAN and lapor.read_back is not True:
+        raise AturanDilanggar("READ_BACK_WAJIB", "Laporan lewat telepon atau langsung wajib dibacakan ulang oleh "
+                              "penerima (read back). Minta penerima mengulang nilainya, lalu centang read back.")
 
 
 def pilihan_dari(t: LabTest) -> list[str]:
@@ -105,6 +117,37 @@ async def hitung_ulang(db: AsyncSession, k: _Konteks, baris: list[tuple[Hasil, L
             angka[t.kode] = h.nilai_numerik
 
 
+async def hitung_ulang_flag_pasien(db: AsyncSession, pasien_id: int, user: User) -> int:
+    """Data pasien (jenis kelamin/tanggal lahir) diubah: hitung ulang rujukan dan flag hasil yang belum divalidasi.
+    Hasil terverifikasi yang flag/rujukannya berubah dikembalikan ke DRAFT supaya diverifikasi ulang.
+    Hasil tervalidasi tidak disentuh (perubahan lewat koreksi dokter). Mengembalikan jumlah hasil yang berubah."""
+    await db.flush()
+    berubah = 0
+    for o in (await db.execute(select(LabOrder).where(LabOrder.pasien_id == pasien_id, LabOrder.status != "BATAL")
+                               .with_for_update())).scalars():
+        k = await konteks(db, o)
+        kembali = False
+        for h, t in await _hasil_order(db, o.id, kunci=True):
+            if h.status not in ("DRAFT", "VERIFIKASI") or h.nilai is None or t.tipe_hasil not in ("NUMERIK", "HITUNG"):
+                continue
+            lama = (h.flag, h.rujukan_teks)
+            await terapkan_nilai(db, k, h, t, h.nilai)
+            if (h.flag, h.rujukan_teks) == lama:
+                continue
+            berubah += 1
+            status_lama = h.status
+            if h.status == "VERIFIKASI":
+                h.status, h.verified_by, h.verified_at = "DRAFT", None, None
+                kembali = True
+            db.add(riwayat(h, h.nilai, status_lama, f"Flag dihitung ulang karena data pasien diubah "
+                                                    f"({lama[0] or '-'} -> {h.flag or '-'})", user))
+        if kembali and o.status == "VERIFIKASI":
+            o.status = "PROSES"
+    if berubah:
+        await catat_audit(db, user.id, "HITUNG_ULANG_FLAG", "pasien", pasien_id, {"jumlah": berubah})
+    return berubah
+
+
 async def perbarui_status_order_hasil(db: AsyncSession, o: LabOrder) -> None:
     if o.status in ("ORDER", "SAMPLING", "DITERIMA"):
         ada = (await db.execute(select(func.count()).where(Hasil.order_id == o.id, Hasil.status != "KOSONG"))).scalar()
@@ -124,6 +167,18 @@ async def simpan_hasil(db: AsyncSession, order_id: int, entri: list[HasilInput],
     if terkunci:
         raise AturanDilanggar("HASIL_TERKUNCI", f"Hasil sudah diverifikasi, tidak bisa diubah di sini: "
                               f"{', '.join(terkunci)}. Muat ulang halaman.")
+    tabung = {s.id: s for s in (await db.execute(select(Spesimen).where(Spesimen.order_id == o.id))).scalars()}
+    belum = {}
+    for e in entri:
+        h, t = peta[e.hasil_id]
+        s = tabung.get(h.spesimen_id)
+        if e.nilai is not None and e.nilai.strip() and e.nilai.strip() != (h.nilai or "") and s is not None \
+                and s.status != "DITERIMA":
+            belum.setdefault(s.barcode, []).append(t.kode)
+    if belum:
+        rinci = "; ".join(f"tabung {bc} untuk {', '.join(kode)}" for bc, kode in belum.items())
+        raise AturanDilanggar("TABUNG_BELUM_DITERIMA", f"Sampel belum diterima di lab: {rinci}. Scan tabung di menu "
+                              "Penerimaan dulu, baru isi hasil.", kode_tes=[x for v in belum.values() for x in v])
     k = await konteks(db, o)
     sekarang = datetime.now(UTC)
     butuh_alasan, mustahil, dikonfirmasi, terisi = [], [], [], []
@@ -190,10 +245,13 @@ def _delta(t: LabTest, h: Hasil, s: Sebelumnya | None) -> bool:
 async def baris_hasil(db: AsyncSession, order_id: int) -> list[HasilBaris]:
     o = await ambil_order(db, order_id)
     ui, uv, uval = aliased(User), aliased(User), aliased(User)
-    dilapor = exists().where(NilaiKritisLapor.hasil_id == Hasil.id)
+    lewat = (Hasil.nilai.is_not(None) & (Hasil.input_at - Spesimen.waktu_ambil
+                                         > func.make_interval(0, 0, 0, 0, SpesimenTipe.stabilitas_jam)))
     rows = (await db.execute(
-        select(Hasil, LabTest, LabKategori.nama, ui.nama, uv.nama, uval.nama, dilapor)
+        select(Hasil, LabTest, LabKategori.nama, ui.nama, uv.nama, uval.nama, dilapor, func.coalesce(lewat, False))
         .join(LabTest, LabTest.id == Hasil.test_id).join(LabKategori, LabKategori.id == LabTest.kategori_id)
+        .outerjoin(Spesimen, Spesimen.id == Hasil.spesimen_id)
+        .outerjoin(SpesimenTipe, SpesimenTipe.id == Spesimen.spesimen_tipe_id)
         .outerjoin(ui, ui.id == Hasil.input_by).outerjoin(uv, uv.id == Hasil.verified_by)
         .outerjoin(uval, uval.id == Hasil.validated_by)
         .where(Hasil.order_id == order_id)
@@ -217,9 +275,9 @@ async def baris_hasil(db: AsyncSession, order_id: int) -> list[HasilBaris]:
             rujukan_teks=h.rujukan_teks, metode=t.metode, status=h.status, sumber=h.sumber, catatan=h.catatan,
             input_by_nama=ni, verified_by_nama=nv, validated_by_nama=nval, sebelumnya=sebelum.get(t.id),
             delta=_delta(t, h, sebelum.get(t.id)),
-            kritis_dilaporkan=lapor, revisi=h.revisi,
+            kritis_dilaporkan=lapor, revisi=h.revisi, lewat_stabilitas=lwt,
         )
-        for h, t, kat, ni, nv, nval, lapor in rows
+        for h, t, kat, ni, nv, nval, lapor, lwt in rows
     ]
 
 
@@ -235,7 +293,7 @@ async def daftar_kerja(db: AsyncSession, tahap: str) -> list[OrderKerja]:
     kritis: dict[int, list[bool]] = {}
     sejak: dict[int, datetime] = {}  # nilai kritis belum dilapor paling lama per order
     for oid, lapor, waktu in await db.execute(
-        select(Hasil.order_id, exists().where(NilaiKritisLapor.hasil_id == Hasil.id), Hasil.input_at)
+        select(Hasil.order_id, dilapor, Hasil.input_at)
         .where(Hasil.order_id.in_(list(jumlah)), Hasil.flag.in_(KRITIS))
     ):
         kritis.setdefault(oid, []).append(lapor)
@@ -280,7 +338,7 @@ async def peringatan(db: AsyncSession) -> dict:
     batas = await angka(db, "batas_lapor_kritis_menit")
     belum = (select(Hasil.input_at).join(LabOrder, LabOrder.id == Hasil.order_id)
              .where(Hasil.flag.in_(KRITIS), Hasil.status != "KOSONG", LabOrder.status != "BATAL",
-                    ~exists().where(NilaiKritisLapor.hasil_id == Hasil.id)).subquery())
+                    ~dilapor).subquery())
     jml, telat = (await db.execute(select(
         func.count(), func.count().filter(belum.c.input_at <= func.now() - func.make_interval(0, 0, 0, 0, 0, batas))
     ).select_from(belum))).one()
@@ -346,8 +404,10 @@ def _wajib_status(baris, status: str, aksi: str) -> None:
                               f"{', '.join(salah)}. Muat ulang halaman.", kode_tes=salah)
 
 
-async def _sudah_dilapor(db: AsyncSession, hasil_id: int) -> bool:
-    return (await db.execute(select(exists().where(NilaiKritisLapor.hasil_id == hasil_id)))).scalar()
+async def _sudah_dilapor(db: AsyncSession, h: Hasil) -> bool:
+    """Nilai yang tersimpan sekarang sudah pernah dilaporkan."""
+    return (await db.execute(select(exists().where(
+        NilaiKritisLapor.hasil_id == h.id, NilaiKritisLapor.nilai == h.nilai)))).scalar()
 
 
 async def _status_semua(db: AsyncSession, order_id: int) -> set[str]:
@@ -380,7 +440,7 @@ async def verifikasi(db: AsyncSession, ids: list[int], user: User, delta_ditinja
     if delta and not delta_ditinjau:
         raise AturanDilanggar("DELTA_CHECK", f"Hasil berubah jauh dari pemeriksaan sebelumnya: {', '.join(delta)}. "
                               "Tinjau sampel dan kondisi klinis sebelum verifikasi.", kode_tes=delta)
-    belum = [t.kode for h, t in baris if h.flag in KRITIS and not await _sudah_dilapor(db, h.id)]
+    belum = [t.kode for h, t in baris if h.flag in KRITIS and not await _sudah_dilapor(db, h)]
     if belum:
         raise AturanDilanggar("KRITIS_BELUM_DILAPOR", f"Laporkan nilai kritis dulu sebelum verifikasi: {', '.join(belum)}.",
                               kode_tes=belum)
@@ -400,7 +460,8 @@ async def lapor_kritis(db: AsyncSession, hasil_id: int, data, user: User) -> int
     o, [(h, t)] = await _ambil_hasil(db, [hasil_id])
     if h.flag not in KRITIS:
         raise AturanDilanggar("BUKAN_KRITIS", f"{t.kode} bukan nilai kritis.")
-    db.add(NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id,
+    cek_read_back(data)
+    db.add(NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id, nilai=h.nilai,
                             **data.model_dump(exclude_none=True)))
     await catat_audit(db, user.id, "LAPOR_KRITIS", "hasil", h.id, {"no_lab": o.no_lab, "kode": t.kode})
     return o.id
@@ -451,11 +512,13 @@ async def koreksi(db: AsyncSession, hasil_id: int, nilai: str, alasan: str, lapo
         await terapkan_nilai(db, k, hh, tt, nilai_baru)
         if hh.nilai == lama:
             return False
-        if hh.flag in KRITIS and not await _sudah_dilapor(db, hh.id):
+        if hh.flag in KRITIS and not await _sudah_dilapor(db, hh):
             if lapor is None:
                 raise AturanDilanggar("KRITIS_BELUM_DILAPOR", f"Nilai baru {tt.kode} kritis. Sertakan laporan nilai kritis.",
                                       kode_tes=[tt.kode])
-            db.add(NilaiKritisLapor(hasil_id=hh.id, petugas_id=user.id, **lapor.model_dump(exclude_none=True)))
+            cek_read_back(lapor)
+            db.add(NilaiKritisLapor(hasil_id=hh.id, petugas_id=user.id, nilai=hh.nilai,
+                                    **lapor.model_dump(exclude_none=True)))
         hh.revisi += 1
         hh.validated_by, hh.validated_at = user.id, sekarang
         db.add(riwayat(hh, lama, "VALIDASI", alasan, user))

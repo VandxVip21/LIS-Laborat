@@ -43,7 +43,7 @@ async def test_alat_jalankan_dan_simulasi_mengisi_hasil(masuk):
     import asyncio
     import socket
 
-    from tests.conftest import buat_order_uji, hasil_order
+    from tests.conftest import buat_order_uji, hasil_order, terima_tabung
     from tests.test_alat_alur import _alat
 
     with socket.socket() as s:
@@ -51,6 +51,7 @@ async def test_alat_jalankan_dan_simulasi_mengisi_hasil(masuk):
         port = s.getsockname()[1]
     admin = await masuk("ADMIN")
     o = await buat_order_uji(await masuk("SAMPLING"))
+    await terima_tabung(await masuk("ANALIS"), o["id"])
     bc = {x["tipe_kode"]: x["barcode"] for x in o["spesimen"]}
     await _alat(admin, port=str(port))
     env = {**os.environ, "DATABASE_URL": TEST_DB}

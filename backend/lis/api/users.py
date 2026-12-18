@@ -1,3 +1,5 @@
+from datetime import UTC, datetime
+
 from fastapi import APIRouter, Depends
 from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -49,6 +51,8 @@ async def ubah(id: int, data: UserUbah, db: AsyncSession = Depends(get_db), u: U
         target.password_hash = hash_password(d.pop("password"))
         target.wajib_ganti_password = True
         await db.execute(delete(Sesi).where(Sesi.user_id == id))
+    if d.get("aktif") is True and not target.aktif:
+        target.aktif_sejak = datetime.now(UTC)  # patokan baru untuk penonaktifan otomatis
     for k, v in d.items():
         setattr(target, k, v)
     if d.get("aktif") is False:

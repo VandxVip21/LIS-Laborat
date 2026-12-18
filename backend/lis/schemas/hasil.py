@@ -33,6 +33,7 @@ class HasilBaris(BaseModel):
     delta: bool = False  # selisih dengan hasil sebelumnya melebihi delta_persen (temuan T11)
     kritis_dilaporkan: bool
     revisi: int
+    lewat_stabilitas: bool = False  # hasil diperiksa setelah batas stabilitas tabungnya lewat
 
 
 class HasilInput(BaseModel):

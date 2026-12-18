@@ -12,6 +12,7 @@ from lis.services import order as svc
 router = APIRouter(prefix="/order", tags=["order"])
 registrasi = butuh_peran("ADMIN", "SAMPLING", "ANALIS", "KASIR")
 pembatal = butuh_peran("ADMIN", "SAMPLING")
+kasir = butuh_peran("ADMIN", "KASIR")
 
 
 @router.get("", response_model=list[OrderRingkas])
@@ -36,6 +37,20 @@ async def buat(data: OrderBaru, db: AsyncSession = Depends(get_db), u: User = De
 @router.post("/{id}/batal", response_model=OrderDetail)
 async def batal(id: int, data: Alasan, db: AsyncSession = Depends(get_db), u: User = Depends(pembatal)):
     await svc.batal_order(db, id, data.alasan, u)
+    await db.commit()
+    return await svc.muat_detail(db, id)
+
+
+@router.post("/{id}/lunas", response_model=OrderDetail)
+async def lunas(id: int, db: AsyncSession = Depends(get_db), u: User = Depends(kasir)):
+    await svc.tandai_lunas(db, id, u)
+    await db.commit()
+    return await svc.muat_detail(db, id)
+
+
+@router.post("/{id}/batal-lunas", response_model=OrderDetail)
+async def batal_lunas(id: int, data: Alasan, db: AsyncSession = Depends(get_db), u: User = Depends(kasir)):
+    await svc.batal_lunas(db, id, data.alasan, u)
     await db.commit()
     return await svc.muat_detail(db, id)
 

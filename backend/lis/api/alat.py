@@ -48,6 +48,7 @@ async def status(db: AsyncSession = Depends(get_db), _=Depends(pembaca)):
     return [StatusAlat(id=a.id, nama=a.nama, merk=a.merk, profil=a.profil,
                        profil_nama=PROFIL[a.profil].nama if a.profil in PROFIL else None, protokol=a.protokol,
                        koneksi=a.koneksi, host=a.host, port=a.port, bidirectional=a.bidirectional, aktif=a.aktif,
+                       ip_diizinkan=a.ip_diizinkan,
                        status_koneksi=a.status_koneksi, status_ket=a.status_ket, status_waktu=a.status_waktu,
                        layanan_hidup=hidup(a.status_waktu), pesan_terakhir=terakhir.get(a.id),
                        perlu_tindakan=tindakan.get(a.id, 0), jumlah_mapping=mapping.get(a.id, 0))

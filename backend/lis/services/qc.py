@@ -56,7 +56,15 @@ async def input_hasil(db: AsyncSession, data, user: User) -> QcHasil:
     lama = [float(x) for x in (await db.execute(
         select(QcHasil.z_score).where(QcHasil.qc_material_id == m.id, QcHasil.z_score.is_not(None))
         .order_by(QcHasil.waktu.desc(), QcHasil.id.desc()).limit(9))).scalars()]
-    status, aturan = evaluasi(float(z), lama)
+    awal, akhir = rentang_hari(hari_ini())
+    lain: dict[int, float] = {}
+    for mid, zz in await db.execute(
+        select(QcHasil.qc_material_id, QcHasil.z_score).join(QcMaterial, QcMaterial.id == QcHasil.qc_material_id)
+        .where(QcMaterial.test_id == m.test_id, QcMaterial.alat_id == m.alat_id, QcMaterial.level != m.level,
+               QcHasil.z_score.is_not(None), QcHasil.waktu >= awal, QcHasil.waktu < akhir)
+        .order_by(QcHasil.qc_material_id, QcHasil.waktu.desc(), QcHasil.id.desc())):
+        lain.setdefault(mid, float(zz))
+    status, aturan = evaluasi(float(z), lama, list(lain.values()))
     h = QcHasil(qc_material_id=m.id, nilai=data.nilai, z_score=z, aturan_westgard=aturan, status=status,
                 tindakan=(data.tindakan or "").strip() or None, user_id=user.id)
     db.add(h)
@@ -64,6 +72,34 @@ async def input_hasil(db: AsyncSession, data, user: User) -> QcHasil:
     await catat_audit(db, user.id, "INPUT_QC", "qc_hasil", h.id, {"material": m.id, "status": status, "aturan": aturan})
     await inv_otomatis.aman(db, lambda: inv_otomatis.qc_dicatat(db, h, m, user.id))  # kontrol dan reagen terpakai
     return h
+
+
+async def hasil_pasien_terdampak(db: AsyncSession, qc_id: int) -> list[dict]:
+    """Hasil pasien pemeriksaan yang sama (alat sama atau input manual) sejak QC terakhir yang lulus sebelum QC
+    yang ditolak ini: kandidat untuk ditinjau ulang atau diperiksa ulang (CLSI C24)."""
+    from lis.models import Hasil, LabOrder, Pasien
+
+    q = await db.get(QcHasil, qc_id)
+    if q is None:
+        raise TidakDitemukan("TIDAK_DITEMUKAN", "Hasil QC tidak ditemukan.")
+    m = await db.get(QcMaterial, q.qc_material_id)
+    sejak = (await db.execute(
+        select(QcHasil.waktu).join(QcMaterial, QcMaterial.id == QcHasil.qc_material_id)
+        .where(QcMaterial.test_id == m.test_id, QcMaterial.alat_id == m.alat_id,
+               QcHasil.status.in_(("DITERIMA", "PERINGATAN")), QcHasil.waktu < q.waktu)
+        .order_by(QcHasil.waktu.desc()).limit(1))).scalar()
+    if sejak is None:
+        sejak = rentang_hari(hari_ini())[0]
+    rows = await db.execute(
+        select(Hasil, LabOrder.no_lab, Pasien.nama, LabTest.kode)
+        .join(LabOrder, LabOrder.id == Hasil.order_id).join(Pasien, Pasien.id == LabOrder.pasien_id)
+        .join(LabTest, LabTest.id == Hasil.test_id)
+        .where(Hasil.test_id == m.test_id, (Hasil.alat_id == m.alat_id) | Hasil.alat_id.is_(None),
+               Hasil.nilai.is_not(None), Hasil.input_at > sejak, LabOrder.status != "BATAL")
+        .order_by(Hasil.input_at))
+    return [{"hasil_id": h.id, "order_id": h.order_id, "no_lab": no_lab, "pasien_nama": nama, "kode": kode,
+             "nilai": h.nilai, "flag": h.flag, "status": h.status, "input_at": h.input_at}
+            for h, no_lab, nama, kode in rows]
 
 
 async def riwayat(db: AsyncSession, material_id: int, batas: int = 60) -> list[dict]:

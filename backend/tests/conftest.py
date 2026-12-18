@@ -165,7 +165,17 @@ async def hasil_order(c: httpx.AsyncClient, order_id: int) -> dict[str, dict]:
     return {h["kode"]: h for h in r.json()}
 
 
+async def terima_tabung(c: httpx.AsyncClient, order_id: int) -> None:
+    """Scan penerimaan semua tabung order yang belum diterima (hasil hanya boleh diisi dari tabung yang sudah di lab)."""
+    for sp in (await c.get(f"/order/{order_id}")).json()["spesimen"]:
+        if sp["status"] in ("MENUNGGU", "DIAMBIL"):
+            r = await c.post("/spesimen/terima", json={"barcode": sp["barcode"]})
+            assert r.status_code == 200, r.text
+
+
 async def isi(c: httpx.AsyncClient, order_id: int, nilai: dict[str, str | None], alasan: str | None = None):
+    """Analis mengisi hasil; tabung yang belum diterima discan dulu seperti alur kerja sebenarnya."""
+    await terima_tabung(c, order_id)
     baris = await hasil_order(c, order_id)
     entri = [{"hasil_id": baris[k]["id"], "nilai": v, **({"alasan": alasan} if alasan else {})}
              for k, v in nilai.items()]

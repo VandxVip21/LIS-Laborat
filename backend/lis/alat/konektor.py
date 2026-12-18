@@ -4,6 +4,7 @@ Port dari src/connector.js dan src/transport.js. Setiap pesan masuk dicatat ment
 bisa diproses ulang dari menu Alat), lalu di-parse dan disimpan. Pesan dalam satu sambungan diproses berurutan.
 """
 import asyncio
+import ipaddress
 import logging
 import socket
 import threading
@@ -19,6 +20,7 @@ from lis.alat.astm import AstmLink, balasan_query, parse_astm
 from lis.alat.hl7 import MllpLink, buat_ack, parse_hl7
 from lis.alat.profil import profil_untuk
 from lis.alat.simpan import daftar_kerja, proses_pesan
+from lis.core.audit import catat_audit
 from lis.core.db import SessionLocal
 from lis.models import Alat, InstrumentMessage
 
@@ -36,10 +38,24 @@ class KonfigAlat:
     port: str | None
     bidirectional: bool
     profil: str | None
+    ip_diizinkan: str | None = None
 
     @classmethod
     def dari(cls, a: Alat) -> "KonfigAlat":
-        return cls(a.id, a.nama, a.protokol, a.koneksi, a.host, a.port, a.bidirectional, a.profil)
+        return cls(a.id, a.nama, a.protokol, a.koneksi, a.host, a.port, a.bidirectional, a.profil, a.ip_diizinkan)
+
+    def boleh(self, ip: str | None) -> bool:
+        """IP pengirim termasuk daftar yang diizinkan (daftar kosong = semua boleh)."""
+        if not self.ip_diizinkan:
+            return True
+        try:
+            alamat = ipaddress.ip_address(ip or "")
+        except ValueError:
+            return False
+        if alamat.version == 6 and alamat.ipv4_mapped:
+            alamat = alamat.ipv4_mapped
+        return any(alamat in ipaddress.ip_network(x.strip(), strict=False)
+                   for x in self.ip_diizinkan.split(",") if x.strip())
 
     @property
     def hl7(self) -> bool:
@@ -168,6 +184,12 @@ class Konektor:
 
     async def _klien_masuk(self, reader: asyncio.StreamReader, writer: asyncio.StreamWriter) -> None:
         asal = writer.get_extra_info("peername")
+        if not self.cfg.boleh(asal[0] if asal else None):
+            writer.close()
+            self._log.warning("%s: sambungan dari %s ditolak (bukan IP alat yang diizinkan)", self.cfg.nama,
+                              asal[0] if asal else "?")
+            self._latar(self._catat_tolak(asal[0] if asal else None))
+            return
         sock = writer.get_extra_info("socket")
         if sock is not None:
             sock.setsockopt(socket.SOL_SOCKET, socket.SO_KEEPALIVE, 1)
@@ -182,6 +204,15 @@ class Konektor:
             writer.close()
             if not self._writer_aktif and not self._henti.is_set():
                 self._status("MENUNGGU", f"Menunggu alat di port {self.port}")
+
+    async def _catat_tolak(self, ip: str | None) -> None:
+        try:
+            async with SessionLocal() as db:
+                await catat_audit(db, None, "ALAT_SAMBUNGAN_DITOLAK", "alat", self.cfg.id,
+                                  {"alat": self.cfg.nama, "ip": ip}, ip=ip)
+                await db.commit()
+        except Exception as e:
+            self._log.warning("Gagal mencatat sambungan yang ditolak: %s", e)
 
     async def _klien_keluar(self) -> None:
         tujuan = f"{self.cfg.host}:{self.cfg.port}"

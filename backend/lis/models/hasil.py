@@ -63,6 +63,7 @@ class NilaiKritisLapor(Base):
     __table_args__ = (pilihan("via", ("TELEPON", "WA", "LANGSUNG", "SISTEM")),)
     id: Mapped[int] = mapped_column(BigInteger, primary_key=True)
     hasil_id: Mapped[int] = mapped_column(ForeignKey("hasil.id", ondelete="CASCADE"), index=True)
+    nilai: Mapped[str | None] = mapped_column(String(100))  # nilai yang dilaporkan; nilai lain wajib dilapor ulang
     dilaporkan_ke: Mapped[str] = mapped_column(String(100))
     via: Mapped[str] = mapped_column(String(10))
     read_back: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")

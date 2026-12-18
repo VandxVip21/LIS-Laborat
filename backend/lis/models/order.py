@@ -39,6 +39,9 @@ class LabOrder(Base):
     created_by: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     dibatalkan_oleh: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
     alasan_batal: Mapped[str | None] = mapped_column(String(255))
+    # Status bayar ditandai kasir; kasir hanya boleh mencetak hasil order yang sudah lunas/dijamin.
+    lunas_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    lunas_oleh: Mapped[int | None] = mapped_column(ForeignKey("users.id"))
 
 
 class LabOrderItem(Base):

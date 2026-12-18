@@ -1,8 +1,9 @@
 from datetime import datetime
 from decimal import Decimal
-from typing import Literal
+import ipaddress
+from typing import Annotated, Literal
 
-from pydantic import BaseModel, ConfigDict, Field, computed_field
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, computed_field
 
 from lis.alat.profil import PROFIL
 
@@ -133,6 +134,22 @@ class RujukanBaca(_Baca, RujukanTulis):
 # --- Alat ---
 KodeProfil = Literal[tuple(PROFIL)]  # type: ignore[valid-type]
 
+
+def _daftar_ip(v: str) -> str | None:
+    """'192.168.1.10, 192.168.1.0/24' -> dinormalkan; kosong = semua alamat boleh menyambung."""
+    if len(v) > 255:
+        raise ValueError("Daftar IP terlalu panjang (maks. 255 karakter).")
+    bagian = [x for x in v.replace(";", ",").replace(" ", ",").split(",") if x]
+    try:
+        return ", ".join(str(ipaddress.ip_network(x, strict=False)).removesuffix("/32").removesuffix("/128")
+                         for x in bagian) or None
+    except ValueError as e:
+        raise ValueError(f"Alamat IP tidak valid: {e}") from None
+
+
+# Validator di dalam union (bukan Annotated terluar) supaya ikut terbawa ke skema PUT parsial (_parsial).
+DaftarIp = Annotated[str, AfterValidator(_daftar_ip)] | None
+
 class AlatTulis(BaseModel):
     nama: str = Field(min_length=1, max_length=100)
     merk: str | None = None
@@ -143,6 +160,7 @@ class AlatTulis(BaseModel):
     bidirectional: bool = False
     aktif: bool = True
     profil: KodeProfil | None = None  # Literal, bukan validator: ikut terbawa ke skema PUT parsial
+    ip_diizinkan: DaftarIp = None  # TCP_SERVER: hanya IP/jaringan ini yang boleh mengirim hasil
 
 
 class AlatBaca(_Baca, AlatTulis):

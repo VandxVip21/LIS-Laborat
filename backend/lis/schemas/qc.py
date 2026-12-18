@@ -43,3 +43,15 @@ class QcBaca(BaseModel):
     tindakan: str | None
     user_nama: str
     waktu: datetime
+
+
+class HasilTerdampak(BaseModel):
+    hasil_id: int
+    order_id: int
+    no_lab: str
+    pasien_nama: str
+    kode: str
+    nilai: str | None
+    flag: str | None
+    status: str
+    input_at: datetime | None

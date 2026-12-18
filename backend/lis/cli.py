@@ -91,6 +91,19 @@ async def _inventory_harian() -> int:
     return 0
 
 
+async def _akun_harian() -> int:
+    """Nonaktifkan akun non-ADMIN yang melewati batas tidak aktif (pengaturan batas_akun_tidak_aktif_hari)."""
+    from lis.core.db import SessionLocal, engine
+    from lis.services.akun import nonaktifkan_tidak_aktif
+
+    async with SessionLocal() as s:
+        akun = await nonaktifkan_tidak_aktif(s)
+        await s.commit()
+    await engine.dispose()
+    print(f"akun dinonaktifkan: {', '.join(akun) if akun else 'tidak ada'}")
+    return 0
+
+
 async def _alat_jalankan(alat_ids: list[int] | None, host: str) -> None:
     import logging
     import signal
@@ -165,7 +178,11 @@ def main(argv: list[str] | None = None) -> None:
     al.add_parser("profil", help="daftar profil alat yang tersedia")
     inv = sub.add_parser("inventory", help="inventory laboratorium").add_subparsers(dest="aksi", required=True)
     inv.add_parser("harian", help="tandai batch/vial kedaluwarsa dan cetak ringkasan peringatan (jalankan tiap pagi)")
+    ak = sub.add_parser("akun", help="pengelolaan akun").add_subparsers(dest="aksi", required=True)
+    ak.add_parser("nonaktifkan-lama", help="nonaktifkan akun yang lama tidak dipakai (jalankan tiap hari)")
     a = p.parse_args(argv)
+    if a.perintah == "akun":
+        sys.exit(asyncio.run(_akun_harian()))
     if a.perintah == "inventory":
         sys.exit(asyncio.run(_inventory_harian()))
     if a.perintah == "alat":

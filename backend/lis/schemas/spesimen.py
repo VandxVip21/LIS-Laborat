@@ -5,15 +5,19 @@ from pydantic import BaseModel, Field, model_validator
 
 from lis.schemas.order import SpesimenBaca
 
-ALASAN_TOLAK = ("HEMOLISIS", "LIPEMIK", "VOLUME_KURANG", "LABEL_SALAH", "LAINNYA")
+ALASAN_TOLAK = ("HEMOLISIS", "LIPEMIK", "VOLUME_KURANG", "LABEL_SALAH", "LEWAT_STABILITAS", "LAINNYA")
 
 
 class Scan(BaseModel):
     barcode: str = Field(min_length=1, max_length=60)
 
 
+class Terima(Scan):
+    konfirmasi_stabilitas: bool = False  # sampel lewat batas stabilitas tetap diterima (dicatat di audit)
+
+
 class Tolak(Scan):
-    alasan: Literal["HEMOLISIS", "LIPEMIK", "VOLUME_KURANG", "LABEL_SALAH", "LAINNYA"]
+    alasan: Literal["HEMOLISIS", "LIPEMIK", "VOLUME_KURANG", "LABEL_SALAH", "LEWAT_STABILITAS", "LAINNYA"]
     keterangan: str | None = Field(None, max_length=80)
 
     @model_validator(mode="after")

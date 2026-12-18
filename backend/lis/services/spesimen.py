@@ -3,6 +3,7 @@ from datetime import UTC, datetime, timedelta
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from lis.core.audit import catat_audit
 from lis.core.errors import AturanDilanggar, TidakDitemukan
 from lis.core.waktu import hari_ini
 from lis.models import Hasil, HasilRiwayat, LabOrder, Pasien, Spesimen, SpesimenTipe, Unit, User
@@ -76,10 +77,30 @@ async def ambil(db: AsyncSession, barcode: str, user: User) -> Spesimen:
     return s
 
 
-async def terima(db: AsyncSession, barcode: str, user: User) -> Spesimen:
+def umur_jam(s: Spesimen, sampai: datetime | None = None) -> float | None:
+    if s.waktu_ambil is None:
+        return None
+    return ((sampai or datetime.now(UTC)) - s.waktu_ambil).total_seconds() / 3600
+
+
+def lewat_stabilitas(s: Spesimen, t: SpesimenTipe, sampai: datetime | None = None) -> bool:
+    umur = umur_jam(s, sampai)
+    return bool(t.stabilitas_jam) and umur is not None and umur > t.stabilitas_jam
+
+
+async def terima(db: AsyncSession, barcode: str, user: User, konfirmasi_stabilitas: bool = False) -> Spesimen:
     s, o = await _cari(db, barcode, kunci=True)
     if s.status not in ("MENUNGGU", "DIAMBIL"):
         raise _status_salah(s, "diterima")
+    t = await db.get(SpesimenTipe, s.spesimen_tipe_id)
+    if lewat_stabilitas(s, t):
+        if not konfirmasi_stabilitas:
+            raise AturanDilanggar(
+                "LEWAT_STABILITAS", f"Tabung {s.barcode} diambil {umur_jam(s):.0f} jam lalu, melewati batas stabilitas "
+                f"{t.nama} ({t.stabilitas_jam} jam). Sebaiknya tolak dan minta sampel baru; terima hanya bila sampel "
+                "disimpan sesuai syarat.", umur_jam=round(umur_jam(s), 1), batas_jam=t.stabilitas_jam)
+        await catat_audit(db, user.id, "TERIMA_LEWAT_STABILITAS", "spesimen", s.id,
+                          {"barcode": s.barcode, "umur_jam": round(umur_jam(s), 1), "batas_jam": t.stabilitas_jam})
     sekarang = datetime.now(UTC)
     if s.status == "MENUNGGU":
         s.waktu_ambil, s.petugas_ambil = sekarang, user.id

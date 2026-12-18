@@ -6,7 +6,7 @@ from lis.core.auth import butuh_peran
 from lis.core.db import get_db
 from lis.core.errors import TidakDitemukan
 from lis.models import QcMaterial, User
-from lis.schemas.qc import MaterialBaca, MaterialTulis, QcBaca, QcInput
+from lis.schemas.qc import HasilTerdampak, MaterialBaca, MaterialTulis, QcBaca, QcInput
 from lis.services import qc as svc
 
 router = APIRouter(prefix="/qc", tags=["qc"])
@@ -48,6 +48,12 @@ async def ubah(id: int, data: MaterialTulis, db: AsyncSession = Depends(get_db),
 @router.get("/hasil", response_model=list[QcBaca])
 async def riwayat(material_id: int, db: AsyncSession = Depends(get_db), _=Depends(lab)):
     return await svc.riwayat(db, material_id)
+
+
+@router.get("/hasil/{id}/hasil-pasien", response_model=list[HasilTerdampak])
+async def hasil_pasien(id: int, db: AsyncSession = Depends(get_db), _=Depends(lab)):
+    """Hasil pasien sejak QC terakhir yang lulus, untuk ditinjau setelah QC ditolak."""
+    return await svc.hasil_pasien_terdampak(db, id)
 
 
 @router.post("/hasil", response_model=QcBaca, status_code=201)

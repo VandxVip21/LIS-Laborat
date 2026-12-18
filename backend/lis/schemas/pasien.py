@@ -31,6 +31,7 @@ class _PasienData(BaseModel):
 class PasienBaru(_PasienData):
     no_rm: str | None = Field(None, max_length=15)
     luar: bool = False
+    konfirmasi_baru: bool = False  # sudah dicek: pasien mirip yang ditemukan memang orang lain
 
     @model_validator(mode="after")
     def _rm_atau_luar(self):
@@ -39,6 +40,11 @@ class PasienBaru(_PasienData):
         if self.luar:
             self.no_rm = None
         return self
+
+
+class Gabung(BaseModel):
+    ke_id: int
+    alasan: str = Field(min_length=1, max_length=255)
 
 
 class PasienUbah(BaseModel):

@@ -10,7 +10,7 @@ from lis.alat.konektor import KonfigAlat, Konektor
 from lis.alat.simulator import kirim_astm, kirim_hl7
 from lis.core.db import SessionLocal
 from lis.models import Alat
-from tests.conftest import buat_order_uji, hasil_order, id_tes, isi
+from tests.conftest import buat_order_uji, hasil_order, id_tes, isi, terima_tabung
 
 PETA_SYSMEX = [("WBC", "WBC"), ("HGB", "HGB"), ("HCT", "HCT"), ("PLT", "PLT")]
 
@@ -45,11 +45,14 @@ async def jalankan():
         await k.berhenti()
 
 
-async def _siap(masuk, kode=("DL", "GDS")):
+async def _siap(masuk, kode=("DL", "GDS"), terima=True):
     admin = await masuk("ADMIN")
     o = await buat_order_uji(await masuk("SAMPLING"), kode)
     bc = {s["tipe_kode"]: s["barcode"] for s in o["spesimen"]}
-    return admin, await masuk("ANALIS"), o, bc
+    a = await masuk("ANALIS")
+    if terima:
+        await terima_tabung(a, o["id"])
+    return admin, a, o, bc
 
 
 async def _pesan(db, alat_id=None) -> list[dict]:
@@ -295,3 +298,66 @@ async def test_status_koneksi_tercatat(masuk, jalankan, db):
     await k.tulis_status()
     st = (await db.execute(select(Alat.status_koneksi, Alat.status_ket).where(Alat.id == aid))).one()
     assert st.status_koneksi == "MENUNGGU" and str(k.port) in st.status_ket
+
+
+DL = ("HGB", "WBC", "HCT", "PLT")
+
+
+async def test_barcode_tabung_tidak_terdaftar_tidak_mengisi_hasil(masuk, jalankan, db):
+    admin, a, o, bc = await _siap(masuk)
+    k = await jalankan(await _alat(admin))
+    await _kirim(k, contoh.astm_sysmex(f"{o['no_lab']}-09"))
+    h = await hasil_order(a, o["id"])
+    assert [h[x]["status"] for x in DL] == ["KOSONG"] * 4
+    [m] = await _pesan(db)
+    assert m["status_parse"] == "TIDAK_DIKENAL" and m["perlu_tindakan"] is True
+
+
+async def test_host_query_barcode_tabung_tidak_terdaftar_tanpa_tes(masuk, jalankan):
+    admin, a, o, bc = await _siap(masuk)
+    k = await jalankan(await _alat(admin))
+    balas = await _kirim(k, contoh.astm_query(f"{o['no_lab']}-09"), tunggu_balasan=True)
+    o_rec = [x for x in balas.split("\r") if x.startswith("O|")][0].split("|")
+    assert o_rec[4] == ""
+
+
+async def test_tabung_belum_diterima_lab_tidak_mengisi_hasil(masuk, jalankan, db):
+    admin, a, o, bc = await _siap(masuk, terima=False)
+    k = await jalankan(await _alat(admin))
+    await _kirim(k, contoh.astm_sysmex(bc["EDTA"]))
+    h = await hasil_order(a, o["id"])
+    assert [h[x]["status"] for x in DL] == ["KOSONG"] * 4
+    [m] = await _pesan(db)
+    assert m["perlu_tindakan"] is True
+    alasan = [x["alasan"] for x in m["rincian"][0]["dilewati"] if x["tindakan"]]
+    assert any("belum diterima" in x for x in alasan), alasan
+    assert (await db.execute(text("SELECT status FROM lab_order WHERE id=:o"), {"o": o["id"]})).scalar() == "ORDER"
+
+
+async def test_hasil_tabung_belum_diterima_masuk_setelah_diterima_dan_diproses_ulang(masuk, jalankan, db):
+    admin, a, o, bc = await _siap(masuk, terima=False)
+    k = await jalankan(await _alat(admin))
+    await _kirim(k, contoh.astm_sysmex(bc["EDTA"]))
+    [m] = await _pesan(db)
+    await terima_tabung(a, o["id"])
+    r = await a.post(f"/alat/pesan/{m['id']}/proses-ulang")
+    assert r.status_code == 200, r.text
+    assert (await hasil_order(a, o["id"]))["HGB"]["nilai"] == "12.4"
+
+
+async def test_no_lab_saja_dengan_tabung_belum_diterima_tidak_mengisi_hasil(masuk, jalankan, db):
+    admin, a, o, bc = await _siap(masuk, terima=False)
+    k = await jalankan(await _alat(admin))
+    await _kirim(k, contoh.astm_sysmex(o["no_lab"]))
+    h = await hasil_order(a, o["id"])
+    assert [h[x]["status"] for x in DL] == ["KOSONG"] * 4
+    [m] = await _pesan(db)
+    assert m["perlu_tindakan"] is True
+
+
+async def test_host_query_tabung_belum_diterima_tanpa_tes(masuk, jalankan):
+    admin, a, o, bc = await _siap(masuk, terima=False)
+    k = await jalankan(await _alat(admin))
+    balas = await _kirim(k, contoh.astm_query(bc["EDTA"]), tunggu_balasan=True)
+    o_rec = [x for x in balas.split("\r") if x.startswith("O|")][0].split("|")
+    assert o_rec[4] == ""

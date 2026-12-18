@@ -24,6 +24,10 @@ class TidakValid(AturanDilanggar):
     status_code = 422
 
 
+class TerlaluBanyak(AturanDilanggar):
+    status_code = 429
+
+
 def pasang_handler(app: FastAPI) -> None:
     from sqlalchemy.exc import IntegrityError
 

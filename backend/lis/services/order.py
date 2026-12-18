@@ -43,8 +43,12 @@ async def _parameter(db: AsyncSession, tes: list[LabTest]) -> list[tuple[LabTest
 
 
 async def buat_order(db: AsyncSession, data: OrderBaru, user: User) -> LabOrder:
-    if await db.get(Pasien, data.pasien_id) is None:
+    pasien = await db.get(Pasien, data.pasien_id)
+    if pasien is None:
         raise TidakDitemukan("TIDAK_DITEMUKAN", "Pasien tidak ditemukan.")
+    if pasien.digabung_ke is not None:
+        raise AturanDilanggar("PASIEN_DIGABUNG", f"Data pasien {pasien.no_rm} sudah digabung ke pasien lain. "
+                              "Cari pasiennya lagi dan pakai data yang aktif.")
     if len(set(data.test_ids)) != len(data.test_ids):
         raise AturanDilanggar("PEMERIKSAAN_GANDA", "Pemeriksaan yang sama dipilih lebih dari sekali.")
     peta = {t.id: t for t in (await db.execute(select(LabTest).where(LabTest.id.in_(data.test_ids)))).scalars()}
@@ -101,6 +105,24 @@ async def batal_order(db: AsyncSession, order_id: int, alasan: str, user: User) 
     return o
 
 
+async def tandai_lunas(db: AsyncSession, order_id: int, user: User) -> None:
+    o = await ambil_order(db, order_id, kunci=True)
+    if o.status == "BATAL":
+        raise AturanDilanggar("ORDER_BATAL", f"Order {o.no_lab} sudah dibatalkan.")
+    if o.lunas_at is not None:
+        raise AturanDilanggar("SUDAH_LUNAS", f"Order {o.no_lab} sudah ditandai lunas.")
+    o.lunas_at, o.lunas_oleh = datetime.now(UTC), user.id
+    await catat_audit(db, user.id, "TANDAI_LUNAS", "lab_order", o.id, {"no_lab": o.no_lab})
+
+
+async def batal_lunas(db: AsyncSession, order_id: int, alasan: str, user: User) -> None:
+    o = await ambil_order(db, order_id, kunci=True)
+    if o.lunas_at is None:
+        raise AturanDilanggar("BELUM_LUNAS", f"Order {o.no_lab} belum ditandai lunas.")
+    o.lunas_at = o.lunas_oleh = None
+    await catat_audit(db, user.id, "BATAL_LUNAS", "lab_order", o.id, {"no_lab": o.no_lab, "alasan": alasan})
+
+
 async def batal_item(db: AsyncSession, item_id: int, alasan: str, user: User) -> LabOrder:
     item = await db.get(LabOrderItem, item_id)
     if item is None:
@@ -155,7 +177,8 @@ async def muat_detail(db: AsyncSession, order_id: int) -> OrderDetail:
         sumber=o.sumber, tgl_order=o.tgl_order, tgl_selesai=o.tgl_selesai, pasien=PasienBaca.model_validate(pasien),
         dokter=await ref(Dokter, o.dokter_pengirim_id), unit=await ref(Unit, o.unit_id),
         penjamin=await ref(Penjamin, o.penjamin_id), diagnosa_klinis=o.diagnosa_klinis, catatan=o.catatan,
-        alasan_batal=o.alasan_batal, total_harga=sum((i.harga for i in items if i.status == "AKTIF"), start=0),
+        alasan_batal=o.alasan_batal, lunas_at=o.lunas_at,
+        lunas_oleh=(await db.get(User, o.lunas_oleh)).nama if o.lunas_oleh else None, total_harga=sum((i.harga for i in items if i.status == "AKTIF"), start=0),
         items=items, spesimen=spesimen,
     )
 
@@ -192,6 +215,6 @@ async def daftar_order(db: AsyncSession, tanggal=None, status=None, prioritas=No
         stmt = stmt.where(LabOrder.unit_id == unit_id)
     return [
         OrderRingkas(id=o.id, no_lab=o.no_lab, status=o.status, prioritas=o.prioritas, tgl_order=o.tgl_order,
-                     pasien_nama=nama, no_rm=rm, unit_nama=unit, pemeriksaan=pem or "")
+                     pasien_nama=nama, no_rm=rm, unit_nama=unit, pemeriksaan=pem or "", lunas=o.lunas_at is not None)
         for o, nama, rm, unit, pem in await db.execute(stmt)
     ]

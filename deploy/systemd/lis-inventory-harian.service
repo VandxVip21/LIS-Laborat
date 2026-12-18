@@ -1,5 +1,5 @@
 [Unit]
-Description=LIS Laborat tugas harian inventory (tandai kedaluwarsa, ringkasan peringatan)
+Description=LIS Laborat tugas harian (inventory kedaluwarsa, ringkasan peringatan, akun tidak aktif)
 After=postgresql.service
 
 [Service]
@@ -9,6 +9,7 @@ Group=lis
 WorkingDirectory=/opt/lis/backend
 EnvironmentFile=/opt/lis/backend/.env
 ExecStart=/opt/lis/backend/.venv/bin/python -m lis.cli inventory harian
+ExecStart=/opt/lis/backend/.venv/bin/python -m lis.cli akun nonaktifkan-lama
 NoNewPrivileges=true
 PrivateTmp=true
 ProtectSystem=strict

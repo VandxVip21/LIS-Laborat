@@ -5,7 +5,9 @@ sehingga hasil dari alat dan dari ketikan analis tidak pernah berbeda perlakuan.
 (semuanya demi akurasi; yang ditolak tidak pernah ditulis dan pesannya ditandai "perlu tindakan"):
   - nilai di luar batas mustahil, nilai bukan angka, dan dua nilai berbeda untuk satu parameter tidak disimpan;
   - barcode tabung lain (mis. tabung serum di alat hematologi) tidak mengisi parameter tabung EDTA;
-  - spesimen yang ditolak dan order yang batal tidak diisi;
+  - barcode harus persis barcode tabung, no lab, atau no order yang terdaftar (tabung "-09" yang tidak ada tidak
+    diterjemahkan ke ordernya);
+  - spesimen yang ditolak, tabung yang belum diterima di lab, dan order yang batal tidak diisi;
   - hasil terverifikasi tidak ditimpa, dan bila alat mengirim nilai berbeda, pesannya ditandai.
 """
 import re
@@ -30,6 +32,7 @@ from lis.models import (
     Pasien,
     Role,
     Spesimen,
+    SpesimenTipe,
     User,
 )
 from lis.services.flag import parse_number
@@ -76,7 +79,10 @@ class Temuan:
 
 
 async def cari_order(db: AsyncSession, kandidat: list[str]) -> Temuan:
-    """Barcode tabung (mis. 2612130001-01) -> order + tabungnya. Bila alat hanya kirim no lab/no order, cari order."""
+    """Barcode tabung (mis. 2612130001-01) -> order + tabungnya. Bila alat hanya kirim no lab/no order, cari order.
+
+    Hanya kecocokan persis. Barcode tabung yang tidak terdaftar (mis. 2612130001-09) tidak dipotong menjadi no lab:
+    tabung itu tidak pernah dicetak untuk order ini, jadi hasilnya tidak boleh masuk ke pasien tersebut."""
     for k in kandidat:
         k = k.strip()
         if not k:
@@ -84,9 +90,8 @@ async def cari_order(db: AsyncSession, kandidat: list[str]) -> Temuan:
         s = (await db.execute(select(Spesimen).where(Spesimen.barcode == k))).scalar_one_or_none()
         if s is not None:
             return Temuan(await db.get(LabOrder, s.order_id), s, k)
-        no_lab = re.split(r"[-_ ]", k)[0]
         o = (await db.execute(select(LabOrder).where(
-            or_(LabOrder.no_lab.in_({k, no_lab}), LabOrder.no_order == k)).limit(1))).scalar_one_or_none()
+            or_(LabOrder.no_lab == k, LabOrder.no_order == k)).limit(1))).scalar_one_or_none()
         if o is not None:
             return Temuan(o, None, k)
     return Temuan()
@@ -110,6 +115,12 @@ def _tampilan(t: LabTest, nilai: str) -> str:
     """Nilai seperti yang akan tersimpan, untuk dibandingkan dengan hasil yang sudah terkunci."""
     p = parse_number(nilai) if t.tipe_hasil in ("NUMERIK", "HITUNG") else None
     return format_angka(p[0], t.desimal, p[1]) if p else nilai
+
+
+def _belum_diterima(s: Spesimen) -> str:
+    if s.status == "DITOLAK":
+        return f"tabung {s.barcode} sudah ditolak; hasil tidak disimpan"
+    return f"tabung {s.barcode} belum diterima di lab; scan di menu Penerimaan lalu proses ulang pesan ini"
 
 
 def _rincian(sp: SpesimenAlat) -> dict:
@@ -138,7 +149,12 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
         r.update(status="DITOLAK", tindakan=True)
         lewati("*", f"spesimen {tm.spesimen.barcode} sudah ditolak ({tm.spesimen.alasan_tolak or 'tanpa alasan'})", True)
         return r
+    if tm.spesimen is not None and tm.spesimen.status != "DITERIMA":
+        r.update(status="DITOLAK", tindakan=True)
+        lewati("*", _belum_diterima(tm.spesimen), True)
+        return r
 
+    tabung = {s.id: s for s in (await db.execute(select(Spesimen).where(Spesimen.order_id == o.id))).scalars()}
     peta = await peta_alat(db, alat.id)
     baris = await _hasil_order(db, o.id, kunci=True)
     per_tes = {t.id: (h, t) for h, t in baris}
@@ -186,6 +202,14 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
             lewati(kode, f"barcode tabung lain: {t.kode} diperiksa dari tabung {asal.barcode}, "
                          f"bukan {tm.spesimen.barcode}", True)
             continue
+        sid = h.spesimen_id or (tm.spesimen.id if tm.spesimen is not None else None)
+        if sid is not None and tabung[sid].status != "DITERIMA":
+            lewati(kode, _belum_diterima(tabung[sid]), True)
+            continue
+        if sid is None and o.status in ("ORDER", "SAMPLING"):
+            lewati(kode, "sampel order ini belum diterima di lab; scan tabung di menu Penerimaan lalu proses ulang "
+                         "pesan ini", True)
+            continue
         if not nilai:
             lewati(kode, "nilai kosong", False)
             continue
@@ -224,6 +248,14 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
         r["tersimpan"].append({"kode": kode, "test": t.kode, "nilai": h.nilai, "flag": h.flag,
                                "berubah": lama is not None and lama != h.nilai})
 
+    if tm.spesimen is not None and r["tersimpan"]:
+        from lis.services.spesimen import lewat_stabilitas, umur_jam
+
+        tipe = await db.get(SpesimenTipe, tm.spesimen.spesimen_tipe_id)
+        if lewat_stabilitas(tm.spesimen, tipe):
+            lewati("*", f"peringatan: sampel diperiksa {umur_jam(tm.spesimen):.0f} jam setelah diambil, lewat batas "
+                        f"stabilitas {tipe.nama} ({tipe.stabilitas_jam} jam); hasil disimpan, tinjau sebelum verifikasi",
+                   True)
     if r["tersimpan"]:
         await hitung_ulang(db, k, baris, sistem)
         await perbarui_status_order_hasil(db, o)
@@ -294,8 +326,10 @@ async def daftar_kerja(db: AsyncSession, alat: Alat, kandidat: list[str]) -> dic
     hasil = {"barcode": tm.cocok or (kandidat[0] if kandidat else ""), "ditemukan": False, "kode": [], "pasien": None}
     if tm.order is None or tm.order.status == "BATAL":
         return hasil
-    if tm.spesimen is not None and tm.spesimen.status == "DITOLAK":
-        return hasil
+    if tm.spesimen is not None and tm.spesimen.status != "DITERIMA":
+        return hasil  # tabung ditolak atau belum discan di Penerimaan: jangan beri alat daftar kerja
+    tabung = {s.id: s.status for s in
+              (await db.execute(select(Spesimen).where(Spesimen.order_id == tm.order.id))).scalars()}
     p = await db.get(Pasien, tm.order.pasien_id)
     hasil["pasien"] = {"no_rm": p.no_rm, "nama": p.nama, "jk": p.jk, "tgl_lahir": p.tgl_lahir}
     peta: dict[int, str] = {}
@@ -306,6 +340,10 @@ async def daftar_kerja(db: AsyncSession, alat: Alat, kandidat: list[str]) -> dic
         if h.status not in ("KOSONG", "DRAFT") or t.id not in peta:
             continue
         if tm.spesimen is not None and h.spesimen_id not in (None, tm.spesimen.id):
+            continue
+        if h.spesimen_id is not None and tabung.get(h.spesimen_id) != "DITERIMA":
+            continue
+        if h.spesimen_id is None and tm.order.status in ("ORDER", "SAMPLING"):
             continue
         if peta[t.id] not in kode:
             kode.append(peta[t.id])

@@ -9,8 +9,10 @@ from lis.core.auth import butuh_peran, ip_dari, pengguna_aktif
 from lis.core.db import get_db
 from lis.core.errors import TidakDitemukan
 from lis.models import Hasil, LabOrder, LabTest, Pasien, User
-from lis.schemas.pasien import PasienBaca, PasienBaru, PasienLengkap, PasienUbah
-from lis.services.pasien import daftar_pasien
+from pydantic import BaseModel
+
+from lis.schemas.pasien import Gabung, PasienBaca, PasienBaru, PasienLengkap, PasienUbah
+from lis.services.pasien import daftar_pasien, gabung, kemungkinan_ganda
 
 router = APIRouter(prefix="/pasien", tags=["pasien"])
 registrasi = butuh_peran("ADMIN", "SAMPLING", "ANALIS", "KASIR")
@@ -21,9 +23,20 @@ async def cari(q: str = "", db: AsyncSession = Depends(get_db), _=Depends(penggu
     q = q.strip()
     if not q:
         return []
-    stmt = (select(Pasien).where(or_(Pasien.no_rm == q, Pasien.nik == q, Pasien.nama.ilike(f"%{q}%")))
+    stmt = (select(Pasien).where(or_(Pasien.no_rm == q, Pasien.nik == q, Pasien.nama.ilike(f"%{q}%")),
+                                 Pasien.digabung_ke.is_(None))
             .order_by(Pasien.nama).limit(20))
     return (await db.execute(stmt)).scalars().all()
+
+
+class KelompokGanda(BaseModel):
+    pasien: list[PasienBaca]
+
+
+@router.get("/kemungkinan-ganda", response_model=list[KelompokGanda])
+async def ganda(db: AsyncSession = Depends(get_db), _=Depends(butuh_peran("ADMIN"))):
+    """Pasien yang kemungkinan orang yang sama (NIK sama, atau nama + tanggal lahir sama) untuk digabung admin."""
+    return [KelompokGanda(pasien=g) for g in await kemungkinan_ganda(db)]
 
 
 async def _pasien(db: AsyncSession, id: int) -> Pasien:
@@ -71,12 +84,26 @@ async def buat(data: PasienBaru, db: AsyncSession = Depends(get_db), u: User = D
     return p
 
 
+@router.post("/{id}/gabung", response_model=PasienBaca)
+async def gabungkan(id: int, data: Gabung, db: AsyncSession = Depends(get_db), u: User = Depends(butuh_peran("ADMIN"))):
+    """Gabungkan pasien ganda {id} ke pasien utama ke_id: semua ordernya pindah, data lama disimpan untuk audit."""
+    p = await gabung(db, id, data.ke_id, data.alasan, u)
+    await db.commit()
+    await db.refresh(p)
+    return p
+
+
 @router.put("/{id}", response_model=PasienLengkap)
 async def ubah(id: int, data: PasienUbah, db: AsyncSession = Depends(get_db), u: User = Depends(registrasi)):
     p = await _pasien(db, id)
+    lama = (p.jk, p.tgl_lahir)
     for k, v in data.model_dump(exclude_unset=True).items():
         setattr(p, k, v)
     await catat_audit(db, u.id, "UBAH_PASIEN", "pasien", id)
+    if (p.jk, p.tgl_lahir) != lama:  # rujukan bergantung jenis kelamin dan umur
+        from lis.services.hasil import hitung_ulang_flag_pasien
+
+        await hitung_ulang_flag_pasien(db, p.id, u)
     await db.commit()
     await db.refresh(p)
     return p

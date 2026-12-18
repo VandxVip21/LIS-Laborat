@@ -28,6 +28,7 @@ class StatusAlat(BaseModel):
     host: str | None
     port: str | None
     bidirectional: bool
+    ip_diizinkan: str | None = None
     aktif: bool
     status_koneksi: str | None
     status_ket: str | None

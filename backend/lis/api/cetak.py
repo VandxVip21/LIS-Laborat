@@ -93,6 +93,9 @@ async def label(order_id: int, request: Request, db: AsyncSession = Depends(get_
 @router.get("/hasil/{order_id}", response_model=CetakHasil)
 async def hasil(order_id: int, request: Request, db: AsyncSession = Depends(get_db), u: User = Depends(semua_peran)):
     o = await muat_detail(db, order_id)
+    if u.peran == "KASIR" and o.lunas_at is None:  # UU PDP: kasir menyerahkan hasil hanya untuk order yang lunas
+        raise AturanDilanggar("BELUM_LUNAS", f"Order {o.no_lab} belum ditandai lunas. Tandai lunas dulu di detail order "
+                              "sebelum mencetak hasil.")
     baris = await baris_hasil(db, order_id)
     valid = [b for b in baris if b.status == "VALIDASI"]
     if not valid:

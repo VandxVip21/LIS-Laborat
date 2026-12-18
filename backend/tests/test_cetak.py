@@ -56,6 +56,7 @@ async def test_cetak_hasil_sementara(masuk):
 async def test_cetak_hasil_lengkap_dan_audit(masuk):
     o, s = await _order_valid(masuk)
     k = await masuk("KASIR")
+    assert (await k.post(f"/order/{o['id']}/lunas")).status_code == 200  # kasir mencetak setelah lunas
     r = await k.get(f"/cetak/hasil/{o['id']}")
     assert r.status_code == 200, r.text
     d = r.json()

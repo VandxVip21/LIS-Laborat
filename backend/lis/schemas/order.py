@@ -70,6 +70,8 @@ class OrderDetail(BaseModel):
     diagnosa_klinis: str | None
     catatan: str | None
     alasan_batal: str | None
+    lunas_at: datetime | None = None
+    lunas_oleh: str | None = None
     total_harga: Decimal
     items: list[ItemBaca]
     spesimen: list[SpesimenBaca]
@@ -85,3 +87,4 @@ class OrderRingkas(BaseModel):
     no_rm: str
     unit_nama: str | None
     pemeriksaan: str
+    lunas: bool = False

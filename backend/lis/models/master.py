@@ -20,6 +20,8 @@ class Pasien(Base):
     alamat: Mapped[str | None] = mapped_column(String(255))
     no_hp: Mapped[str | None] = mapped_column(String(20))
     updated_at: Mapped[datetime] = waktu_sekarang()
+    # Pasien ganda yang sudah digabung: ordernya dipindah ke pasien ini, datanya disimpan untuk jejak audit.
+    digabung_ke: Mapped[int | None] = mapped_column(ForeignKey("pasien.id"))
 
 
 class Dokter(Base):

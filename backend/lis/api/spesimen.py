@@ -4,7 +4,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from lis.core.auth import butuh_peran, pengguna_aktif
 from lis.core.db import get_db
 from lis.models import User
-from lis.schemas.spesimen import HasilScan, OrderSampling, Scan, Simpan, SpesimenInfo, SpesimenSimpanan, Tolak
+from lis.schemas.spesimen import HasilScan, OrderSampling, Scan, Simpan, SpesimenInfo, SpesimenSimpanan, Terima, Tolak
 from lis.services import spesimen as svc
 
 router = APIRouter(tags=["spesimen"])
@@ -49,8 +49,8 @@ async def ambil(data: Scan, db: AsyncSession = Depends(get_db), u: User = Depend
 
 
 @router.post("/spesimen/terima", response_model=HasilScan)
-async def terima(data: Scan, db: AsyncSession = Depends(get_db), u: User = Depends(lab)):
-    s = await svc.terima(db, data.barcode, u)
+async def terima(data: Terima, db: AsyncSession = Depends(get_db), u: User = Depends(lab)):
+    s = await svc.terima(db, data.barcode, u, data.konfirmasi_stabilitas)
     await db.commit()
     return HasilScan(spesimen=await svc.info(db, s.barcode))
 

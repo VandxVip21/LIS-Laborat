@@ -24,6 +24,8 @@ class Alat(Base):
     bidirectional: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     aktif: Mapped[bool] = mapped_column(Boolean, default=True, server_default="true")
     profil: Mapped[str | None] = mapped_column(String(30))  # kunci di lis.alat.profil.PROFIL
+    # TCP_SERVER: IP/jaringan yang boleh menyambung, dipisah koma; kosong = semua (andalkan firewall).
+    ip_diizinkan: Mapped[str | None] = mapped_column(String(255))
     # Ditulis middleware (lis alat jalankan); status_waktu juga denyut: lama tidak diperbarui = middleware mati.
     status_koneksi: Mapped[str | None] = mapped_column(String(12))
     status_ket: Mapped[str | None] = mapped_column(String(255))

@@ -4,6 +4,52 @@ Perubahan yang terlihat pengguna atau memengaruhi seluruh aplikasi. Terbaru di a
 
 ## Belum dirilis
 
+### Dashboard menjadi halaman awal: serah terima shift
+
+Setelah masuk, semua peran yang menangani pasien (Admin, Sampling, Analis, Dokter PK, Kasir, Koordinator) membuka
+**Dashboard**, yang kini menampilkan pasien yang belum selesai, dikelompokkan per tahap (menunggu sampling, belum
+diterima lab, menunggu isi hasil, sedang diproses, menunggu validasi dokter, belum lunas). Tahap milik peran yang
+sedang masuk tampil paling atas. Menu Dashboard pindah ke kelompok baru "Beranda" di urutan teratas. Logistik tetap
+membuka Inventory. Masalah yang diketahui: label CITO bisa menimpa nama pasien bila nomor lab lebih dari 10
+karakter (`docs/issues/dashboard-cito-menimpa-nama.md`).
+
+### Fitur baru (di balik flag, mati secara bawaan): nilai kritis dan validasi dokter via WhatsApp
+
+**Tidak ada perubahan yang terlihat di build biasa.** Layar baru hanya aktif bila build memakai
+`VITE_FITUR_KRITIS_WA=true` (setelah backend siap) atau di mode demo `npm run dev:mock`. Selama flag mati, dialog
+"Lapor nilai kritis" lama di halaman Hasil tetap satu-satunya jalur dan tidak ada panggilan ke endpoint baru.
+Backend untuk fitur ini belum dibuat; kebutuhannya ada di `docs/api-requests.md`.
+
+Bila flag menyala:
+
+- **Alarm nilai kritis** untuk Analis dan Koordinator: modal berbunyi di semua halaman yang tidak bisa ditutup
+  dengan Esc, antrean bila ada beberapa kasus, tombol "Tangani", dan formulir laporan yang mewajibkan tindakan,
+  nama penerima, dan read-back. Eskalasi membunyikan alarm lagi dengan arahan menelepon Dokter PK. Banner
+  "Aktifkan suara" karena browser memblokir suara sampai ada klik.
+- **Banner ringkas tanpa bunyi** untuk Admin dan Dokter PK.
+- **Halaman baru "Nilai kritis"** (`/nilai-kritis`, menu Analitik): semua nilai kritis hari ini dengan status dan
+  jejak waktu. Dokter PK bisa "Tangani dan lapor" dari sini lewat dialog biasa (tanpa alarm).
+- **Panel "Validasi dokter lewat WhatsApp"** di tab "Perlu validasi" halaman Hasil: status kiriman dan balasan
+  dokter per permintaan, riwayat WhatsApp, arahan telepon bila gagal. Tombol "Kirim ulang" dan "Kirim ke dokter
+  cadangan" hanya untuk Analis dan Koordinator.
+- **Panel "Catatan dokter (WhatsApp)"** di detail hasil order.
+- **Halaman dokter** `/validasi/:token` untuk HP (entri HTML kedua `validasi.html`): OTP, hasil, dan panel untuk
+  membalas WhatsApp (`SETUJU <kode>`, `ULANG <kode> <alasan>`, `CATATAN`, `TERIMA`). Tanpa tombol keputusan; dokter
+  memutuskan lewat balasan WhatsApp yang dibaca backend. Keluar otomatis setelah 10 menit tidak aktif.
+
+Untuk pengembang:
+
+- Dependensi baru: `@tanstack/vue-query`; dev: `msw`, `@axe-core/playwright`, dan `@jsquash/oxipng` (kompres PNG
+  dokumentasi tanpa kehilangan kualitas). `public/mockServiceWorker.js` dibuang dari hasil build biasa.
+- Rekaman demo (GIF/webm) tidak disimpan di git; salinan lokal ada di `docs/screenshots/_rekaman/` dan akan dibagikan
+  lewat GitHub Release. Abaikan folder itu di `.gitignore` lokal Anda (file `.gitignore` tidak di-track di repo ini).
+- Skrip baru `npm run typecheck`, `npm test` (vitest), `npm run dev:mock`, dan `npm run test:e2e` (44 test end-to-end tanpa backend, config
+  `playwright.kritis-wa.config.ts`). `playwright.config.ts` lama hanya ditambah `testIgnore: 'kritis-wa/**'`.
+- `npm run typecheck` ikut memeriksa `e2e/kritis-wa/` lewat `tsconfig.e2e.json`.
+- Di produksi perlu rewrite Caddy `/validasi/*` ke `validasi.html` sebelum flag dinyalakan.
+
+Dokumen lengkap, panduan demo, dan checklist go-live: `docs/features/nilai-kritis-validasi-wa.md`.
+
 ### Perubahan global: kontras warna teks (aksesibilitas)
 
 Tiga token warna di `src/styles/tokens.css` digelapkan sedikit supaya semua teks memenuhi WCAG 2.1 AA

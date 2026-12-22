@@ -18,7 +18,8 @@ karakter (`docs/issues/dashboard-cito-menimpa-nama.md`).
 **Tidak ada perubahan yang terlihat di build biasa.** Layar baru hanya aktif bila build memakai
 `VITE_FITUR_KRITIS_WA=true` (setelah backend siap) atau di mode demo `npm run dev:mock`. Selama flag mati, dialog
 "Lapor nilai kritis" lama di halaman Hasil tetap satu-satunya jalur dan tidak ada panggilan ke endpoint baru.
-Backend untuk fitur ini belum dibuat; kebutuhannya ada di `docs/api-requests.md`.
+Backend untuk fitur ini belum ada di repo; kebutuhannya ada di `docs/api-requests.md` dan pemetaannya di
+`docs/api-mapping-wa.md`.
 
 Bila flag menyala:
 
@@ -33,9 +34,11 @@ Bila flag menyala:
   dokter per permintaan, riwayat WhatsApp, arahan telepon bila gagal. Tombol "Kirim ulang" dan "Kirim ke dokter
   cadangan" hanya untuk Analis dan Koordinator.
 - **Panel "Catatan dokter (WhatsApp)"** di detail hasil order.
-- **Halaman dokter** `/validasi/:token` untuk HP (entri HTML kedua `validasi.html`): OTP, hasil, dan panel untuk
+- **Halaman dokter** `/validasi/:token` untuk HP (entri HTML kedua `validasi.html`): hasil dan panel untuk
   membalas WhatsApp (`SETUJU <kode>`, `ULANG <kode> <alasan>`, `CATATAN`, `TERIMA`). Tanpa tombol keputusan; dokter
   memutuskan lewat balasan WhatsApp yang dibaca backend. Keluar otomatis setelah 10 menit tidak aktif.
+  **Tahap uji coba (hanya data dummy):** hasil langsung dibuka tanpa OTP dengan label "Mode uji coba"; OTP aktif
+  lagi bila API mengirim `otp_required: true`. Sebelum data pasien asli, OTP atau pengaman tautan wajib ada.
 
 Untuk pengembang:
 
@@ -43,7 +46,7 @@ Untuk pengembang:
   dokumentasi tanpa kehilangan kualitas). `public/mockServiceWorker.js` dibuang dari hasil build biasa.
 - Rekaman demo (GIF/webm) tidak disimpan di git; salinan lokal ada di `docs/screenshots/_rekaman/` dan akan dibagikan
   lewat GitHub Release. Abaikan folder itu di `.gitignore` lokal Anda (file `.gitignore` tidak di-track di repo ini).
-- Skrip baru `npm run typecheck`, `npm test` (vitest), `npm run dev:mock`, dan `npm run test:e2e` (44 test end-to-end tanpa backend, config
+- Skrip baru `npm run typecheck`, `npm test` (vitest), `npm run dev:mock`, dan `npm run test:e2e` (45 test end-to-end tanpa backend, config
   `playwright.kritis-wa.config.ts`). `playwright.config.ts` lama hanya ditambah `testIgnore: 'kritis-wa/**'`.
 - `npm run typecheck` ikut memeriksa `e2e/kritis-wa/` lewat `tsconfig.e2e.json`.
 - Di produksi perlu rewrite Caddy `/validasi/*` ke `validasi.html` sebelum flag dinyalakan.

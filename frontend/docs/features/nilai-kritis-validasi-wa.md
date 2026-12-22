@@ -4,16 +4,19 @@ Fitur ini membuat nilai kritis tidak bisa terlewat dan mempercepat validasi dokt
 Analis dan Koordinator menampilkan modal alarm berbunyi yang baru selesai setelah laporan lengkap disimpan (tindakan,
 nama penerima, read-back). Bila dokter belum merespons sampai batas waktu, alarm eskalasi berbunyi lagi dan
 permintaan diteruskan ke dokter cadangan. Dokter Patologi Klinik menerima tautan WhatsApp tanpa data pasien, membuka
-hasil di HP setelah OTP, lalu memutuskan dengan membalas WhatsApp (`SETUJU A7K2` atau `ULANG A7K2 <alasan>`).
+hasil di HP, lalu memutuskan dengan membalas WhatsApp (`SETUJU A7K2` atau `ULANG A7K2 <alasan>`). Pada tahap uji
+coba hasil dibuka tanpa OTP dan **hanya dengan data dummy**; OTP tetap tersedia dan aktif bila API mengirim
+`otp_required: true` (lihat "Risiko dan keputusan").
 Balasan itu menjadi validasi Dokter PK yang sudah ada di LIS. Lab melihat status kiriman dan balasan per permintaan,
 dan selalu diarahkan ke telepon bila WhatsApp gagal.
 
-**Status per 21-12-2026**
+**Status per 22-12-2026**
 
 | Bagian | Status |
 |---|---|
-| Frontend | **Selesai** (tahap 1–6): layar lab, halaman dokter, mock untuk demo, 136 unit test, 44 test end-to-end, pemeriksaan aksesibilitas otomatis. |
-| Backend | **Belum dibuat.** Semua endpoint fitur ini masih dijawab mock MSW. Kebutuhan dan urutan prioritasnya ada di [`../api-requests.md`](../api-requests.md). |
+| Frontend | **Selesai** (tahap 1–6, plus mode uji coba tanpa OTP): layar lab, halaman dokter, mock untuk demo, 143 unit test, 45 test end-to-end, pemeriksaan aksesibilitas otomatis. |
+| Backend | **Belum ditemukan.** Tidak ada endpoint fitur ini di `backend/` maupun di branch remote (diperiksa 22-12-2026); semua masih dijawab mock MSW. Pemetaan per endpoint di [`../api-mapping-wa.md`](../api-mapping-wa.md); kebutuhan dan urutan prioritas di [`../api-requests.md`](../api-requests.md). |
+| Mode halaman dokter | **Uji coba tanpa OTP, data dummy saja** (keputusan 22-12-2026). OTP diaktifkan lagi lewat `otp_required` dari API, tanpa mengubah frontend. |
 | Feature flag | **Mati secara bawaan.** Build produksi biasa tidak memuat layar baru; dialog lapor kritis lama di halaman Hasil tetap dipakai. |
 | Siap produksi | Belum. Lihat "Checklist kesiapan go-live" dan "Checklist uji manual". |
 
@@ -67,9 +70,9 @@ saja milik orang lain.
 | 2. Nilai kritis masuk | `/nilai-kritis?scenario=multi_critical` | Modal berbunyi dengan antrean tiga pasien, tidak bisa ditutup dengan Esc. "Tangani" mencatat waktu respons. Formulir: simpan tanpa read-back ditolak, centang read-back lalu simpan. Status di daftar berubah menjadi "Menunggu validasi dokter". Tunjukkan "Perkecil" dan bar "laporan belum disimpan". | 2:00 |
 | 3. Eskalasi | `/nilai-kritis?scenario=escalated` | Modal eskalasi berbunyi lagi dengan arahan menelepon Dokter PK; baris eskalasi di urutan teratas daftar. Pesan: tidak ada kasus yang diam-diam menunggu. | 1:00 |
 | 4. WhatsApp gagal | `/hasil?tahap=validasi&scenario=wa_failed` | Panel "Validasi dokter lewat WhatsApp": baris Gagal merah di atas dengan arahan telepon. "Kirim ulang" mengubahnya menjadi Terkirim; "Riwayat" menunjukkan siapa yang mengirim ulang. "Kirim ke dokter cadangan" mengganti dokter tujuan. | 1:30 |
-| 5. Dokter memutuskan | Kanan: `/validasi/tautan-contoh?scenario=waiting_reply`. Kiri: `/hasil?tahap=validasi&scenario=waiting_reply` | Kanan: pembuka tanpa data pasien, "Kirim kode OTP", isi `123456`, hasil dengan baris KRITIS dan riwayat, panel "Balas lewat WhatsApp" dengan kode A7K2. Arahkan kursor ke "Setujui lewat WhatsApp" (membuka WhatsApp dengan teks `SETUJU A7K2` terisi; tidak perlu diklik). Buka kotak "Demo: simulasikan balasan dokter" dan pilih SETUJU. Status kanan menjadi "Disetujui pukul …"; jendela kiri ikut berubah dengan kolom "Balasan dokter". | 3:00 |
+| 5. Dokter memutuskan | Kanan: `/validasi/tautan-contoh?scenario=waiting_reply`. Kiri: `/hasil?tahap=validasi&scenario=waiting_reply` | Kanan: tahap uji coba, hasil langsung terbuka tanpa OTP dengan label "Mode uji coba" di kop (untuk menunjukkan OTP: `?scenario=with_otp`, kode `123456`). Hasil dengan baris KRITIS dan riwayat, panel "Balas lewat WhatsApp" dengan kode A7K2. Arahkan kursor ke "Setujui lewat WhatsApp" (membuka WhatsApp dengan teks `SETUJU A7K2` terisi; tidak perlu diklik). Buka kotak "Demo: simulasikan balasan dokter" dan pilih SETUJU. Status kanan menjadi "Disetujui pukul …"; jendela kiri ikut berubah dengan kolom "Balasan dokter". | 3:00 |
 | 6. Balasan bermasalah | Kiri: `/hasil?tahap=validasi&scenario=reply_unrecognized`, lalu `...&scenario=reply_wrong_number` | Balasan "Oke, nanti saya lihat" tampil kuning sebagai "Balasan tidak dikenali" dengan arahan telepon. Balasan SETUJU dari nomor lain diabaikan: status tetap Dibaca, riwayat mencatat "Balasan dari nomor tidak dikenal – diabaikan". | 0:45 |
-| 7. Pengaman tautan | Kanan: `/validasi/tautan-contoh?scenario=conflict` (OTP `123456`), lalu `?scenario=expired` | Hasil yang sudah diputuskan dokter lain tidak bisa diputuskan dua kali: tampil siapa dan jam, tanpa data pasien. Tautan kedaluwarsa tidak bisa dibuka. | 0:45 |
+| 7. Pengaman tautan | Kanan: `/validasi/tautan-contoh?scenario=conflict`, lalu `?scenario=expired` | Hasil yang sudah diputuskan dokter lain tidak bisa diputuskan dua kali: tampil siapa dan jam, tanpa data pasien. Tautan kedaluwarsa tidak bisa dibuka. | 0:45 |
 | 8. Peran lain | Keluar, masuk sebagai Admin: `/?scenario=escalated`, lalu `/hasil?tahap=validasi&scenario=wa_failed` | Admin dan Dokter PK hanya melihat banner ringkas tanpa bunyi dan tanpa modal. Arahan telepon tetap ada, tombol kirim ulang tidak ada. Bila ada waktu: Dokter PK di `/nilai-kritis?scenario=critical` bisa "Tangani dan lapor" lewat dialog biasa. | 0:30 |
 
 Total sekitar 10 menit. Bila waktu tinggal 5 menit, cukup langkah 2, 4, dan 5.
@@ -91,8 +94,8 @@ Fitur ini menambahkan:
 2. **Pemantauan ringan** untuk Admin dan Dokter PK: banner ringkas dengan jumlah eskalasi dan kasus baru, tanpa
    bunyi dan tanpa modal.
 3. **Status WhatsApp** per permintaan validasi di layar lab (tahap 3), dengan arahan telepon bila pengiriman gagal.
-4. **Halaman dokter** `/validasi/:token` (tahap 4): dokter membuka tautan WhatsApp, masuk dengan OTP, melihat
-   hasil, lalu **memutuskan dengan membalas WhatsApp** (`SETUJU A7K2`, `ULANG A7K2 <alasan>`, …). Halaman ini tidak
+4. **Halaman dokter** `/validasi/:token` (tahap 4): dokter membuka tautan WhatsApp, melihat hasil (tahap uji coba:
+   tanpa OTP; dengan OTP bila `otp_required` true), lalu **memutuskan dengan membalas WhatsApp** (`SETUJU A7K2`, `ULANG A7K2 <alasan>`, …). Halaman ini tidak
    punya tombol keputusan; ia menyiapkan teks balasan dan menampilkan status balasan yang dibaca backend.
 
 Keputusan yang sudah disepakati:
@@ -122,7 +125,7 @@ Keputusan yang sudah disepakati:
 | Riwayat WhatsApp | Drawer dari tombol "Riwayat" di tiap baris | `features/validation/lab/WaLogsDrawer.vue` | Ringkasan "Balasan dokter" di atas. Pesan keluar: waktu, dokter, nomor tersamar, status, "Dikirim ulang oleh …" atau "Dikirim otomatis oleh sistem", pesan galat gateway. Balasan masuk: teks apa adanya, nomor pengirim tersamar, perintah yang terbaca, dan alasan bila diabaikan (mis. "Balasan dari nomor tidak dikenal – diabaikan") |
 | Badge status WhatsApp per kasus | `/nilai-kritis`, kolom Validasi dokter (hanya baca) | `features/critical/CriticalList.vue` memakai `WaStatusBadge.vue` | Sama dengan panel WA; tampil bila API mengirim `wa_status` (usulan field, lihat `api-requests.md`) |
 | Catatan dokter (WhatsApp) | `/hasil/order/:id`, panel baca-saja di atas tabel hasil (hanya saat flag aktif dan order punya permintaan WA) | `features/validation/lab/DoctorNotesPanel.vue` | Dokter tujuan, kode balasan, status WA, keputusan (siapa, kapan), catatan dengan sumbernya |
-| Halaman validasi dokter | `/validasi/:token` (publik, tanpa layout lab, hanya saat flag aktif) | `views/ValidasiDokterView.vue`, `features/validation/doctor/` (`Landing`, `OtpForm`, `ReplyStatus`, `ResultReview`, `WhatsAppReplyPanel`, `EndStates`, `useValidasiDokter`, `alur`), `features/validation/balasan.ts`, `hooks/useIdleLogout.ts` | Memuat; pembuka normal/kritis; OTP kosong, salah dengan sisa percobaan, percobaan habis, hitung mundur dan kirim ulang; hasil dengan status balasan (menunggu, disetujui, disetujui dengan catatan, diminta ulang, konfirmasi diterima, catatan tercatat, balasan tidak dikenali, status gagal diperbarui); panel balas WA (sebelum dan sesudah diputuskan, kode tersalin); kedaluwarsa, sudah dipakai, dibatalkan, tautan tidak dikenali, sudah divalidasi dokter lain, gagal jaringan dengan "Coba lagi", sesi berakhir, peringatan dan keluar otomatis |
+| Halaman validasi dokter | `/validasi/:token` (publik, tanpa layout lab, hanya saat flag aktif) | `views/ValidasiDokterView.vue`, `features/validation/doctor/` (`Landing`, `OtpForm`, `ReplyStatus`, `ResultReview`, `WhatsAppReplyPanel`, `EndStates`, `useValidasiDokter`, `alur`), `features/validation/balasan.ts`, `hooks/useIdleLogout.ts` | Memuat; label "Mode uji coba" di kop selama `otp_required` false; pembuka normal/kritis (hanya bila `otp_required` true); OTP kosong, salah dengan sisa percobaan, percobaan habis, hitung mundur dan kirim ulang; hasil dengan status balasan (menunggu, disetujui, disetujui dengan catatan, diminta ulang, konfirmasi diterima, catatan tercatat, balasan tidak dikenali, status gagal diperbarui); panel balas WA (sebelum dan sesudah diputuskan, kode tersalin); kedaluwarsa, sudah dipakai, dibatalkan, tautan tidak dikenali, sudah divalidasi dokter lain, gagal jaringan dengan "Coba lagi", sesi berakhir, peringatan dan keluar otomatis |
 
 **Aturan peran di panel WA (keputusan tahap 3).** Tombol "Kirim ulang" dan "Kirim ke dokter cadangan" hanya
 dirender untuk Analis dan Koordinator (Koordinator mewarisi Analis). Untuk Admin dan Dokter PK tombolnya tidak ada
@@ -205,7 +208,15 @@ dari dokter tujuan membuat baris kuning dengan arahan telepon, tetapi tidak meng
 
 ## Halaman validasi dokter (tahap 4)
 
-Dokter membuka tautan dari WhatsApp di HP. Tidak ada login LIS; akses lewat OTP ke nomor dokter yang terdaftar.
+Dokter membuka tautan dari WhatsApp di HP. Tidak ada login LIS. Cara masuk ditentukan `otp_required` dari
+`GET /validation-links/:token`:
+
+- **`false` atau tidak dikirim (bawaan, tahap uji coba, data dummy saja):** setelah tautan dicek aktif, halaman
+  memanggil `POST /validation-links/:token/open` dan langsung menampilkan hasil. Kop menampilkan label kecil
+  "Mode uji coba". Layar sesi berakhir dan keluar otomatis menawarkan "Buka lagi" (bukan OTP baru).
+- **`true`:** pembuka tanpa data pasien, lalu OTP ke nomor dokter yang terdaftar, seperti sebelumnya. Komponen
+  `Landing` dan `OtpForm` tidak dihapus; tidak ada label uji coba.
+
 Setelah melihat hasil, dokter **memutuskan dengan membalas WhatsApp** ke nomor LIS. Halaman ini hanya menyiapkan
 teks balasan (tautan `wa.me`) dan menampilkan status yang dibaca backend dari balasan itu. Desain mobile-first
 (diuji 390x844), tombol minimal 44–48 px, angka rata (tabular), kode (No. RM, nomor HP, OTP, kode balasan) memakai
@@ -217,7 +228,9 @@ flowchart TD
   B -->|expired / used / revoked| Z1[Layar akhir sesuai status]
   B -->|404| Z2[Tautan tidak dikenali]
   B -->|gagal jaringan| Z3[Tidak bisa terhubung + Coba lagi]
-  B -->|active| C[Pembuka: tanpa data pasien, label NILAI KRITIS bila kritis]
+  B -->|active, otp_required false/tidak ada: uji coba| O[POST .../open: access_token di memori, label Mode uji coba]
+  O --> F
+  B -->|active, otp_required true| C[Pembuka: tanpa data pasien, label NILAI KRITIS bila kritis]
   C -->|Kirim kode OTP| D[POST .../otp: nomor tersamar, hitung mundur kirim ulang]
   D --> E[Isi 6 angka, POST .../otp/verify]
   E -->|401| E2[Kode salah, sisa N percobaan; 0 = minta kode baru]
@@ -265,8 +278,9 @@ is_self }`. Bila `status` bukan `pending` dan `is_self` false, layar akhir "Hasi
 tampil dengan nama dan jam, dan data pasien dibuang dari memori. Keputusan dokter ini sendiri (`is_self` true)
 tetap menampilkan hasil dengan status Disetujui/Diminta ulang.
 
-**Komponen.** `useValidasiDokter.ts` memegang alur (tahap `memuat → pembuka → otp → memuat_hasil → hasil → akhir`)
-dan memetakan galat ke layar akhir lewat `alur.ts` (`akhirDariGalat`, `akhirDariKeputusan`). 410 dari server
+**Komponen.** `useValidasiDokter.ts` memegang alur (tahap `memuat → memuat_hasil → hasil → akhir` tanpa OTP, atau
+`memuat → pembuka → otp → memuat_hasil → hasil → akhir` bila `otp_required` true; computed `modeUjiCoba` mengatur
+label dan teks layar akhir) dan memetakan galat ke layar akhir lewat `alur.ts` (`akhirDariGalat`, `akhirDariKeputusan`). 410 dari server
 memicu pemeriksaan ulang status tautan supaya layar akhirnya tepat (kedaluwarsa, sudah dipakai, atau dibatalkan).
 Gagal jaringan saat verifikasi OTP tidak menutup layar: dokter cukup menekan tombolnya lagi. Hitung mundur kirim
 ulang dihitung dari batas waktu, bukan dikurangi per detik, karena timer HP melambat saat tab di latar belakang.
@@ -274,11 +288,13 @@ Teks balasan dan tautan `wa.me` disusun di `features/validation/balasan.ts`.
 
 **Keamanan halaman dokter.**
 - Access token hanya di variabel memori dalam `useValidasiDokter` (bukan ref, bukan localStorage/sessionStorage/
-  cookie). Muat ulang halaman = harus OTP lagi. Begitu layar akhir tampil, token, id permintaan, dan detail pasien
-  dibuang dari memori.
+  cookie). Muat ulang halaman = harus OTP lagi (tanpa OTP: tautan dibuka ulang lewat `open`, dan backend
+  mencatatnya). Begitu layar akhir tampil, token, id permintaan, dan detail pasien dibuang dari memori.
+- **Tahap uji coba tanpa OTP:** siapa pun yang memegang tautan bisa melihat hasil selama tautan aktif. Karena itu
+  hanya boleh dipakai dengan data dummy; syarat sebelum data asli ada di "Risiko dan keputusan".
 - Keluar otomatis setelah 10 menit tanpa ketukan, ketikan, atau guliran (`useIdleLogout`), dengan peringatan dan
   tombol "Tetap masuk" 1 menit sebelumnya. Gerakan mouse tidak dihitung.
-- Pembuka tanpa data pasien. `<title>` tetap "Validasi hasil lab" di semua layar (meta `judulPersis`).
+- Pembuka (mode OTP) tanpa data pasien. `<title>` tetap "Validasi hasil lab" di semua layar (meta `judulPersis`).
 - `validasi.html` (entri HTML kedua) membawa judul dan Open Graph umum, `robots noindex`, dan `referrer
   no-referrer`, karena pratinjau tautan WhatsApp membaca HTML tanpa menjalankan JavaScript. Di dev dan preview
   Vite mengarahkan `/validasi/*` ke berkas ini; di produksi perlu rewrite Caddy (diminta di `api-requests.md`).
@@ -304,7 +320,8 @@ Buka `http://localhost:5173/...?scenario=<nama>`. Skenario diingat per tab (sess
 Endpoint LIS lama (login, order, hasil) tetap ke backend; hanya endpoint fitur ini yang dijawab mock.
 Di halaman `/nilai-kritis` mode mock ada tombol **Simulasikan nilai kritis baru**.
 Halaman dokter: buka `http://localhost:5173/validasi/tautan-contoh?scenario=waiting_reply` (token apa pun diterima
-mock), lalu masukkan OTP `123456`. Skenario `expired`, `used`, `revoked`, `conflict`, `otp_wrong`, dan
+mock); hasil langsung terbuka tanpa OTP (`otp_required: false`, bawaan semua skenario). Untuk alur OTP pakai
+`?scenario=with_otp` (kode `123456`) atau `otp_wrong`. Skenario `expired`, `used`, `revoked`, `conflict`, dan
 `network_error` menunjukkan layar akhir dan galat masing-masing.
 
 **Demo balasan dokter.** Di mode mock, halaman dokter dan panel validasi WA di lab punya kotak lipat "Demo:
@@ -316,7 +333,7 @@ browser atau antar PC tidak tersinkron (data mock ada di memori tiap tab).
 
 | `?scenario=` | Isi |
 |---|---|
-| `normal` | Tidak ada kasus kritis baru; permintaan validasi berjalan biasa. OTP benar: `123456`. |
+| `normal` | Tidak ada kasus kritis baru; permintaan validasi berjalan biasa. Halaman dokter tanpa OTP (mode uji coba). |
 | `critical` | Satu nilai kritis baru: alarm berbunyi. Tautan dokter berprioritas kritis. |
 | `multi_critical` | Tiga nilai kritis baru sekaligus: tampil sebagai antrean. |
 | `escalated` | Satu kasus sudah lewat batas waktu tanpa respons dokter: eskalasi ke dokter cadangan. |
@@ -325,7 +342,8 @@ browser atau antar PC tidak tersinkron (data mock ada di memori tiap tab).
 | `used` | Tautan dokter sudah dipakai. |
 | `revoked` | Tautan dokter dibatalkan laboratorium. |
 | `conflict` | Hasil sudah divalidasi dokter lain sebelum dokter ini masuk: `decision.is_self` false, layar "sudah divalidasi dokter lain". |
-| `otp_wrong` | Semua kode OTP ditolak; sisa percobaan berkurang sampai habis. |
+| `with_otp` | Tautan dokter kritis dengan `otp_required: true`: pembuka, lalu OTP (`123456`), tanpa label uji coba. |
+| `otp_wrong` | OTP diwajibkan dan semua kode ditolak; sisa percobaan berkurang sampai habis. |
 | `network_error` | Semua endpoint fitur ini gagal jaringan. |
 | `waiting_reply` | Kasus kritis, dokter sudah membaca tetapi belum membalas. |
 | `replied_approve` | Dokter membalas `SETUJU A7K2`. |
@@ -364,8 +382,10 @@ terbuka ada di [`../api-requests.md`](../api-requests.md). Semua path berawalan 
 | `GET /validation-requests/:id/wa-logs` | Riwayat WhatsApp: pesan keluar dan balasan masuk (`direction`, `raw_text`, `parsed_command`, `from_masked`, `matched`, `reason`; usulan) | Semua peran lab | Selama laci riwayat terbuka |
 | `POST /validation-requests/:id/resend-wa` | Kirim ulang / ke dokter cadangan | **Hanya Analis dan Koordinator**; lainnya 403 | Per klik |
 | `GET /validation-requests?order_id=:id` | Panel "Catatan dokter (WhatsApp)" di detail hasil (usulan) | Semua peran lab | Saat detail hasil dibuka |
-| `GET /validation-links/:token`, `POST .../otp`, `POST .../otp/verify` | Halaman dokter: status tautan dan OTP | Publik (token + OTP), tanpa cookie | Per langkah |
-| `GET /validation-requests/:id` (Bearer) | Halaman dokter: hasil + `decision`, `reply_code`, `wa_reply_number`, `doctor_reply`, `notes` (usulan) | `access_token` dari OTP, hanya untuk permintaan itu | Tiap 10 detik dan saat dokter kembali ke tab |
+| `GET /validation-links/:token` (+ `otp_required`, usulan) | Halaman dokter: status tautan dan cara masuk | Publik (token), tanpa cookie | Sekali per pembukaan |
+| `POST /validation-links/:token/open` (usulan, 22-12-2026) | Halaman dokter tanpa OTP (tahap uji coba, data dummy) | Publik (token), hanya bila `otp_required` false; backend mencatat setiap pembukaan | Sekali per pembukaan |
+| `POST .../otp`, `POST .../otp/verify` | Halaman dokter bila `otp_required` true | Publik (token + OTP), tanpa cookie | Per langkah |
+| `GET /validation-requests/:id` (Bearer) | Halaman dokter: hasil + `decision`, `reply_code`, `wa_reply_number`, `doctor_reply`, `notes` (usulan) | `access_token` dari OTP atau `open`, hanya untuk permintaan itu | Tiap 10 detik dan saat dokter kembali ke tab |
 | Webhook balasan WhatsApp | Tidak dipanggil frontend | Hanya gateway | – |
 
 `POST /validation-requests/:id/approve` dan `POST .../request-rerun` **dihapus** dari kontrak frontend: keputusan
@@ -386,7 +406,9 @@ Rekaman GIF/webm tidak disimpan di git.
 **Warna.** Screenshot tahap 1–4 diambil sebelum perbaikan kontras token di tahap 5 (`--ink-3`, `--critical`,
 `--good` sedikit digelapkan; lihat bagian "Test end-to-end dan aksesibilitas (tahap 5)" dan `../../CHANGELOG.md`).
 Teks abu-abu, merah, dan hijau di gambar-gambar ini jadi sedikit lebih terang daripada tampilan terbaru. Isi, tata
-letak, dan status yang ditunjukkan tetap sama, jadi gambarnya tidak diambil ulang.
+letak, dan status yang ditunjukkan tetap sama, jadi gambarnya tidak diambil ulang. Pengecualian: 19 screenshot
+halaman dokter mode uji coba di `screenshots/tahap-4-uji-coba/` (22-12-2026) sudah memakai warna terbaru dan
+dikompres dengan oxipng yang sama.
 
 ### Tahap 1: kontrak, klien, mock
 
@@ -482,36 +504,28 @@ Halaman dokter di `/validasi/tautan-contoh?scenario=…`, viewport HP 390x844 (d
 dokter yang dituju lewat WhatsApp (tanpa login LIS). OTP benar di mock: `123456`. Layar lab (04-30 ke atas)
 1440x900.
 
+Layar halaman dokter dibagi dua folder sesuai mode masuk:
+
+- `screenshots/tahap-4/`: pembuka dan OTP (04-01 sampai 04-07), **dipakai bila `otp_required` = true**; gagal
+  jaringan (04-21, sama di kedua mode karena tautan belum termuat); dan layar lab (04-30 ke atas).
+- `screenshots/tahap-4-uji-coba/`: hasil, status, panel balasan, dan layar akhir dalam **mode uji coba tanpa OTP**
+  (22-12-2026), dengan label "Mode uji coba" di kop. Lihat tabel "Tahap 4, mode uji coba" di bawah.
+
+04-01 sampai 04-07 diambil sebelum mode uji coba dan tampilannya tidak berubah. Sekarang direproduksi dengan
+skenario `with_otp` atau `otp_wrong`. 04-01 (pembuka prioritas normal) diambil dengan skenario `normal` sebelum
+22-12-2026; mock sekarang tidak punya skenario OTP berprioritas normal.
+
 | File | Isi | Skenario | Peran |
 |---|---|---|---|
-| `screenshots/tahap-4/04-01-pembuka-normal.png` | Pembuka tanpa data pasien: judul, arahan OTP, tombol "Kirim kode OTP", jam berlaku tautan | `normal` | Dokter |
-| `screenshots/tahap-4/04-02-pembuka-kritis.png` | Pembuka dengan label NILAI KRITIS | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-03-otp-kosong.png` | Isian OTP kosong, nomor tersamar, hitung mundur kirim ulang 1:00 | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-04-otp-salah-sisa-percobaan.png` | Kode salah: "Kode OTP salah. Sisa 2 percobaan.", isian dikosongkan | `otp_wrong` | Dokter |
-| `screenshots/tahap-4/04-05-otp-hitung-mundur-kirim-ulang.png` | Hitung mundur kirim ulang berjalan (0:42) | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-06-otp-kirim-ulang-tersedia.png` | Hitung mundur selesai: tombol "Kirim ulang kode" | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-07-otp-percobaan-habis.png` | Percobaan habis: isian dan Verifikasi nonaktif, arahan minta kode baru | `otp_wrong` | Dokter |
-| `screenshots/tahap-4/04-08-hasil-atas-menunggu-balasan.png` | Setelah OTP: status "Menunggu balasan Anda" di atas, identitas, tabel hasil dengan baris KRITIS dan riwayat 3 hasil terakhir | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-09-hasil-bawah-analis-dan-tindakan.png` | Bagian bawah hasil: validasi analis dan tindakan nilai kritis (penerima, jam, read-back) | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-10-panel-balas-whatsapp.png` | Panel "Balas lewat WhatsApp": kode A7K2, Salin kode, tiga tombol WhatsApp, ringkasan format | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-10a-panel-balas-whatsapp-utuh.png` | Panel balas WhatsApp saja, utuh | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-11-status-menunggu-balasan.png` | Status: Menunggu balasan Anda (kuning, ikon jam pasir) | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-12-status-disetujui.png` | Status: Disetujui pukul HH.MM (hijau) | `replied_approve` | Dokter |
-| `screenshots/tahap-4/04-13-status-disetujui-dengan-catatan.png` | Status: Disetujui dengan catatan, dan catatan di daftar catatan | `replied_approve_note` | Dokter |
-| `screenshots/tahap-4/04-13a-panel-setelah-diputuskan.png` | Panel setelah keputusan: tombol Setujui/Minta ulang hilang, "Tambah catatan" tetap | `replied_approve_note` | Dokter |
-| `screenshots/tahap-4/04-14-status-diminta-ulang.png` | Status: Diminta ulang pukul HH.MM dengan alasan | `replied_rerun` | Dokter |
-| `screenshots/tahap-4/04-15-status-konfirmasi-diterima.png` | Status: Konfirmasi diterima (TERIMA), keputusan masih ditunggu | `replied_ack` | Dokter |
-| `screenshots/tahap-4/04-16-status-balasan-tidak-dikenali.png` | Status: Balasan tidak dikenali, dengan teks balasan dokter | `reply_unrecognized` | Dokter |
-| `screenshots/tahap-4/04-17-tautan-kedaluwarsa.png` | Tautan sudah kedaluwarsa | `expired` | Dokter |
-| `screenshots/tahap-4/04-18-tautan-sudah-dipakai.png` | Tautan sudah dipakai | `used` | Dokter |
-| `screenshots/tahap-4/04-19-tautan-dibatalkan.png` | Tautan dibatalkan laboratorium | `revoked` | Dokter |
-| `screenshots/tahap-4/04-20-sudah-divalidasi-dokter-lain.png` | Setelah OTP: sudah divalidasi dr. Contoh Lain beserta jamnya, tanpa data pasien | `conflict` | Dokter |
-| `screenshots/tahap-4/04-21-gagal-jaringan.png` | Gagal jaringan dengan tombol "Coba lagi" | `network_error` | Dokter |
-| `screenshots/tahap-4/04-22-peringatan-logout-otomatis.png` | Peringatan setelah 9 menit tanpa aktivitas: hitung mundur keluar dan tombol "Tetap masuk" | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-23-keluar-otomatis.png` | Setelah 10 menit: keluar otomatis, data pasien dibuang, tombol "Masuk lagi" | `waiting_reply` | Dokter |
-| 04-24 alur buka tautan sampai disetujui (GIF dan webm) | Alur ±24 detik: pembuka, kirim OTP, ketik kode, periksa hasil, gulir ke panel, "Setujui lewat WhatsApp", status berubah menjadi Disetujui. **Rekaman tersedia di GitHub Release v0.x (menyusul).** | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-25-kode-tersalin.png` | Setelah "Salin kode": tombol berubah menjadi "Tersalin" | `waiting_reply` | Dokter |
-| `screenshots/tahap-4/04-26-demo-simulasi-balasan-hanya-mock.png` | Kotak demo "Simulasikan balasan dokter" terbuka di halaman dokter (hanya mode mock) | `waiting_reply` | Dokter |
+| `screenshots/tahap-4/04-01-pembuka-normal.png` | Dipakai bila `otp_required` = true. Pembuka tanpa data pasien: judul, arahan OTP, tombol "Kirim kode OTP", jam berlaku tautan | `normal` (sebelum 22-12-2026) | Dokter |
+| `screenshots/tahap-4/04-02-pembuka-kritis.png` | Dipakai bila `otp_required` = true. Pembuka dengan label NILAI KRITIS | `with_otp` | Dokter |
+| `screenshots/tahap-4/04-03-otp-kosong.png` | Dipakai bila `otp_required` = true. Isian OTP kosong, nomor tersamar, hitung mundur kirim ulang 1:00 | `with_otp` | Dokter |
+| `screenshots/tahap-4/04-04-otp-salah-sisa-percobaan.png` | Dipakai bila `otp_required` = true. Kode salah: "Kode OTP salah. Sisa 2 percobaan.", isian dikosongkan | `otp_wrong` | Dokter |
+| `screenshots/tahap-4/04-05-otp-hitung-mundur-kirim-ulang.png` | Dipakai bila `otp_required` = true. Hitung mundur kirim ulang berjalan (0:42) | `with_otp` | Dokter |
+| `screenshots/tahap-4/04-06-otp-kirim-ulang-tersedia.png` | Dipakai bila `otp_required` = true. Hitung mundur selesai: tombol "Kirim ulang kode" | `with_otp` | Dokter |
+| `screenshots/tahap-4/04-07-otp-percobaan-habis.png` | Dipakai bila `otp_required` = true. Percobaan habis: isian dan Verifikasi nonaktif, arahan minta kode baru | `otp_wrong` | Dokter |
+| `screenshots/tahap-4/04-21-gagal-jaringan.png` | Gagal jaringan dengan tombol "Coba lagi" (kedua mode) | `network_error` | Dokter |
+| 04-24 alur buka tautan sampai disetujui (GIF dan webm) | Alur ±24 detik, direkam sebelum mode uji coba (masih dengan OTP): pembuka, kirim OTP, ketik kode, periksa hasil, gulir ke panel, "Setujui lewat WhatsApp", status berubah menjadi Disetujui. **Tidak di git** (folder `_rekaman/` diabaikan); **rekaman tersedia di GitHub Release v0.x (menyusul).** | `waiting_reply` (sebelum 22-12-2026) | Dokter |
 | `screenshots/tahap-4/04-30-lab-kolom-balasan-dan-tidak-dikenali.png` | Panel validasi WA: kolom "Balasan dokter" (SETUJU + catatan, ULANG + alasan, Belum membalas) dan baris kuning "Balasan tidak dikenali" dengan teks balasan dan arahan telepon | `reply_unrecognized` | Analis |
 | `screenshots/tahap-4/04-30a-lab-panel-validasi-wa-utuh.png` | Panel validasi WA saja, utuh | `reply_unrecognized` | Analis |
 | `screenshots/tahap-4/04-31-lab-status-dokter-sudah-menerima.png` | Baris status "Dokter sudah menerima" (TERIMA), eskalasi berhenti | `replied_ack` | Koordinator |
@@ -523,12 +537,44 @@ dokter yang dituju lewat WhatsApp (tanpa login LIS). OTP benar di mock: `123456`
 | `screenshots/tahap-4/04-36-detail-hasil-catatan-dokter-whatsapp.png` | Detail hasil order: panel "Catatan dokter (WhatsApp)" dengan keputusan dan catatan | `normal` | Dokter PK |
 | `screenshots/tahap-4/04-37-lab-demo-simulasi-balasan-hanya-mock.png` | Kotak demo "Simulasikan balasan dokter" di panel lab, dengan pilihan permintaan (hanya mode mock) | `waiting_reply` | Analis |
 
-04-05, 04-06, 04-22, dan 04-23 memakai jam tiruan Playwright (`page.clock`) untuk memajukan waktu; kodenya sama
+04-05 dan 04-06 (juga 04-22 dan 04-23 di `tahap-4-uji-coba/`) memakai jam tiruan Playwright (`page.clock`) untuk memajukan waktu; kodenya sama
 dengan pemakaian nyata. Rekaman 04-24 (tidak di git, lihat catatan 02-15) dirakit dari tangkapan layar berkala (±10 frame/detik) dengan ffmpeg, pada
 viewport 390x844 @1x. Rekaman tidak menampilkan WhatsApp: tab `wa.me` yang terbuka dibatalkan dan ditutup, lalu
 balasan `SETUJU A7K2` dikirim ke mock (setara dokter menekan Kirim di WhatsApp). Halaman berubah sendiri pada
 pembaruan 10 detik berikutnya; jeda menunggu yang diam dipotong dari rekaman. Detail hasil (04-36) dan daftar
 order di bawah panel lab dijawab stub Playwright dengan order fiktif 91NN pasangan permintaan WA.
+
+### Tahap 4, mode uji coba tanpa OTP (22-12-2026)
+
+Folder `screenshots/tahap-4-uji-coba/`. Diambil 22-12-2026 dari server mock dengan `otp_required: false` (bawaan
+semua skenario): hasil langsung terbuka tanpa OTP, kop menampilkan label "Mode uji coba". Viewport 390x844 @2x,
+warna token terbaru, dikompres oxipng. Nomor berkas mengikuti layar padanannya di tahap 4. Versi lama layar-layar
+ini (setelah OTP, tanpa label) tidak disimpan lagi; tampilannya sama kecuali label dan tombol "Masuk lagi" di 04-23.
+
+| File | Isi | Skenario | Peran |
+|---|---|---|---|
+| `screenshots/tahap-4-uji-coba/04-08-hasil-atas-menunggu-balasan.png` | Label "Mode uji coba" di kop, status "Menunggu balasan Anda" di atas, identitas, tabel hasil dengan baris KRITIS dan riwayat 3 hasil terakhir | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-09-hasil-bawah-analis-dan-tindakan.png` | Bagian bawah hasil: validasi analis dan tindakan nilai kritis (penerima, jam, read-back) | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-10-panel-balas-whatsapp.png` | Panel "Balas lewat WhatsApp": kode A7K2, Salin kode, tiga tombol WhatsApp, ringkasan format | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-10a-panel-balas-whatsapp-utuh.png` | Panel balas WhatsApp saja, utuh | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-11-status-menunggu-balasan.png` | Status: Menunggu balasan Anda (kuning, ikon jam pasir) | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-12-status-disetujui.png` | Status: Disetujui pukul HH.MM (hijau) | `replied_approve` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-13-status-disetujui-dengan-catatan.png` | Status: Disetujui dengan catatan, dan catatan di daftar catatan | `replied_approve_note` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-13a-panel-setelah-diputuskan.png` | Panel setelah keputusan: tombol Setujui/Minta ulang hilang, "Tambah catatan" tetap | `replied_approve_note` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-14-status-diminta-ulang.png` | Status: Diminta ulang pukul HH.MM dengan alasan | `replied_rerun` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-15-status-konfirmasi-diterima.png` | Status: Konfirmasi diterima (TERIMA), keputusan masih ditunggu | `replied_ack` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-16-status-balasan-tidak-dikenali.png` | Status: Balasan tidak dikenali, dengan teks balasan dokter | `reply_unrecognized` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-17-tautan-kedaluwarsa.png` | Tautan sudah kedaluwarsa | `expired` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-18-tautan-sudah-dipakai.png` | Tautan sudah dipakai | `used` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-19-tautan-dibatalkan.png` | Tautan dibatalkan laboratorium | `revoked` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-20-sudah-divalidasi-dokter-lain.png` | Langsung setelah tautan dibuka: sudah divalidasi dr. Contoh Lain beserta jamnya, tanpa data pasien | `conflict` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-22-peringatan-logout-otomatis.png` | Peringatan setelah 9 menit tanpa aktivitas: hitung mundur keluar dan tombol "Tetap masuk" | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-23-keluar-otomatis.png` | Setelah 10 menit: keluar otomatis, data pasien dibuang, tombol "Buka lagi" (bila `otp_required` = true tombolnya "Masuk lagi" dengan OTP baru) | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-25-kode-tersalin.png` | Setelah "Salin kode": tombol berubah menjadi "Tersalin" | `waiting_reply` | Dokter |
+| `screenshots/tahap-4-uji-coba/04-26-demo-simulasi-balasan-hanya-mock.png` | Kotak demo "Simulasikan balasan dokter" terbuka di halaman dokter (hanya mode mock) | `waiting_reply` | Dokter |
+
+04-22 dan 04-23 memakai jam tiruan Playwright (`page.clock`). Skrip Playwright menulis PNG langsung ke folder
+screenshot (pengecualian yang diizinkan khusus untuk `frontend/docs/screenshots/`).
 
 03-16 dan 03-17 tidak tersedia di skenario MSW. Keduanya diambil dari dev server biasa dengan
 `VITE_FITUR_KRITIS_WA=true` (bukan mode mock), dan respons `/validation-requests` serta `resend-wa` dijawab stub
@@ -556,7 +602,7 @@ npm run test:e2e        # playwright test -c playwright.kritis-wa.config.ts
   `lis_test`) tidak berubah, kecuali satu baris `testIgnore: 'kritis-wa/**'` supaya tidak ikut menjalankan spec ini.
 - `npm run typecheck` sekarang ikut memeriksa `e2e/kritis-wa/` dan config-nya lewat `tsconfig.e2e.json`.
 
-### Daftar test (44)
+### Daftar test (45)
 
 | Berkas | Test | Yang dibuktikan |
 |---|---|---|
@@ -567,15 +613,16 @@ npm run test:e2e        # playwright test -c playwright.kritis-wa.config.ts
 | `lab-status-wa.spec.ts` | ANALIS / KOORDINATOR: gagal kirim, arahan telepon, lalu kirim ulang (2 test) | `wa_failed`: baris 7010 status Gagal di urutan teratas, arahan "WhatsApp gagal terkirim. Hubungi dokter lewat telepon.", "Kirim ulang" → toast, status menjadi Terkirim, baris merah hilang; riwayat mencatat "Dikirim ulang oleh Analis Contoh". |
 | | ANALIS: kirim ke dokter cadangan mengganti dokter tujuan | Dokter tujuan berganti ke dr. Contoh Cadangan, status Terkirim. |
 | | DOKTER_PK / ADMIN: arahan telepon tampil, tombol kirim ulang tidak ada (2 test) | Arahan dan pesan galat gateway tampil, tetapi "Kirim ulang" dan "Kirim ke dokter cadangan" tidak ada di DOM, baik di panel maupun di laci riwayat. |
-| `dokter.spec.ts` | OTP salah lalu benar, setujui lewat WhatsApp, status Disetujui | Pembuka tanpa data pasien. OTP `000000` → "Kode OTP salah. Sisa 2 percobaan.", isian dikosongkan, data pasien belum tampil. OTP `123456` → hasil, status "Menunggu balasan Anda", kode A7K2. Tautan "Setujui lewat WhatsApp" = `https://wa.me/6281100000000?text=SETUJU%20A7K2%20` (juga "Minta ulang" = `ULANG%20A7K2%20`), `target=_blank`, `rel=noopener`; klik membuka tab yang dicegat dengan URL tepat itu, status tidak berubah. Simulasi balasan SETUJU → "Disetujui pukul HH.MM", tombol Setujui hilang, "Tambah catatan" tetap. |
+| `dokter.spec.ts` | tanpa OTP: hasil langsung tampil, setujui lewat WhatsApp, status Disetujui | `waiting_reply` (`otp_required` false): tanpa pembuka dan tanpa isian OTP, hasil langsung tampil dengan label "Mode uji coba", status "Menunggu balasan Anda", kode A7K2. Tautan "Setujui lewat WhatsApp" = `https://wa.me/6281100000000?text=SETUJU%20A7K2%20` (juga "Minta ulang" = `ULANG%20A7K2%20`), `target=_blank`, `rel=noopener`; klik membuka tab yang dicegat dengan URL tepat itu, status tidak berubah. Simulasi balasan SETUJU → "Disetujui pukul HH.MM", tombol Setujui hilang, "Tambah catatan" tetap. |
+| | dengan OTP (with_otp): pembuka tanpa data pasien, OTP salah lalu benar, tanpa label uji coba | Pembuka tanpa data pasien dan tanpa label. OTP `000000` → "Kode OTP salah. Sisa 2 percobaan.", isian dikosongkan, data pasien belum tampil. OTP `123456` → hasil, status "Menunggu balasan Anda", tetap tanpa label. |
 | | tautan kedaluwarsa | Layar "Tautan sudah kedaluwarsa", tanpa tombol OTP. |
-| | hasil sudah divalidasi dokter lain | `conflict`: setelah OTP tampil "Hasil sudah divalidasi dokter lain" dengan "Diputuskan oleh dr. Contoh Lain, Sp.PK pukul HH.MM", tanpa data pasien dan tanpa tombol balasan. |
-| | keluar otomatis setelah 10 menit tanpa aktivitas (jam palsu) | Menit 9: peringatan dengan hitung mundur dan "Tetap masuk"; menekannya menghapus peringatan. Tanpa aktivitas lagi: peringatan muncul lagi, lalu "Anda keluar otomatis", data pasien (nama, Kalium) hilang dari layar, tombol "Masuk lagi". |
+| | hasil sudah divalidasi dokter lain | `conflict`: langsung setelah tautan dibuka tampil "Hasil sudah divalidasi dokter lain" dengan "Diputuskan oleh dr. Contoh Lain, Sp.PK pukul HH.MM", tanpa data pasien dan tanpa tombol balasan. |
+| | keluar otomatis setelah 10 menit tanpa aktivitas (jam palsu) | Menit 9: peringatan dengan hitung mundur dan "Tetap masuk"; menekannya menghapus peringatan. Tanpa aktivitas lagi: peringatan muncul lagi, lalu "Anda keluar otomatis", data pasien (nama, Kalium) hilang dari layar, tidak ada kata "OTP"; "Buka lagi" membuka ulang hasil. |
 | `balasan.spec.ts` | halaman dokter: balasan tidak dikenali (1) | Status "Balasan tidak dikenali, silakan kirim ulang sesuai format" dengan teks balasan; tombol Setujui tetap ada; SETUJU sesudahnya tetap diterima. |
 | | halaman dokter: balasan dari nomor lain diabaikan (1), skenario `reply_wrong_number` (1) | Status tetap "Menunggu balasan Anda". |
 | | layar lab: tidak dikenali, nomor lain, simulasi di lab (3) | Baris 7001 kuning dengan arahan dan teks balasan; balasan dari nomor lain: status tetap Dibaca, kolom "Belum membalas", riwayat mencatat 0857-****-1234 "Balasan dari nomor tidak dikenal – diabaikan"; simulasi dari kotak demo lab memberi hasil yang sama, dan tidak pernah menjadi Disetujui. |
 | `flag-mati.spec.ts` | flag mati (4) | Server 5191: halaman Hasil (tab Perlu validasi) tanpa panel WA, tanpa banner suara, tanpa menu "Nilai kritis", tanpa modal, dan **tanpa satu pun panggilan** ke `/critical-cases`, `/validation-*`, atau `/__mock` (juga setelah pindah tab). `/nilai-kritis` dialihkan. `/validasi/tautan-contoh` tanpa sesi → `/masuk` tanpa layar OTP dan tanpa panggilan API; dengan sesi → dialihkan ke halaman awal. |
-| | kontrol: flag menyala (2) | Pemeriksaan yang sama di server mock 5190 menemukan panel, banner, menu, dan panggilan API, serta layar OTP di `/validasi/tautan-contoh`. Ini membuktikan selektor di test flag mati memang akan menemukan fiturnya bila ada. |
+| | kontrol: flag menyala (2) | Pemeriksaan yang sama di server mock 5190 menemukan panel, banner, menu, dan panggilan API; `/validasi/tautan-contoh` menampilkan hasil dengan label "Mode uji coba", dan `?scenario=with_otp` menampilkan layar OTP. Ini membuktikan selektor di test flag mati memang akan menemukan fiturnya bila ada. |
 | `a11y.spec.ts` | 17 test, 24 layar | Lihat "Aksesibilitas" di bawah. |
 | `reduced-motion.spec.ts` | dengan reduce (1), tanpa reduce sebagai pembanding (1) | Lihat "Reduced motion" di bawah. |
 
@@ -605,7 +652,7 @@ Layar yang diperiksa:
 - Lab: modal nilai kritis (antrean, berbunyi), formulir penanganan kosong, formulir dengan galat, daftar nilai
   kritis hari ini dan banner suara, panel WA (`wa_failed`, `reply_unrecognized`, `replied_rerun`), laci riwayat
   WhatsApp, dialog laporan Dokter PK (kosong dan dengan galat).
-- Dokter: pembuka, OTP, OTP salah, hasil menunggu, tidak dikenali, disetujui (dengan catatan), diminta ulang,
+- Dokter: pembuka, OTP, OTP salah (skenario `with_otp`), hasil menunggu (dengan label "Mode uji coba"), tidak dikenali, disetujui (dengan catatan), diminta ulang,
   kedaluwarsa, sudah dipakai, dibatalkan, gagal jaringan, sudah divalidasi dokter lain, peringatan tidak aktif,
   keluar otomatis.
 
@@ -696,6 +743,15 @@ tanpa backend dan tanpa database:
 Peringatan di log server Vite selama e2e sama dengan tahap 5 (`ResizeObserver loop…` dan `VUE_ROUTER_R0100`) dan
 tidak menggagalkan test.
 
+**Setelah mode uji coba tanpa OTP (22-12-2026)**, branch yang sama, tanpa backend dan tanpa database:
+
+| Perintah | Hasil |
+|---|---|
+| `npm run typecheck` | Lulus, termasuk `e2e/kritis-wa/` |
+| `npx vitest run` | 143/143 lulus (17 file). Baru: 3 test di `ValidasiDokterView.test.ts` (tanpa OTP dengan label, `with_otp` tanpa label, sesi berakhir lalu "Buka lagi"), 4 test di `mocks.test.ts` (`otp_required`, `open`, 403, 410) |
+| `npm run build` | Sukses. Peringatan lama: chunk `main` di atas 500 kB |
+| `npm run test:e2e` | 45/45 lulus (±2,5 menit, 3 worker). 24 layar axe, termasuk label "Mode uji coba": 0 temuan pada semua tingkat |
+
 ## Checklist uji manual
 
 Yang belum bisa diuji otomatis. Jalankan di mode mock (lihat "Cara mengaktifkan") kecuali disebut lain; butir yang
@@ -778,7 +834,8 @@ Flag `VITE_FITUR_KRITIS_WA=true` baru boleh dipakai di build produksi bila semua
 |---|---|---|---|---|---|
 | [ ] | Endpoint layar lab: `GET /critical-cases?date=today`, `POST .../acknowledge`, `POST .../report` (dengan 409/422 sesuai kontrak) | Wajib | Backend | | |
 | [ ] | Endpoint status WA: `GET /validation-requests?status=pending`, `GET .../:id/wa-logs`, `POST .../:id/resend-wa` (403 untuk selain Analis/Koordinator) | Wajib | Backend | | |
-| [ ] | Endpoint halaman dokter: `GET /validation-links/:token`, `POST .../otp`, `POST .../otp/verify`, `GET /validation-requests/:id` (Bearer, selalu 200 dengan `decision`) | Wajib | Backend | | |
+| [ ] | Endpoint halaman dokter: `GET /validation-links/:token` (dengan `otp_required`), `POST .../open`, `GET /validation-requests/:id` (Bearer, selalu 200 dengan `decision`) | Wajib | Backend | | |
+| [ ] | **Pengaman sebelum data pasien asli.** Tahap uji coba tanpa OTP hanya dengan data dummy. Sebelum go-live dengan data asli wajib salah satu: (a) OTP aktif (`otp_required: true`, `POST .../otp` dan `.../otp/verify`; OTP boleh dikirim lewat WhatsApp yang sama), atau (b) pengaman tautan lengkap: token acak panjang, masa berlaku pendek, tautan mati setelah dokter membalas, terikat satu dokter, dan log setiap kali tautan dibuka. Label "Mode uji coba" tidak boleh tampil di produksi dengan data asli kecuali (b) dipilih dan disetujui. | Wajib | Backend + Komite medis | | |
 | [ ] | `GET /validation-requests?order_id=` untuk panel "Catatan dokter (WhatsApp)" di detail hasil | Wajib | Backend | | |
 | [ ] | Webhook WhatsApp aktif: pesan masuk tersimpan, parser perintah, pencocokan pengirim + kode, balasan konfirmasi otomatis, idempoten per id pesan | Wajib | Backend | | |
 | [ ] | `SETUJU` memanggil `services/hasil.validasi` dan `ULANG` memanggil `services/hasil.kembalikan` (pemisahan tugas dan cek QC tetap berlaku) | Wajib | Backend | | |
@@ -808,8 +865,11 @@ Flag `VITE_FITUR_KRITIS_WA=true` baru boleh dipakai di build produksi bila semua
 - **Suara butuh satu klik per sesi browser** (kebijakan autoplay). Sampai diklik, peringatan "suara belum aktif"
   tetap tampil dan modal tetap muncul tanpa bunyi.
 - **Flag dibaca saat build.** Menyalakan atau mematikan fitur berarti build dan deploy ulang.
-- **Halaman dokter selalu minta OTP lagi** setelah muat ulang atau keluar otomatis (token hanya di memori). Ini
-  disengaja; "ingat perangkat" belum dibuat.
+- **Halaman dokter selalu minta OTP lagi** (bila `otp_required` true) setelah muat ulang atau keluar otomatis
+  (token hanya di memori). Ini disengaja; "ingat perangkat" belum dibuat. Tanpa OTP, tautan dibuka ulang lewat
+  `open`.
+- **Tahap uji coba tanpa OTP**: siapa pun yang memegang tautan bisa melihat hasil selama tautan aktif. Hanya untuk
+  data dummy.
 - **Mock hanya untuk demo.** Data mock ada di memori tiap tab. Sinkron antar tab lewat `BroadcastChannel` hanya di
   profil browser yang sama dengan `?scenario=` yang sama; tidak antar browser atau antar PC. Layar lab di mode mock
   tetap butuh backend lokal untuk login.
@@ -831,8 +891,10 @@ Flag `VITE_FITUR_KRITIS_WA=true` baru boleh dipakai di build produksi bila semua
 
 | Risiko | Keputusan / mitigasi |
 |---|---|
-| Kerahasiaan data pasien | Data pasien hanya tampil di halaman setelah OTP. Pesan WhatsApp (notifikasi, OTP, konfirmasi) tidak memuat nama, nomor RM, atau nilai; hanya kode permintaan dan tautan. Pratinjau tautan memakai judul umum (`validasi.html`). Token akses hanya di memori dan halaman keluar otomatis setelah 10 menit tidak aktif. |
-| Nomor WA sebagai identitas dokter | Keputusan sah hanya bila pengirim = nomor dokter tujuan yang terdaftar dan dipetakan ke akun Dokter PK. Nomor lain diabaikan dan dicatat. Perubahan nomor dokter harus lewat admin LIS dan tercatat di audit. Risiko sisa: HP dokter dipakai orang lain; dimitigasi dengan OTP untuk melihat hasil dan kode per permintaan, tetapi tidak dihilangkan. |
+| Tahap uji coba tanpa OTP (keputusan 22-12-2026) | Dokter membuka tautan WA hanya untuk **melihat** hasil, tanpa OTP, lalu memvalidasi dengan membalas WhatsApp; backend membaca balasan dan memasukkannya ke LIS. Tahap ini **hanya boleh dengan data dummy**. Halaman menampilkan label "Mode uji coba" selama `otp_required` false. Komponen OTP tetap ada dan aktif lagi bila API mengirim `otp_required: true`, tanpa mengubah frontend. |
+| Go-live dengan data pasien asli | **Wajib** salah satu sebelum data asli dipakai: (a) **OTP**, boleh dikirim lewat WhatsApp yang sama; atau (b) **pengaman tautan**: token acak panjang, masa berlaku pendek, tautan mati setelah dokter membalas, terikat ke satu dokter, dan log setiap kali tautan dibuka. Masuk "Checklist kesiapan go-live" sebagai butir wajib. |
+| Kerahasiaan data pasien | Dengan OTP aktif, data pasien hanya tampil di halaman setelah OTP (tahap uji coba: lihat baris pertama). Pesan WhatsApp (notifikasi, OTP, konfirmasi) tidak memuat nama, nomor RM, atau nilai; hanya kode permintaan dan tautan. Pratinjau tautan memakai judul umum (`validasi.html`). Token akses hanya di memori dan halaman keluar otomatis setelah 10 menit tidak aktif. |
+| Nomor WA sebagai identitas dokter | Keputusan sah hanya bila pengirim = nomor dokter tujuan yang terdaftar dan dipetakan ke akun Dokter PK. Nomor lain diabaikan dan dicatat. Perubahan nomor dokter harus lewat admin LIS dan tercatat di audit. Risiko sisa: HP dokter dipakai orang lain; dimitigasi dengan OTP untuk melihat hasil (setelah tahap uji coba) dan kode per permintaan, tetapi tidak dihilangkan. |
 | Gateway WhatsApp tidak resmi bisa diblokir | Bila gateway tidak resmi (bukan WhatsApp Business API), nomor LIS bisa diblokir sewaktu-waktu. Telepon tetap jalur cadangan: arahan "Hubungi dokter lewat telepon" tampil di lab saat kirim gagal, balasan tidak dikenali, dan eskalasi. |
 | Dasar hukum dan prosedur | Validasi hasil lewat balasan WhatsApp harus dituangkan dalam SPO rumah sakit (siapa yang boleh, format balasan, jalur cadangan, penyimpanan bukti) dan disetujui komite medis sebelum dipakai di produksi. Sampai itu ada, flag tetap mati. |
 | Keputusan ganda atau salah sasaran | Satu kode per permintaan; balasan kedua untuk permintaan yang sudah diputuskan diabaikan dan dicatat. Halaman dokter menampilkan "sudah divalidasi dokter lain" bila dokter lain lebih dulu. Lab tidak punya tombol setujui. |
@@ -855,6 +917,8 @@ atas). Ringkasnya:
 6. "Ingat perangkat 12 jam" setelah OTP: dipakai atau tidak? (Frontend perlu diubah bila dipakai.)
 7. Dua petugas mengisi laporan kasus yang sama hampir bersamaan (mis. analis di modal alarm dan Dokter PK di
    daftar): laporan kedua ditolak 409, atau disimpan sebagai laporan tambahan?
+8. Tanpa OTP: setuju dengan `POST /validation-links/:token/open`? Untuk go-live dengan data asli: OTP lewat WA atau
+   pengaman tautan pengganti?
 
 Sudah diputuskan (21-12-2026): hak akses Tangani dan lapor. Alarm dan modal tetap untuk Analis dan Koordinator;
 Dokter PK boleh menangani dan melapor dari halaman Nilai kritis. Backend diminta mengizinkan ketiganya di

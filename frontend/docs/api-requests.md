@@ -2,7 +2,18 @@
 
 Frontend tidak mengubah backend. Kebutuhan endpoint baru dicatat di sini; fitur tetap jalan dengan API yang ada sampai endpoint tersedia.
 
-## Ringkasan untuk backend (per 21-12-2026)
+## Ringkasan untuk backend (per 22-12-2026)
+
+**Status kode backend WhatsApp (22-12-2026).** Belum ada endpoint WhatsApp, validation-links, atau webhook di
+`backend/` maupun di branch remote mana pun (`origin/main`, `origin/feat/lis-inti`, `origin/feature/kritis-wa`, sudah
+di-fetch). API WhatsApp akan dikerjakan dan disambungkan oleh rekan backend; sampai itu, semua kebutuhan di bawah
+tetap terbuka dan kolom backend di [`api-mapping-wa.md`](api-mapping-wa.md) masih "Belum ada".
+
+**Keputusan tahap uji coba (22-12-2026).** Dokter membuka tautan WA hanya untuk **melihat** hasil, **tanpa OTP**,
+lalu memvalidasi dengan membalas WhatsApp. Ini **hanya untuk data dummy**. Frontend membaca `otp_required` dari
+`GET /validation-links/:token` (tidak ada = `false`) dan, bila `false`, membuka hasil lewat endpoint baru
+`POST /validation-links/:token/open`. OTP tetap ada di frontend dan aktif lagi begitu backend mengirim
+`otp_required: true`, tanpa perubahan frontend. Rincian di "Endpoint halaman dokter".
 
 Dua permintaan terbuka:
 
@@ -23,7 +34,7 @@ dokumen fitur. Handler mock di `src/mocks/critical.ts` dan `src/mocks/validation
 | 1 | Pemetaan nomor WhatsApp Dokter PK ke satu `User` `DOKTER_PK`, dan jadwal jaga (dokter jaga + cadangan per waktu). Dasar semua butir WA: tujuan kirim, OTP, pencocokan pengirim, `validated_by`. | Wajib | "Validasi lewat balasan WhatsApp" butir 8; "Kebutuhan backend di luar endpoint" butir 4 |
 | 2 | Endpoint layar lab: `GET /critical-cases?date=today`, `POST /critical-cases/:id/acknowledge`, `POST /critical-cases/:id/report` (Analis, Koordinator, Dokter PK), menulis ke data lapor-kritis yang sudah ada (satu jalur data). Koordinator eksplisit diizinkan di `lapor-kritis`. | Wajib | "Endpoint layar lab", "Pemetaan field", "Keputusan hak akses lapor nilai kritis" |
 | 3 | Pengiriman WhatsApp (gateway, antrean, status `sent`/`read`/`failed` dari gateway) dan endpoint status: `GET /validation-requests?status=pending`, `GET /validation-requests/:id/wa-logs`, `POST /validation-requests/:id/resend-wa` (403 untuk selain Analis/Koordinator). | Wajib | "Endpoint status WhatsApp di lab", "Hak akses kirim ulang", "Usulan aturan isi pending" |
-| 4 | Tautan dan OTP dokter: `GET /validation-links/:token`, `POST .../otp`, `POST .../otp/verify`, lalu `GET /validation-requests/:id` dengan Bearer (selalu 200, membawa `decision`). | Wajib | "Endpoint halaman dokter" |
+| 4 | Tautan dokter: `GET /validation-links/:token` dengan `otp_required`, `POST .../open` (tahap uji coba tanpa OTP, data dummy), lalu `GET /validation-requests/:id` dengan Bearer (selalu 200, membawa `decision`). `POST .../otp` dan `POST .../otp/verify` wajib sebelum go-live dengan data pasien asli, kecuali pengaman tautan pengganti dipilih (lihat "Tahap uji coba tanpa OTP"). | Wajib | "Endpoint halaman dokter" |
 | 5 | Webhook balasan WhatsApp: simpan, parse, cocokkan pengirim + kode, terapkan `SETUJU` lewat `services/hasil.validasi` dan `ULANG` lewat `services/hasil.kembalikan`, kirim balasan konfirmasi. | Wajib | "Validasi lewat balasan WhatsApp" butir 1–7 |
 | 6 | Penjadwal eskalasi: status `escalated` dan kirim otomatis ke dokter cadangan saat `escalation_due_at` lewat; berhenti pada `TERIMA` atau balasan sah. | Wajib | "Kebutuhan backend di luar endpoint" butir 5; balasan butir 7 |
 | 7 | Audit semua langkah dengan jam server. | Wajib | "Kebutuhan backend di luar endpoint" butir 6; balasan butir 6 |
@@ -56,6 +67,11 @@ kesiapan go-live" pada dokumen fitur.
    menampilkan pesan `detail` apa adanya.
 8. **`GET /order/belum-selesai`**: setuju dengan bawaan `sejak` 7 hari dan isi "belum selesai + selesai belum
    lunas"?
+9. **Tanpa OTP: nama dan bentuk `POST /validation-links/:token/open`.** Setuju dengan nama ini dan respons yang sama
+   dengan `otp/verify` (`{ access_token, expires_at, request_id }`)? Bila backend sudah punya cara lain, kirim
+   bentuknya; frontend cukup mengubah `doctorApi.open` dan mock.
+10. **Pengaman go-live.** Untuk data pasien asli: OTP (bisa dikirim lewat WA yang sama), atau pengaman tautan
+    pengganti (lihat "Tahap uji coba tanpa OTP")? Frontend mendukung keduanya lewat `otp_required`.
 
 ### Keputusan hak akses lapor nilai kritis (21-12-2026)
 
@@ -125,6 +141,8 @@ Layar baru berada di balik flag `VITE_FITUR_KRITIS_WA`. Selama flag mati, dialog
 1. **Route tautan WhatsApp: `/validasi/:token`.** Pesan WA ke dokter berisi
    `https://<host-lis>/validasi/<token>`. Route `/v/:kode` sudah dipakai QR di lembar hasil cetak dan **tidak boleh
    diubah**. Token hanya pengenal tautan; tautan itu sendiri tidak membuka data pasien sebelum OTP benar.
+   **Pengecualian tahap uji coba (22-12-2026):** bila `otp_required` false, tautan membuka hasil tanpa OTP; hanya
+   boleh dengan data dummy.
 2. **Satu jalur data.** `/critical-cases` bukan tabel baru yang terpisah, melainkan tampilan atas data yang sudah
    ada: hasil dengan flag kritis (`hasil.flag` di `KRITIS`) dan catatan lapor-nya (`NilaiKritisLapor`).
    `POST /critical-cases/:id/report` menulis ke tempat yang sama dengan `POST /hasil/{id}/lapor-kritis`
@@ -256,18 +274,37 @@ login. 404 / 422 bila target tidak dikenal.
 
 ### Endpoint halaman dokter `/validasi/:token` (tahap 4)
 
-Dipanggil tanpa cookie sesi LIS (`credentials: 'omit'`). Setelah OTP benar, akses memakai header
-`Authorization: Bearer <access_token>`.
+Dipanggil tanpa cookie sesi LIS (`credentials: 'omit'`). Setelah OTP benar (atau setelah tautan dibuka saat
+`otp_required` false), akses memakai header `Authorization: Bearer <access_token>`.
 
 | Endpoint | Respons | Galat |
 |---|---|---|
-| `GET /validation-links/:token` | `{ status: active/expired/used/revoked, priority, expires_at }`, tanpa data pasien | 404 token tidak dikenal |
+| `GET /validation-links/:token` | `{ status: active/expired/used/revoked, priority, expires_at, otp_required }`, tanpa data pasien. `otp_required` (**USULAN FRONTEND**) boleh tidak dikirim; tidak ada = `false` | 404 token tidak dikenal |
+| `POST /validation-links/:token/open` body `{}` (**USULAN FRONTEND**, hanya bila `otp_required` false) | `{ access_token, expires_at, request_id }`, sama dengan `otp/verify` | 410 tautan tidak aktif; 403 bila tautan ini memerlukan OTP |
 | `POST /validation-links/:token/otp` | `{ masked_phone, resend_after_seconds }` | 410 tautan tidak aktif |
 | `POST /validation-links/:token/otp/verify` body `{ code }` | `{ access_token, expires_at, request_id }` | 401 `{ detail, attempts_left }` |
 | `GET /validation-requests/:id` (Bearer) | `ValidationRequestDetail`, **selalu 200** termasuk setelah diputuskan | 401 sesi berakhir, 410 tautan tidak aktif |
 
-Halaman memanggil `GET /validation-requests/:id` sekali setelah OTP benar, lalu **tiap 10 detik** dan saat dokter
-kembali ke tab browser, selama hasil terbuka. Mohon ringan (tanpa query berat per panggilan).
+Halaman memanggil `GET /validation-requests/:id` sekali setelah akses didapat (OTP benar atau tautan dibuka), lalu
+**tiap 10 detik** dan saat dokter kembali ke tab browser, selama hasil terbuka. Mohon ringan (tanpa query berat per
+panggilan).
+
+#### Tahap uji coba tanpa OTP (keputusan 22-12-2026)
+
+Alur frontend: `GET /validation-links/:token` → bila `active` dan `otp_required` bukan `true` →
+`POST /validation-links/:token/open` → `GET /validation-requests/:id` dengan Bearer. Halaman menampilkan label kecil
+"Mode uji coba" selama `otp_required` false. Bila `otp_required` true, alur OTP lama dipakai tanpa perubahan.
+Muat ulang halaman atau keluar otomatis memanggil `open` lagi (token akses tetap hanya di memori).
+
+`open` dipakai sebagai POST (bukan token akses di respons `GET`) supaya tidak tersimpan di cache atau log proxy, dan
+supaya backend punya satu titik untuk **mencatat setiap pembukaan** (waktu, IP, user agent, id permintaan).
+
+**Hanya untuk data dummy.** Sebelum go-live dengan data pasien asli, backend wajib menyediakan salah satu:
+
+- **OTP** (`otp_required: true`), boleh dikirim lewat WhatsApp yang sama; atau
+- **Pengaman tautan pengganti**, semuanya: token acak panjang (minimal 128 bit, tidak bisa ditebak), masa berlaku
+  pendek, tautan mati setelah dokter membalas (`used`), terikat ke satu dokter dan satu permintaan, dan log setiap
+  kali tautan dibuka.
 
 `ValidationRequestDetail.results[].history` berisi paling banyak 3 hasil terakhir parameter yang sama, terbaru dulu.
 Field tambahan (**USULAN FRONTEND**):
@@ -304,7 +341,8 @@ konfirmasi pilihan backend.
    dan tautan `/validasi/<token>`.
 2. **Token tautan**: acak, tidak bisa ditebak, terikat ke satu permintaan validasi, kedaluwarsa, `revoked` bila
    dibatalkan lab, dan `used` bila backend memilih menutup tautan setelah keputusan (lihat usulan di atas).
-3. **OTP**: 6 digit ke nomor dokter yang dituju, masa berlaku singkat, batas percobaan (mock: 3) dan jeda kirim
+3. **OTP** (wajib sebelum go-live dengan data asli kecuali pengaman tautan pengganti dipilih; tahap uji coba tanpa
+   OTP): 6 digit ke nomor dokter yang dituju, masa berlaku singkat, batas percobaan (mock: 3) dan jeda kirim
    ulang (`resend_after_seconds`). `access_token` berumur pendek dan hanya berlaku untuk `request_id` itu.
 4. **Jadwal jaga Dokter PK**: dokter jaga dan dokter cadangan per waktu, sumber `doctor_name` dan tujuan
    `target: backup`.

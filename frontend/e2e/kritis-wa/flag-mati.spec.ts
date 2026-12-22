@@ -54,6 +54,8 @@ test.describe('flag mati', () => {
     await expect(page).toHaveURL(/\/masuk/)
     await expect(page.getByRole('button', { name: 'Kirim kode OTP' })).toHaveCount(0)
     await expect(page.getByRole('heading', { name: 'Permintaan validasi hasil laboratorium' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Balas lewat WhatsApp' })).toHaveCount(0)
+    await expect(page.locator('[data-mode-uji-coba]')).toHaveCount(0)
     expect(panggilan).toEqual([])
   })
 
@@ -62,6 +64,7 @@ test.describe('flag mati', () => {
     await page.goto('/validasi/tautan-contoh')
     await expect(page).not.toHaveURL(/\/validasi\//)
     await expect(page.getByRole('button', { name: 'Kirim kode OTP' })).toHaveCount(0)
+    await expect(page.getByRole('heading', { name: 'Balas lewat WhatsApp' })).toHaveCount(0)
   })
 })
 
@@ -74,9 +77,12 @@ test.describe('kontrol: flag menyala (server mock)', () => {
     await expect.poll(() => panggilan.length).toBeGreaterThan(0)
   })
 
-  test('route /validasi/:token tersedia', async ({ page, context }) => {
+  test('route /validasi/:token tersedia (tanpa OTP dan dengan OTP)', async ({ page, context }) => {
     await stubLis(context, null)
     await page.goto(`${MOCK}/validasi/tautan-contoh`)
+    await expect(page.getByRole('heading', { name: 'Balas lewat WhatsApp' })).toBeVisible()
+    await expect(page.locator('[data-mode-uji-coba]')).toBeVisible()
+    await page.goto(`${MOCK}/validasi/tautan-contoh?scenario=with_otp`)
     await expect(page.getByRole('button', { name: 'Kirim kode OTP' })).toBeVisible()
   })
 })

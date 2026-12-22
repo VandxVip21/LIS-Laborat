@@ -64,8 +64,14 @@ export async function masukOtp(page: Page, kode = OTP_BENAR) {
   await page.getByRole('button', { name: 'Verifikasi', exact: true }).click()
 }
 
-/** Pembuka → kirim OTP → isi kode benar → hasil terbuka. */
+/** Bawaan tahap uji coba (otp_required = false): tautan dicek → hasil langsung terbuka. */
 export async function sampaiHasil(page: Page, skenario: string) {
+  await page.goto(URL_DOKTER(skenario))
+  await expect(page.getByRole('heading', { name: 'Balas lewat WhatsApp' })).toBeVisible()
+}
+
+/** otp_required = true (skenario with_otp): pembuka → kirim OTP → isi kode benar → hasil terbuka. */
+export async function sampaiHasilDenganOtp(page: Page, skenario = 'with_otp') {
   await page.goto(URL_DOKTER(skenario))
   await page.getByRole('button', { name: 'Kirim kode OTP' }).click()
   await masukOtp(page)

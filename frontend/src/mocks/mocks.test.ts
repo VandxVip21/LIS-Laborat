@@ -98,8 +98,24 @@ describe('mock halaman dokter', () => {
       pakai(s)
       expect((await doctorApi.link('tok')).status).toBe(status)
     })
-  it('OTP benar memberi access token; detail hanya bisa dibaca dengan token itu', async () => {
+  it('bawaan tanpa OTP: otp_required false dan open memberi access token untuk detail', async () => {
     pakai('critical')
+    expect((await doctorApi.link('tok')).otp_required).toBe(false)
+    const a = await doctorApi.open('tok')
+    expect(a.request_id).toBe(7001)
+    expect((await doctorApi.detail(a.request_id, a.access_token)).patient.name).toBe('Pasien Contoh 01')
+  })
+  it.each(['with_otp', 'otp_wrong'] as const)('%s: otp_required true dan open ditolak 403', async (s) => {
+    pakai(s)
+    expect((await doctorApi.link('tok')).otp_required).toBe(true)
+    expect((await galat(doctorApi.open('tok'))).status).toBe(403)
+  })
+  it('open pada tautan yang tidak aktif: 410', async () => {
+    pakai('expired')
+    expect((await galat(doctorApi.open('tok'))).status).toBe(410)
+  })
+  it('OTP benar memberi access token; detail hanya bisa dibaca dengan token itu', async () => {
+    pakai('with_otp')
     expect((await doctorApi.sendOtp('tok')).masked_phone).toMatch(/\*{4}/)
     const v = await doctorApi.verifyOtp('tok', OTP_BENAR)
     expect((await galat(doctorApi.detail(v.request_id, 'palsu'))).status).toBe(401)

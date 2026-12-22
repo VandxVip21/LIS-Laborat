@@ -96,8 +96,8 @@ test.describe('halaman dokter', () => {
   test.use(HP)
   test.beforeEach(async ({ context }) => { await stubLis(context, null) })
 
-  test('pembuka, OTP, dan OTP salah', async ({ page }, info) => {
-    await page.goto(URL_DOKTER('waiting_reply'))
+  test('dengan OTP (with_otp): pembuka, OTP, dan OTP salah', async ({ page }, info) => {
+    await page.goto(URL_DOKTER('with_otp'))
     await expect(page.getByRole('button', { name: 'Kirim kode OTP' })).toBeVisible()
     await periksa(page, info, 'dokter-pembuka')
     await page.getByRole('button', { name: 'Kirim kode OTP' }).click()
@@ -110,6 +110,8 @@ test.describe('halaman dokter', () => {
 
   test('hasil: menunggu, tidak dikenali, disetujui', async ({ page }, info) => {
     await sampaiHasil(page, 'waiting_reply')
+    // Termasuk label "Mode uji coba" di kop (tahap uji coba tanpa OTP).
+    await expect(page.locator('[data-mode-uji-coba]')).toBeVisible()
     await periksa(page, info, 'dokter-menunggu')
     await simulasikan(page, 'Tidak dikenali')
     await expect(page.locator('#judul-status')).toHaveText(/tidak dikenali/)
@@ -140,8 +142,6 @@ test.describe('halaman dokter', () => {
 
   test('layar akhir: sudah divalidasi dokter lain', async ({ page }, info) => {
     await page.goto(URL_DOKTER('conflict'))
-    await page.getByRole('button', { name: 'Kirim kode OTP' }).click()
-    await masukOtp(page)
     await expect(page.getByRole('heading', { name: 'Hasil sudah divalidasi dokter lain' })).toBeVisible()
     await periksa(page, info, 'dokter-conflict')
   })

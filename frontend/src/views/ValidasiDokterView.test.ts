@@ -20,9 +20,20 @@ beforeEach(() => {
 })
 afterEach(() => { vi.useRealTimers(); server.resetHandlers(); document.body.innerHTML = '' })
 
+const pasang = () => mount(ValidasiDokterView, { props: { token: 'tok-contoh' }, attachTo: document.body })
+
+/** Bawaan (otp_required = false): tautan dicek lalu hasil langsung tampil. */
 async function masukSampaiHasil(skenario: Scenario): Promise<VueWrapper> {
   setScenario(skenario)
-  const w = mount(ValidasiDokterView, { props: { token: 'tok-contoh' }, attachTo: document.body })
+  const w = pasang()
+  await vi.waitFor(() => expect(w.text()).toContain('Balas lewat WhatsApp'))
+  return w
+}
+
+/** otp_required = true: kirim OTP → isi kode → hasil. */
+async function masukDenganOtp(skenario: Scenario): Promise<VueWrapper> {
+  setScenario(skenario)
+  const w = pasang()
   await vi.waitFor(() => expect(w.text()).toContain('Kirim kode OTP'))
   await w.findAll('button').find((b) => b.text().includes('Kirim kode OTP'))!.trigger('click')
   await vi.waitFor(() => expect(w.find('#kode-otp').exists()).toBe(true))
@@ -36,6 +47,39 @@ async function majukanSatuDetak() {
   vi.advanceTimersByTime(INTERVAL_STATUS_MS)
   await flushPromises()
 }
+
+describe('halaman dokter: akses tanpa OTP (uji coba) dan dengan OTP', () => {
+  it('otp_required = false: hasil langsung tampil tanpa langkah OTP, dengan label Mode uji coba', async () => {
+    const w = await masukSampaiHasil('critical')
+    expect(w.text()).toContain('Pasien Contoh 01')
+    expect(w.find('#kode-otp').exists()).toBe(false)
+    expect(w.text()).not.toContain('Kirim kode OTP')
+    expect(w.find('[data-mode-uji-coba]').text()).toBe('Mode uji coba')
+    w.unmount()
+  })
+
+  it('otp_required = true (with_otp): layar pembuka dan OTP tetap dipakai, tanpa label Mode uji coba', async () => {
+    const w = await masukDenganOtp('with_otp')
+    expect(w.text()).toContain('Pasien Contoh 01')
+    expect(w.find('[data-mode-uji-coba]').exists()).toBe(false)
+    w.unmount()
+  })
+
+  it('tanpa OTP, keluar otomatis menawarkan Buka lagi (bukan OTP baru) dan membuka ulang hasil', async () => {
+    setScenario('critical')
+    const w = pasang()
+    await vi.waitFor(() => expect(w.text()).toContain('Balas lewat WhatsApp'))
+    // Sesi berakhir di server: pembaruan berikutnya mendapat 401.
+    resetValidationDb()
+    await majukanSatuDetak()
+    await vi.waitFor(() => expect(w.text()).toContain('Sesi validasi berakhir'))
+    expect(w.text()).not.toContain('OTP')
+    expect(w.text()).not.toContain('Pasien Contoh 01')
+    await w.findAll('button').find((b) => b.text() === 'Buka lagi')!.trigger('click')
+    await vi.waitFor(() => expect(w.text()).toContain('Balas lewat WhatsApp'))
+    w.unmount()
+  })
+})
 
 describe('halaman dokter: balas lewat WhatsApp', () => {
   it('tombol membuka wa.me ke nomor LIS dengan teks awal berisi kode (ter-encode)', async () => {
@@ -87,12 +131,7 @@ describe('halaman dokter: balas lewat WhatsApp', () => {
 
   it('sudah diputuskan dokter lain: layar akhir tanpa data pasien', async () => {
     setScenario('conflict')
-    const w = mount(ValidasiDokterView, { props: { token: 'tok-contoh' }, attachTo: document.body })
-    await vi.waitFor(() => expect(w.text()).toContain('Kirim kode OTP'))
-    await w.findAll('button').find((b) => b.text().includes('Kirim kode OTP'))!.trigger('click')
-    await vi.waitFor(() => expect(w.find('#kode-otp').exists()).toBe(true))
-    await w.find('#kode-otp').setValue(OTP_BENAR)
-    await w.find('form').trigger('submit')
+    const w = pasang()
     await vi.waitFor(() => expect(w.text()).toContain('dr. Contoh Lain, Sp.PK'))
     expect(w.text()).not.toContain('Pasien Contoh 01')
     w.unmount()

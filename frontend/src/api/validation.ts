@@ -1,7 +1,7 @@
 import { api, GalatApi } from './client'
 import type {
-  OrderValidationNotes, OtpSent, OtpVerified, PendingValidation, ResendResponse, ResendTarget, ValidationLink,
-  ValidationRequestDetail, WaLog,
+  LinkOpened, OrderValidationNotes, OtpSent, OtpVerified, PendingValidation, ResendResponse, ResendTarget,
+  ValidationLink, ValidationRequestDetail, WaLog,
 } from './types'
 
 /** Status WhatsApp di layar lab. Sesi cookie petugas. Lab hanya membaca balasan dokter; tidak ada aksi setujui. */
@@ -16,7 +16,8 @@ export const labValidationApi = {
 
 /**
  * Halaman dokter (/validasi/:token) dibuka dari HP tanpa akun LIS, jadi tidak memakai client utama:
- * - tidak ada cookie sesi; akses memakai Bearer token dari verifikasi OTP yang hanya disimpan di memori;
+ * - tidak ada cookie sesi; akses memakai Bearer token (dari verifikasi OTP, atau dari membuka tautan saat
+ *   otp_required = false) yang hanya disimpan di memori;
  * - 401 TIDAK mengarahkan ke halaman masuk petugas (401 di sini berarti OTP salah atau token habis).
  * Galat tetap berupa GalatApi agar komponen bisa membaca status dan isi body (attempts_left, validated_by).
  * Token tautan dan access token tidak pernah ditulis ke console.
@@ -50,9 +51,14 @@ const t = (token: string) => encodeURIComponent(token)
 
 export const doctorApi = {
   link: (token: string) => dokter<ValidationLink>('GET', `/validation-links/${t(token)}`),
+  /**
+   * USULAN FRONTEND. Dipakai hanya bila tautan aktif dan otp_required bukan true: tukar token tautan dengan
+   * access token tanpa OTP. POST (bukan GET) supaya tidak tersimpan di cache, dan backend mencatat setiap pembukaan.
+   */
+  open: (token: string) => dokter<LinkOpened>('POST', `/validation-links/${t(token)}/open`, {}),
   sendOtp: (token: string) => dokter<OtpSent>('POST', `/validation-links/${t(token)}/otp`, {}),
   /** 401 → GalatApi dengan ekstra.attempts_left. */
   verifyOtp: (token: string, code: string) => dokter<OtpVerified>('POST', `/validation-links/${t(token)}/otp/verify`, { code }),
-  /** Dipanggil sekali setelah OTP benar, lalu tiap 10 detik untuk status balasan. Keputusan ada di `decision`. */
+  /** Dipanggil sekali setelah akses didapat (OTP benar atau tautan dibuka), lalu tiap 10 detik untuk status balasan. Keputusan ada di `decision`. */
   detail: (id: number, access: string) => dokter<ValidationRequestDetail>('GET', `/validation-requests/${id}`, undefined, access),
 }

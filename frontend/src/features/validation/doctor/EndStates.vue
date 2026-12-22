@@ -4,7 +4,8 @@ import { Ban, CircleHelp, LogOut, TimerOff, UserCheck, WifiOff, Link2Off } from 
 import { jam } from '@/lib/format'
 import type { Akhir } from './alur'
 
-const props = defineProps<{ akhir: Akhir; sibuk?: boolean }>()
+/** tanpaOtp: tahap uji coba (otp_required = false); "masuk lagi" membuka ulang tautan tanpa kode OTP. */
+const props = defineProps<{ akhir: Akhir; sibuk?: boolean; tanpaOtp?: boolean }>()
 defineEmits<{ ulangi: [] }>()
 
 type Nada = 'baik' | 'netral' | 'peringatan' | 'galat'
@@ -31,12 +32,19 @@ const layar = computed<Layar>(() => {
     case 'jaringan':
       return { ikon: WifiOff, nada: 'galat', judul: 'Tidak bisa terhubung', isi: a.pesan, tombol: 'Coba lagi' }
     case 'sesi_habis':
-      return { ikon: LogOut, nada: 'netral', judul: 'Sesi validasi berakhir',
-        isi: 'Untuk melanjutkan, masuk lagi dengan kode OTP baru.', tombol: 'Masuk lagi' }
+      return props.tanpaOtp
+        ? { ikon: LogOut, nada: 'netral', judul: 'Sesi validasi berakhir',
+          isi: 'Untuk melanjutkan, buka lagi hasilnya dari tautan ini.', tombol: 'Buka lagi' }
+        : { ikon: LogOut, nada: 'netral', judul: 'Sesi validasi berakhir',
+          isi: 'Untuk melanjutkan, masuk lagi dengan kode OTP baru.', tombol: 'Masuk lagi' }
     case 'idle':
-      return { ikon: LogOut, nada: 'netral', judul: 'Anda keluar otomatis',
-        isi: 'Tidak ada aktivitas selama 10 menit, jadi hasil ditutup untuk menjaga kerahasiaan pasien. Masuk lagi dengan kode OTP baru bila masih perlu memutuskan.',
-        tombol: 'Masuk lagi' }
+      return props.tanpaOtp
+        ? { ikon: LogOut, nada: 'netral', judul: 'Anda keluar otomatis',
+          isi: 'Tidak ada aktivitas selama 10 menit, jadi hasil ditutup untuk menjaga kerahasiaan pasien. Buka lagi bila masih perlu memutuskan.',
+          tombol: 'Buka lagi' }
+        : { ikon: LogOut, nada: 'netral', judul: 'Anda keluar otomatis',
+          isi: 'Tidak ada aktivitas selama 10 menit, jadi hasil ditutup untuk menjaga kerahasiaan pasien. Masuk lagi dengan kode OTP baru bila masih perlu memutuskan.',
+          tombol: 'Masuk lagi' }
   }
   return { ikon: CircleHelp, nada: 'netral', judul: 'Selesai', isi: '' }
 })

@@ -7,7 +7,9 @@ import { getScenario, JEDA_MS, type Scenario } from './scenarios'
 
 /**
  * Mock status WhatsApp (lab) dan halaman validasi dokter. Data fiktif, disimpan di memori tab.
- * Kode OTP yang diterima: 123456 (kecuali skenario otp_wrong). Nomor HP selalu tersamar.
+ * Bawaan: tautan dokter tanpa OTP (otp_required = false), hasil dibuka lewat POST .../open.
+ * Skenario with_otp dan otp_wrong mewajibkan OTP; kode yang diterima 123456 (kecuali otp_wrong).
+ * Nomor HP selalu tersamar.
  *
  * Keputusan dokter TIDAK lewat halaman web: dokter membalas WhatsApp dan backend membaca balasannya. Di mock,
  * balasan itu disimulasikan lewat POST /api/v1/__mock/doctor-reply (tombol demo, hanya di mode mock) dan lewat
@@ -68,7 +70,7 @@ function permintaan(id: number, n: number, wa: WaStatus, menit: number, ubah: Pa
 }
 
 const KRITIS: Scenario[] = [
-  'critical', 'multi_critical', 'escalated', 'waiting_reply', 'replied_approve', 'replied_approve_note', 'replied_rerun',
+  'critical', 'multi_critical', 'escalated', 'with_otp', 'waiting_reply', 'replied_approve', 'replied_approve_note', 'replied_rerun',
   'replied_ack', 'reply_unrecognized', 'reply_wrong_number',
 ]
 
@@ -281,6 +283,16 @@ function statusTautan(s: Scenario): LinkStatus {
   return s === 'expired' ? 'expired' : s === 'used' ? 'used' : s === 'revoked' ? 'revoked' : 'active'
 }
 
+/** Skenario yang mewajibkan OTP. Selain ini: tahap uji coba tanpa OTP. */
+const WAJIB_OTP: Scenario[] = ['with_otp', 'otp_wrong']
+
+/** Akses baru ke permintaan 7001 (satu-satunya permintaan milik dokter di halaman /validasi). */
+function beriAkses(d: Db) {
+  const access = `mock-${crypto.randomUUID()}`
+  d.aksesSah.add(access)
+  return HttpResponse.json({ access_token: access, expires_at: nanti(10), request_id: 7001 })
+}
+
 export const validationHandlers = [
   // ─── Lab ───
   http.get('*/api/v1/validation-requests', async ({ request }) => {
@@ -332,7 +344,19 @@ export const validationHandlers = [
   http.get('*/api/v1/validation-links/:token', async () => {
     const e = await jaringan(); if (e) return e
     const s = getScenario()
-    return HttpResponse.json({ status: statusTautan(s), priority: s === 'normal' ? 'normal' : 'critical', expires_at: nanti(45) })
+    return HttpResponse.json({
+      status: statusTautan(s), priority: s === 'normal' ? 'normal' : 'critical', expires_at: nanti(45),
+      otp_required: WAJIB_OTP.includes(s),
+    })
+  }),
+
+  // Tanpa OTP: hanya bila tautan aktif dan OTP tidak diwajibkan. Backend asli mencatat setiap pembukaan.
+  http.post('*/api/v1/validation-links/:token/open', async () => {
+    const e = await jaringan(); if (e) return e
+    const s = getScenario()
+    if (statusTautan(s) !== 'active') return galat(410, { detail: 'Tautan tidak berlaku lagi.' })
+    if (WAJIB_OTP.includes(s)) return galat(403, { detail: 'Tautan ini memerlukan kode OTP.' })
+    return beriAkses(data())
   }),
 
   http.post('*/api/v1/validation-links/:token/otp', async () => {
@@ -352,9 +376,7 @@ export const validationHandlers = [
       d.percobaanOtp -= 1
       return galat(401, { detail: 'Kode OTP salah.', attempts_left: d.percobaanOtp })
     }
-    const access = `mock-${crypto.randomUUID()}`
-    d.aksesSah.add(access)
-    return HttpResponse.json({ access_token: access, expires_at: nanti(10), request_id: 7001 })
+    return beriAkses(d)
   }),
 
   http.get('*/api/v1/validation-requests/:id', async ({ params, request }) => {

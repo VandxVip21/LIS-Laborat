@@ -11,13 +11,15 @@ export type Sibuk = 'kirim' | 'verifikasi' | null
 export const INTERVAL_STATUS_MS = 10_000
 
 /**
- * Alur halaman dokter: tautan → kirim OTP → verifikasi → lihat hasil dan status balasan → layar akhir.
+ * Alur halaman dokter, ditentukan oleh `otp_required` dari API tautan:
+ * - false atau tidak ada (bawaan, tahap uji coba): tautan dicek → dibuka (POST .../open) → hasil → layar akhir.
+ * - true: tautan → kirim OTP → verifikasi → hasil → layar akhir. Komponen OTP tetap ada untuk mode ini.
  * Dokter tidak memutuskan di halaman ini: keputusan dikirim sebagai balasan WhatsApp, dibaca backend, lalu
  * terlihat di sini lewat `detail.decision` dan `detail.doctor_reply` (ditanya ulang tiap 10 detik).
  *
  * Keamanan:
  * - Access token hanya disimpan di variabel modul ini (bukan ref, bukan localStorage/sessionStorage/cookie).
- *   Muat ulang halaman = token hilang = harus OTP lagi.
+ *   Muat ulang halaman = token hilang = harus OTP lagi (atau, tanpa OTP, tautan dibuka ulang dan tercatat lagi).
  * - Begitu layar akhir tampil, token, id permintaan, dan detail pasien dibuang dari memori dan pembaruan berhenti.
  * - Tidak ada console.log; galat yang ditampilkan hanya pesan dari server, tanpa data pasien.
  */
@@ -118,10 +120,24 @@ export function useValidasiDokter(token: string) {
       tautan.value = t
       const a = akhirDariTautan(t.status)
       if (a) selesai(a)
-      else tahap.value = 'pembuka'
+      else if (t.otp_required === true) tahap.value = 'pembuka'
+      else await buka()
     } catch (e) {
       selesai(akhirDariGalat(e, 'tautan') ?? { jenis: 'jaringan', pesan: pesan(e) })
     }
+  }
+
+  /** Tanpa OTP: tukar token tautan dengan access token, lalu langsung muat hasil. */
+  async function buka() {
+    try {
+      const r = await doctorApi.open(token)
+      akses = r.access_token
+      idPermintaan = r.request_id
+    } catch (e) {
+      if (e instanceof GalatApi && e.status === 410) return selesai(await akhirDariTautanTerkini())
+      return selesai(akhirDariGalat(e, 'tautan') ?? { jenis: 'jaringan', pesan: pesan(e) })
+    }
+    await muatHasil()
   }
 
   async function kirimOtp() {
@@ -210,6 +226,11 @@ export function useValidasiDokter(token: string) {
   return {
     tahap, tautan, nomorTersamar, sisaKirim, sisaPercobaan, galat, sibuk, detail, akhir, diperbarui, galatPembaruan,
     kritis: computed(() => (detail.value?.priority ?? tautan.value?.priority) === 'critical'),
+    /**
+     * Tautan sudah dimuat dan otp_required bukan true (tahap uji coba tanpa OTP).
+     * Mengatur label "Mode uji coba" dan teks layar akhir. Selama tautan belum dimuat: false.
+     */
+    modeUjiCoba: computed(() => tautan.value !== null && tautan.value.otp_required !== true),
     sesiAktif: computed(() => tahap.value === 'hasil'),
     muat, kirimOtp, verifikasi, perbarui, keluar,
   }

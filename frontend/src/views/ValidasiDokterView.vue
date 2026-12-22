@@ -13,7 +13,8 @@ import EndStates from '@/features/validation/doctor/EndStates.vue'
 import '@/features/validation/doctor/dokter.css'
 
 /**
- * Halaman validasi dokter lewat tautan WhatsApp. Tanpa sesi LIS: akses lewat OTP ke nomor dokter.
+ * Halaman validasi dokter lewat tautan WhatsApp. Tanpa sesi LIS. Bila API tautan menyatakan otp_required = true,
+ * akses lewat OTP ke nomor dokter; bila tidak (tahap uji coba, data dummy saja), hasil langsung dibuka.
  * Dokter melihat hasil di sini lalu memutuskan dengan membalas WhatsApp; status balasan diperbarui tiap 10 detik.
  * Token tautan hanya dipakai untuk memanggil API; tidak pernah ditampilkan atau ditulis ke log.
  */
@@ -36,6 +37,8 @@ onMounted(v.muat)
     <header class="kop">
       <span class="lambang" aria-hidden="true"><TestTubes :size="20" :stroke-width="2" /></span>
       <span class="nama-sistem">LIS <span>Laboratorium</span></span>
+      <!-- Tahap uji coba tanpa OTP (otp_required = false), hanya dengan data dummy. -->
+      <span v-if="v.modeUjiCoba.value" class="mode-uji" data-mode-uji-coba>Mode uji coba</span>
     </header>
 
     <div v-if="peringatan" class="peringatan-idle" role="alert">
@@ -48,7 +51,9 @@ onMounted(v.muat)
 
     <main class="isi" :aria-busy="v.tahap.value === 'memuat' || v.tahap.value === 'memuat_hasil'">
       <p v-if="v.tahap.value === 'memuat'" class="memuat">Memuat tautan…</p>
-      <p v-else-if="v.tahap.value === 'memuat_hasil'" class="memuat">Kode benar. Memuat hasil…</p>
+      <p v-else-if="v.tahap.value === 'memuat_hasil'" class="memuat">
+        {{ v.modeUjiCoba.value ? 'Memuat hasil…' : 'Kode benar. Memuat hasil…' }}
+      </p>
 
       <Landing
         v-else-if="v.tahap.value === 'pembuka'"
@@ -84,7 +89,7 @@ onMounted(v.muat)
         <component :is="SimulasiBalasan" v-if="SimulasiBalasan" :request-id="v.detail.value.id" @terkirim="v.perbarui" />
       </div>
 
-      <EndStates v-else-if="v.akhir.value" :akhir="v.akhir.value" @ulangi="v.muat" />
+      <EndStates v-else-if="v.akhir.value" :akhir="v.akhir.value" :tanpa-otp="v.modeUjiCoba.value" @ulangi="v.muat" />
     </main>
   </div>
 </template>
@@ -98,6 +103,10 @@ onMounted(v.muat)
 .lambang { display: inline-flex; padding: 0.35rem; border-radius: 6px; background: var(--steel); color: #fff; }
 .nama-sistem { font-weight: 900; font-size: 1.05rem; letter-spacing: 0.02em; }
 .nama-sistem span { font-weight: 400; color: var(--ink-2); letter-spacing: 0; }
+.mode-uji {
+  margin-left: auto; padding: 0.15rem 0.5rem; border: 1px solid var(--warning); border-radius: 999px;
+  background: var(--warning-bg); color: var(--warning-ink); font-size: 0.78rem; font-weight: 700; white-space: nowrap;
+}
 .isi { max-width: 640px; margin: 0 auto; padding: 1.25rem 1rem 2rem; }
 .memuat { color: var(--ink-2); margin: 1rem 0; }
 .susun-hasil { display: flex; flex-direction: column; gap: 1.25rem; }

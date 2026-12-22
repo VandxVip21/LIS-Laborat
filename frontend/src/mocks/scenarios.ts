@@ -4,14 +4,14 @@
  * Hanya dipakai saat mock aktif (`npm run dev:mock`) dan di test.
  */
 export const SCENARIOS = [
-  'normal', 'critical', 'multi_critical', 'escalated', 'wa_failed', 'expired', 'used', 'revoked', 'conflict', 'otp_wrong',
-  'network_error', 'waiting_reply', 'replied_approve', 'replied_approve_note', 'replied_rerun', 'replied_ack',
+  'normal', 'critical', 'multi_critical', 'escalated', 'wa_failed', 'expired', 'used', 'revoked', 'conflict', 'with_otp',
+  'otp_wrong', 'network_error', 'waiting_reply', 'replied_approve', 'replied_approve_note', 'replied_rerun', 'replied_ack',
   'reply_unrecognized', 'reply_wrong_number',
 ] as const
 export type Scenario = (typeof SCENARIOS)[number]
 
 export const SCENARIO_INFO: Record<Scenario, string> = {
-  normal: 'Tidak ada kasus kritis baru; permintaan validasi berjalan biasa. OTP benar: 123456.',
+  normal: 'Tidak ada kasus kritis baru; permintaan validasi berjalan biasa. Halaman dokter tanpa OTP (mode uji coba).',
   critical: 'Satu nilai kritis baru: alarm berbunyi. Tautan dokter berprioritas kritis.',
   multi_critical: 'Tiga nilai kritis baru sekaligus: tampil sebagai antrean.',
   escalated: 'Satu kasus sudah lewat batas waktu tanpa respons dokter: eskalasi ke dokter cadangan.',
@@ -20,7 +20,8 @@ export const SCENARIO_INFO: Record<Scenario, string> = {
   used: 'Tautan dokter sudah dipakai.',
   revoked: 'Tautan dokter dibatalkan laboratorium.',
   conflict: 'Hasil sudah diputuskan dokter lain (decision.is_self = false): halaman dokter menampilkan siapa dan kapan.',
-  otp_wrong: 'Semua kode OTP ditolak; sisa percobaan berkurang sampai habis.',
+  with_otp: 'Tautan dokter kritis dengan otp_required = true: dokter memasukkan OTP dulu. OTP benar: 123456.',
+  otp_wrong: 'OTP diwajibkan dan semua kode ditolak; sisa percobaan berkurang sampai habis.',
   network_error: 'Semua endpoint fitur ini gagal jaringan.',
   waiting_reply: 'Permintaan kritis A7K2 terkirim dan dibaca; dokter belum membalas WhatsApp.',
   replied_approve: 'Dokter membalas "SETUJU A7K2": hasil disetujui.',

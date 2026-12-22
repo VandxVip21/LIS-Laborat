@@ -164,12 +164,21 @@ export interface ValidationLink {
   status: LinkStatus
   priority: Priority
   expires_at: IsoTime
+  /**
+   * USULAN FRONTEND. true: dokter harus memasukkan OTP sebelum melihat hasil.
+   * false atau tidak ada (bawaan, tahap uji coba dengan data dummy): hasil langsung dibuka lewat
+   * POST /validation-links/:token/open. Frontend tidak perlu diubah saat OTP diaktifkan lagi.
+   */
+  otp_required?: boolean
 }
 
 export interface OtpSent { masked_phone: string; resend_after_seconds: number }
 
 export interface OtpVerifyBody { code: string }
+/** Akses ke satu permintaan: hasil verifikasi OTP, atau hasil membuka tautan saat OTP tidak diwajibkan. */
 export interface OtpVerified { access_token: string; expires_at: IsoTime; request_id: number }
+/** USULAN FRONTEND: respons POST /validation-links/:token/open, bentuknya sama dengan verifikasi OTP. */
+export type LinkOpened = OtpVerified
 /** Isi body 401 saat kode OTP salah. */
 export interface OtpRejected { attempts_left: number }
 

@@ -6,7 +6,7 @@ import {
 import type { Peran } from '@/api/tipe'
 import { peranBoleh } from '@/lib/peran'
 
-export type Kelompok = 'pra' | 'analitik' | 'pasca' | 'mutu' | 'logistik' | 'admin'
+export type Kelompok = 'beranda' | 'pra' | 'analitik' | 'pasca' | 'mutu' | 'logistik' | 'admin'
 
 export interface ItemMenu {
   nama: string
@@ -22,6 +22,7 @@ const LAB: Peran[] = ['ADMIN', 'ANALIS', 'DOKTER_PK']
 
 /** Judul kelompok mengikuti tahapan mutu laboratorium: pra-analitik, analitik, pasca-analitik. */
 export const JUDUL_KELOMPOK: Record<Kelompok, string> = {
+  beranda: 'Beranda',
   pra: 'Pra-analitik',
   analitik: 'Analitik',
   pasca: 'Pasca-analitik',
@@ -32,6 +33,8 @@ export const JUDUL_KELOMPOK: Record<Kelompok, string> = {
 
 /** Urutan mengikuti alur kerja lab, dari pasien datang sampai hasil keluar. */
 export const MENU: ItemMenu[] = [
+  // Halaman awal setelah login: pasien yang belum selesai, untuk serah terima shift. Logistik tidak menangani pasien.
+  { nama: 'dashboard', label: 'Dashboard', peran: SEMUA, keterangan: 'Pasien belum selesai, serah terima shift', ikon: LayoutDashboard, kelompok: 'beranda' },
   { nama: 'registrasi', label: 'Registrasi', peran: ['ADMIN', 'SAMPLING', 'ANALIS', 'KASIR'], keterangan: 'Pasien dan order baru', ikon: ClipboardPlus, kelompok: 'pra' },
   { nama: 'sampling', label: 'Sampling', peran: ['ADMIN', 'SAMPLING', 'ANALIS'], keterangan: 'Ambil sampel, cetak label', ikon: Syringe, kelompok: 'pra' },
   { nama: 'penerimaan', label: 'Penerimaan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Scan tabung masuk lab', ikon: ScanBarcode, kelompok: 'pra' },
@@ -40,7 +43,6 @@ export const MENU: ItemMenu[] = [
   { nama: 'hasil', label: 'Hasil', peran: LAB, keterangan: 'Isi, verifikasi, validasi', ikon: ClipboardCheck, kelompok: 'analitik' },
   { nama: 'order', label: 'Daftar order', peran: SEMUA, keterangan: 'Cari order, cetak hasil', ikon: FileText, kelompok: 'pasca' },
   { nama: 'penyimpanan', label: 'Penyimpanan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Simpan dan musnahkan sampel', ikon: Refrigerator, kelompok: 'pasca' },
-  { nama: 'dashboard', label: 'Dashboard', peran: LAB, keterangan: 'Antrean, kritis, alat hari ini', ikon: LayoutDashboard, kelompok: 'mutu' },
   { nama: 'laporan', label: 'Laporan', peran: ['ADMIN', 'DOKTER_PK', 'KOORDINATOR'], keterangan: 'TAT, volume, penolakan', ikon: FileBarChart, kelompok: 'mutu' },
   { nama: 'inventory', label: 'Inventory', peran: ['ADMIN', 'ANALIS', 'LOGISTIK'], keterangan: 'Reagen, BMHP, suhu', ikon: PackageOpen, kelompok: 'logistik' },
 ]

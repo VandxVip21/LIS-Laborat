@@ -1,7 +1,11 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
 import { get } from '@/api/client'
+import type { Peran } from '@/api/tipe'
+import PasienBelumSelesai from '@/components/PasienBelumSelesai.vue'
 import { tanggal } from '@/lib/format'
+import { NAMA_PERAN, peranBoleh } from '@/lib/peran'
+import { useSesi } from '@/stores/sesi'
 
 interface Dashboard {
   tanggal: string
@@ -16,7 +20,14 @@ interface Dashboard {
   tolak: number
 }
 
-/** Satu layar untuk kepala ruang/analis: apa yang menunggu, apa yang berisiko, dan keadaan alat. Diperbarui tiap menit. */
+/**
+ * Halaman awal semua petugas yang menangani pasien. Bagian atas: pasien yang belum selesai untuk serah terima shift.
+ * Ringkasan lab (antrean, kritis, QC, alat) hanya untuk peran lab, sama dengan izin endpoint /laporan/dashboard.
+ */
+const LAB: Peran[] = ['ADMIN', 'ANALIS', 'DOKTER_PK']
+const sesi = useSesi()
+const peran = computed<Peran>(() => sesi.pengguna?.peran ?? 'KASIR')
+const lab = computed(() => peranBoleh(peran.value, LAB))
 const d = ref<Dashboard | null>(null)
 const galat = ref('')
 let jeda: ReturnType<typeof setInterval>
@@ -29,7 +40,11 @@ async function muat(latar = false) {
     galat.value = (e as Error).message
   }
 }
-onMounted(() => { muat(); jeda = setInterval(() => muat(true), 60_000) })
+onMounted(() => {
+  if (!lab.value) return
+  muat()
+  jeda = setInterval(() => muat(true), 60_000)
+})
 onBeforeUnmount(() => clearInterval(jeda))
 
 const ANTREAN = [
@@ -46,11 +61,13 @@ const menit = (m: number | null) => (m === null ? '-' : m < 60 ? `${m} menit` : 
 <template>
   <div>
     <header class="kepala-halaman">
-      <h1>Dashboard lab</h1>
-      <p v-if="d">Keadaan hari ini, {{ tanggal(d.tanggal) }}. Diperbarui otomatis tiap menit.</p>
+      <h1>Dashboard</h1>
+      <p>{{ sesi.pengguna?.nama }}, {{ NAMA_PERAN[peran] }}. Periksa yang belum selesai sebelum melanjutkan shift.</p>
     </header>
+    <PasienBelumSelesai :peran="peran" />
     <p v-if="galat" class="galat" role="alert">{{ galat }}</p>
-    <template v-if="d">
+    <template v-if="lab && d">
+      <h2 class="judul-lab">Keadaan lab hari ini, {{ tanggal(d.tanggal) }}</h2>
       <div class="angka">
         <section class="panel kotak">
           <p class="label">Order hari ini</p>
@@ -116,6 +133,7 @@ const menit = (m: number | null) => (m === null ? '-' : m < 60 ? `${m} menit` : 
 </template>
 
 <style scoped>
+.judul-lab { margin: 1.4rem 0 0.7rem; }
 .angka { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-bottom: 1rem; }
 .kotak { padding: 0.9rem 1.1rem; border-top: 4px solid var(--rule); }
 .kotak.bahaya { border-top-color: var(--critical); }

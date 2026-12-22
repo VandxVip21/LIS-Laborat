@@ -8,6 +8,7 @@ import type { Peringatan } from '@/api/tipe'
 import type { PeringatanInventory } from '@/api/inventory'
 import { menuUntuk } from '@/router/menu'
 import { NAMA_PERAN } from '@/lib/peran'
+import AlarmProvider from '@/features/critical/AlarmProvider.vue'
 
 const sesi = useSesi()
 const router = useRouter()
@@ -138,6 +139,7 @@ async function keluar() {
     </aside>
 
     <main class="isi">
+      <AlarmProvider />
       <div v-if="adaPeringatan && peringatan" class="eskalasi" role="alert">
         <RouterLink v-if="peringatan.kritis_terlambat" :to="{ name: 'hasil', query: { tahap: 'isi' } }" class="butir kritis">
           {{ peringatan.kritis_terlambat }} nilai kritis belum dilaporkan lebih dari {{ peringatan.batas_menit }} menit

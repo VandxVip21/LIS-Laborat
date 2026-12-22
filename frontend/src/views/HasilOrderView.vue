@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref } from 'vue'
+import { computed, defineAsyncComponent, nextTick, onMounted, ref } from 'vue'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { NButton, NInput, NModal, useDialog, useMessage } from 'naive-ui'
 import { GalatApi, get, post } from '@/api/client'
@@ -9,6 +9,12 @@ import { berikutnya, bisaDiisi } from '@/lib/navigasiKeyboard'
 import { useSesi } from '@/stores/sesi'
 import LaporKritisDialog, { type LaporKritis } from '@/components/LaporKritisDialog.vue'
 import RiwayatDialog from '@/components/RiwayatDialog.vue'
+import { FITUR_KRITIS_WA } from '@/features/critical/flag'
+
+/** Panel baca-saja catatan dokter dari validasi WhatsApp; hanya dimuat bila fitur menyala. */
+const DoctorNotesPanel = FITUR_KRITIS_WA
+  ? defineAsyncComponent(() => import('@/features/validation/lab/DoctorNotesPanel.vue'))
+  : null
 
 const props = defineProps<{ id: string }>()
 const router = useRouter()
@@ -213,6 +219,8 @@ const satuanTeks = (b: HasilBaris) => b.satuan ?? ''
           <NButton v-if="adaValid" size="small" @click="cetak">Cetak hasil</NButton>
         </div>
       </header>
+
+      <component :is="DoctorNotesPanel" v-if="DoctorNotesPanel" :order-id="order.id" />
 
       <section v-for="[kat, isi] in kelompok" :key="kat" class="panel blok">
         <h2>{{ kat }}</h2>

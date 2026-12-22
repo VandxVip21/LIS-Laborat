@@ -1,8 +1,9 @@
 import type { Component } from 'vue'
 import {
   ChartSpline, ClipboardCheck, ClipboardPlus, Database, FileText, FileBarChart, History, LayoutDashboard, Microscope,
-  PackageOpen, Refrigerator, ScanBarcode, Settings, Syringe, UserRoundSearch, Users,
+  PackageOpen, Refrigerator, ScanBarcode, Settings, Siren, Syringe, UserRoundSearch, Users,
 } from 'lucide-vue-next'
+import { FITUR_KRITIS_WA, PERAN_DAFTAR } from '@/features/critical/flag'
 import type { Peran } from '@/api/tipe'
 import { peranBoleh } from '@/lib/peran'
 
@@ -41,6 +42,9 @@ export const MENU: ItemMenu[] = [
   { nama: 'qc', label: 'QC harian', peran: LAB, keterangan: 'Kontrol mutu sebelum rilis', ikon: ChartSpline, kelompok: 'analitik' },
   { nama: 'alat', label: 'Alat lab', peran: LAB, keterangan: 'Analyzer, hasil masuk', ikon: Microscope, kelompok: 'analitik' },
   { nama: 'hasil', label: 'Hasil', peran: LAB, keterangan: 'Isi, verifikasi, validasi', ikon: ClipboardCheck, kelompok: 'analitik' },
+  ...(FITUR_KRITIS_WA
+    ? [{ nama: 'nilai-kritis', label: 'Nilai kritis', peran: PERAN_DAFTAR, keterangan: 'Alarm, lapor, validasi dokter', ikon: Siren, kelompok: 'analitik' } as ItemMenu]
+    : []),
   { nama: 'order', label: 'Daftar order', peran: SEMUA, keterangan: 'Cari order, cetak hasil', ikon: FileText, kelompok: 'pasca' },
   { nama: 'penyimpanan', label: 'Penyimpanan', peran: ['ADMIN', 'ANALIS'], keterangan: 'Simpan dan musnahkan sampel', ikon: Refrigerator, kelompok: 'pasca' },
   { nama: 'laporan', label: 'Laporan', peran: ['ADMIN', 'DOKTER_PK', 'KOORDINATOR'], keterangan: 'TAT, volume, penolakan', ikon: FileBarChart, kelompok: 'mutu' },

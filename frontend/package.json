@@ -5,11 +5,16 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
+    "dev:mock": "vite --mode mock",
+    "typecheck": "vue-tsc -b",
+    "test": "vitest run",
+    "test:e2e": "playwright test -c playwright.kritis-wa.config.ts",
     "build": "vue-tsc -b && vite build",
     "preview": "vite preview"
   },
   "dependencies": {
     "@fontsource/lato": "^5.3.1",
+    "@tanstack/vue-query": "^5.108.9",
     "jsbarcode": "^3.12.3",
     "lucide-vue-next": "^1.0.0",
     "naive-ui": "^2.45.3",
@@ -19,6 +24,8 @@
     "vue-router": "^5.7.1"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
+    "@jsquash/oxipng": "2.3.0",
     "@playwright/test": "^1.66.0",
     "@types/node": "^26.6.12",
     "@types/qrcode": "^1.5.6",
@@ -26,9 +33,15 @@
     "@vue/test-utils": "^2.6.0",
     "@vue/tsconfig": "^0.9.1",
     "jsdom": "^31.2.0",
+    "msw": "^3.0.13",
     "typescript": "~6.0.3",
     "vite": "^8.4.0",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"
+  },
+  "msw": {
+    "workerDirectory": [
+      "public"
+    ]
   }
 }

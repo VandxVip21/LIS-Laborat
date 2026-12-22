@@ -1,10 +1,16 @@
 <script setup lang="ts">
-import { onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { defineAsyncComponent, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { NButton, NForm, NFormItem, NInput, NModal, NSelect, NTab, NTabs, useMessage } from 'naive-ui'
 import { get, post } from '@/api/client'
 import type { OrderKerja } from '@/api/tipe'
 import { tanggalJam } from '@/lib/format'
+import { FITUR_KRITIS_WA } from '@/features/critical/flag'
+
+// Dimuat hanya bila flag aktif, supaya halaman Hasil tidak ikut membawa panel WhatsApp (dan drawer-nya) saat flag mati.
+const PendingValidationList = FITUR_KRITIS_WA
+  ? defineAsyncComponent(() => import('@/features/validation/lab/PendingValidationList.vue'))
+  : null
 
 type Tahap = 'isi' | 'verifikasi' | 'validasi' | 'revisi'
 interface Revisi { id: number; order_id: number; no_lab: string; pasien_nama: string; dokter_pengirim: string | null; unit: string | null
@@ -72,6 +78,11 @@ const KOSONG: Record<Tahap, string> = {
       <NTab name="validasi">Perlu validasi</NTab>
       <NTab name="revisi">Revisi belum disampaikan</NTab>
     </NTabs>
+    <!-- Status WhatsApp ke Dokter PK. Di balik flag yang sama dengan alarm nilai kritis sampai backend siap. -->
+    <template v-if="PendingValidationList && tahap === 'validasi'">
+      <component :is="PendingValidationList" />
+      <h2 class="judul-bagian">Order menunggu validasi</h2>
+    </template>
     <p v-if="galat" class="galat">{{ galat }}</p>
     <template v-else-if="tahap === 'revisi'">
       <p v-if="dimuat && !revisi.length" class="redup">{{ KOSONG.revisi }}</p>
@@ -143,5 +154,6 @@ const KOSONG: Record<Tahap, string> = {
 .galat { color: var(--critical); }
 .telat { background: var(--critical); color: #fff; padding: 0.1rem 0.4rem; border-radius: 3px; }
 .revisi tbody tr { cursor: default; }
+.judul-bagian { margin: 1.4rem 0 0; font-size: 1.05rem; }
 .tombol { display: flex; justify-content: flex-end; gap: 0.5rem; }
 </style>

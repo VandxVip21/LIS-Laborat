@@ -7,6 +7,8 @@ const DB = process.env.E2E_DATABASE_URL ?? 'postgresql+asyncpg://lis:devpass@127
 
 export default defineConfig({
   testDir: './e2e',
+  // e2e/kritis-wa/ berjalan tanpa backend lewat playwright.kritis-wa.config.ts (`npm run test:e2e`).
+  testIgnore: 'kritis-wa/**',
   timeout: 300_000,
   expect: { timeout: 10_000 },
   workers: 1,

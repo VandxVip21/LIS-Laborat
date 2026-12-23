@@ -3,7 +3,7 @@
 Patokan "terakhir aktif" = yang paling baru dari login terakhir, saat diaktifkan lagi oleh admin, dan saat dibuat.
 Akun ADMIN tidak pernah dinonaktifkan otomatis supaya lab tidak terkunci tanpa admin; tinjau manual di Pengguna.
 """
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -22,7 +22,7 @@ async def batas_waktu(db: AsyncSession) -> tuple[int, datetime]:
     from lis.api.pengaturan import angka
 
     hari = await angka(db, "batas_akun_tidak_aktif_hari")
-    return hari, datetime.now(UTC) - timedelta(days=hari)
+    return hari, datetime.now(timezone.utc) - timedelta(days=hari)
 
 
 async def kedaluwarsa(db: AsyncSession, user: User) -> bool:

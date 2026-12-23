@@ -12,7 +12,7 @@ sehingga hasil dari alat dan dari ketikan analis tidak pernah berbeda perlakuan.
 """
 import re
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from decimal import Decimal
 
 from sqlalchemy import or_, select
@@ -188,7 +188,7 @@ async def simpan_spesimen(db: AsyncSession, alat: Alat, profil: Profil, sp: Spes
 
     # 2. Tulis nilai dengan aturan yang sama seperti input manual.
     k = await konteks(db, o)
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     run = inv_otomatis.tanda_run([x.waktu for x in sp.hasil],
                                  [(x.kode[0] if x.kode else "?", x.nilai.strip()) for x in sp.hasil])
     ditulis: list[tuple[Hasil, bool]] = []

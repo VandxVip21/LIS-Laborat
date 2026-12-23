@@ -1,9 +1,10 @@
 from datetime import datetime
 from decimal import Decimal
+from textwrap import dedent
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, SmallInteger, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Index, Integer, Numeric, SmallInteger, String, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlalchemy.orm import Mapped, mapped_column
+from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from lis.models.base import Base, pilihan, waktu_sekarang
 
@@ -69,6 +70,19 @@ class NilaiKritisLapor(Base):
     read_back: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     waktu_lapor: Mapped[datetime] = waktu_sekarang()
     petugas_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
+    # WA fields for doctor confirmation
+    wa_phone: Mapped[str | None] = mapped_column(String(30), nullable=True, comment="Nomor WA dokter penerima")
+    wa_status: Mapped[str | None] = mapped_column(String(20), nullable=True, server_default="TERKIRIM", comment="Status konfirmasi WA: TERKIRIM, SETUJU, ULANG")
+    wa_message_id: Mapped[str | None] = mapped_column(String(100), nullable=True, comment="ID pesan WA untuk tracking reply")
+    # New fields for critical case workflow
+    actions: Mapped[list | None] = mapped_column(JSONB, nullable=True)
+    receiver_role: Mapped[str | None] = mapped_column(String(50), nullable=True)
+    note: Mapped[str | None] = mapped_column(Text, nullable=True)
+    handled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    handled_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    escalation_acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
+    escalation_acknowledged_by_id: Mapped[int | None] = mapped_column(ForeignKey("users.id"), nullable=True)
+    escalation_acknowledged_due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 
 class DokumenHasil(Base):

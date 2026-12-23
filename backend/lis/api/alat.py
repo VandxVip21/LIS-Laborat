@@ -1,5 +1,5 @@
 """Menu Alat: status koneksi analyzer, log pesan, dan tindak lanjut pesan yang tidak bisa disimpan otomatis."""
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from fastapi import APIRouter, Depends, Request
@@ -25,7 +25,7 @@ petugas = butuh_peran("ADMIN", "ANALIS")
 
 
 def hidup(status_waktu: datetime | None) -> bool:
-    return status_waktu is not None and status_waktu > datetime.now(UTC) - timedelta(seconds=BATAS_DENYUT)
+    return status_waktu is not None and status_waktu > datetime.now(timezone.utc) - timedelta(seconds=BATAS_DENYUT)
 
 
 @router.get("/profil", response_model=list[ProfilBaca])
@@ -121,7 +121,7 @@ async def tandai_selesai(id: int, data: Selesai, request: Request, db: AsyncSess
     m = await db.get(InstrumentMessage, id, with_for_update=True)
     if m is None:
         raise TidakDitemukan("TIDAK_DITEMUKAN", "Pesan alat tidak ditemukan.")
-    m.ditangani_oleh, m.ditangani_at, m.catatan_tindakan = u.id, datetime.now(UTC), data.catatan
+    m.ditangani_oleh, m.ditangani_at, m.catatan_tindakan = u.id, datetime.now(timezone.utc), data.catatan
     await catat_audit(db, u.id, "SELESAI_PESAN_ALAT", "instrument_message", m.id, {"barcode": m.barcode},
                       ip_dari(request))
     await db.commit()

@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -72,7 +72,7 @@ async def ambil(db: AsyncSession, barcode: str, user: User) -> Spesimen:
     s, o = await _cari(db, barcode, kunci=True)
     if s.status != "MENUNGGU":
         raise _status_salah(s, "dicatat diambil")
-    s.status, s.waktu_ambil, s.petugas_ambil = "DIAMBIL", datetime.now(UTC), user.id
+    s.status, s.waktu_ambil, s.petugas_ambil = "DIAMBIL", datetime.now(timezone.utc), user.id
     await _perbarui_status_order(db, o)
     return s
 
@@ -80,7 +80,7 @@ async def ambil(db: AsyncSession, barcode: str, user: User) -> Spesimen:
 def umur_jam(s: Spesimen, sampai: datetime | None = None) -> float | None:
     if s.waktu_ambil is None:
         return None
-    return ((sampai or datetime.now(UTC)) - s.waktu_ambil).total_seconds() / 3600
+    return ((sampai or datetime.now(timezone.utc)) - s.waktu_ambil).total_seconds() / 3600
 
 
 def lewat_stabilitas(s: Spesimen, t: SpesimenTipe, sampai: datetime | None = None) -> bool:
@@ -101,7 +101,7 @@ async def terima(db: AsyncSession, barcode: str, user: User, konfirmasi_stabilit
                 "disimpan sesuai syarat.", umur_jam=round(umur_jam(s), 1), batas_jam=t.stabilitas_jam)
         await catat_audit(db, user.id, "TERIMA_LEWAT_STABILITAS", "spesimen", s.id,
                           {"barcode": s.barcode, "umur_jam": round(umur_jam(s), 1), "batas_jam": t.stabilitas_jam})
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     if s.status == "MENUNGGU":
         s.waktu_ambil, s.petugas_ambil = sekarang, user.id
     s.status, s.waktu_terima, s.petugas_terima = "DITERIMA", sekarang, user.id
@@ -178,7 +178,7 @@ async def simpan(db: AsyncSession, barcode: str, lokasi: str, user: User) -> Spe
         raise _status_salah(s, "disimpan (hanya tabung yang sudah diterima lab)")
     if s.waktu_musnah:
         raise AturanDilanggar("SUDAH_DIMUSNAHKAN", f"Tabung {s.barcode} sudah dimusnahkan.")
-    s.lokasi_simpan, s.waktu_simpan, s.petugas_simpan = lokasi.strip(), datetime.now(UTC), user.id
+    s.lokasi_simpan, s.waktu_simpan, s.petugas_simpan = lokasi.strip(), datetime.now(timezone.utc), user.id
     await catat_audit(db, user.id, "SIMPAN_SPESIMEN", "spesimen", s.id, {"barcode": s.barcode, "lokasi": s.lokasi_simpan})
     return s
 
@@ -196,16 +196,16 @@ async def musnahkan(db: AsyncSession, barcode: str, user: User) -> Spesimen:
         raise AturanDilanggar("BELUM_BOLEH_DIMUSNAHKAN",
                               f"Order {o.no_lab} belum selesai. Tabung mungkin masih diperlukan untuk pemeriksaan ulang.")
     mulai = s.waktu_terima + await _lama_simpan(db)
-    if datetime.now(UTC) < mulai:
+    if datetime.now(timezone.utc) < mulai:
         raise AturanDilanggar("BELUM_BOLEH_DIMUSNAHKAN", f"Tabung {s.barcode} wajib disimpan sampai {format_tanggal(mulai)}.")
-    s.waktu_musnah, s.petugas_musnah = datetime.now(UTC), user.id
+    s.waktu_musnah, s.petugas_musnah = datetime.now(timezone.utc), user.id
     await catat_audit(db, user.id, "MUSNAH_SPESIMEN", "spesimen", s.id, {"barcode": s.barcode, "lokasi": s.lokasi_simpan})
     return s
 
 
 async def daftar_simpanan(db: AsyncSession, jatuh_tempo: bool = False) -> list[dict]:
     lama = await _lama_simpan(db)
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     rows = await db.execute(
         select(Spesimen, SpesimenTipe.nama, LabOrder.no_lab, LabOrder.status, Pasien.nama)
         .join(SpesimenTipe, SpesimenTipe.id == Spesimen.spesimen_tipe_id).join(LabOrder, LabOrder.id == Spesimen.order_id)

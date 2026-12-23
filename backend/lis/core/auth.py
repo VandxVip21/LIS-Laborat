@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import Depends, Request
 from sqlalchemy import select
@@ -25,7 +25,7 @@ async def pengguna_aktif(request: Request, db: AsyncSession = Depends(get_db)) -
     token = request.cookies.get(COOKIE)
     if not token:
         raise BelumMasuk("BELUM_MASUK", "Silakan masuk terlebih dahulu.")
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     sesi = (await db.execute(select(Sesi).where(Sesi.token_hash == hash_token(token)))).scalar_one_or_none()
     if sesi is None or sesi.kedaluwarsa <= sekarang:
         raise BelumMasuk("SESI_HABIS", "Sesi sudah berakhir. Silakan masuk lagi.")
@@ -54,7 +54,7 @@ async def password_kedaluwarsa(db: AsyncSession, user: User) -> bool:
     from lis.api.pengaturan import angka
 
     hari = await angka(db, "masa_berlaku_password_hari")
-    return hari > 0 and user.password_diganti_at < datetime.now(UTC) - timedelta(days=hari)
+    return hari > 0 and user.password_diganti_at < datetime.now(timezone.utc) - timedelta(days=hari)
 
 
 # KOORDINATOR (kepala ruang lab) memegang semua hak ANALIS ditambah fitur kepala ruang inventory.

@@ -33,6 +33,8 @@ class User(Base):
     terkunci_sampai: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_diganti_at: Mapped[datetime] = waktu_sekarang()
     aktif_sejak: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # diaktifkan lagi oleh admin
+    # WA fields for Dokter PK
+    wa_phone: Mapped[str | None] = mapped_column(String(30), nullable=True, index=True)
 
     role: Mapped[Role] = relationship(lazy="joined")
 

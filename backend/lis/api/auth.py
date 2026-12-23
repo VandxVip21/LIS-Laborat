@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy import delete, func, select
@@ -23,7 +23,7 @@ RIWAYAT_PASSWORD = 5  # password baru tidak boleh sama dengan 5 password terakhi
 
 @router.post("/masuk", response_model=Pengguna)
 async def masuk(data: Masuk, request: Request, response: Response, db: AsyncSession = Depends(get_db)):
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     ip = ip_dari(request)
     if ip and (await db.execute(select(func.count()).select_from(AuditLog).where(
             AuditLog.aksi == "GAGAL_MASUK", AuditLog.ip_address == ip,
@@ -97,7 +97,7 @@ async def ganti_password(data: GantiPassword, request: Request, user: User = Dep
     db.add(PasswordRiwayat(user_id=user.id, password_hash=user.password_hash))
     user.password_hash = hash_password(data.baru)
     user.wajib_ganti_password = False
-    user.password_diganti_at = datetime.now(UTC)
+    user.password_diganti_at = datetime.now(timezone.utc)
     # Sesi lain (komputer lain) diakhiri: password lama yang bocor tidak bisa dipakai lagi lewat sesi yang masih terbuka.
     await db.execute(delete(Sesi).where(Sesi.user_id == user.id, Sesi.token_hash != hash_token(request.cookies[COOKIE])))
     await catat_audit(db, user.id, "GANTI_PASSWORD", "users", user.id)

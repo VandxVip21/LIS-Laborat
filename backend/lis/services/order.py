@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, time, timedelta
+from datetime import datetime, time, timedelta, timezone
 
 from sqlalchemy import delete, func, literal_column, or_, select
 from sqlalchemy.dialects.postgresql import aggregate_order_by
@@ -111,7 +111,7 @@ async def tandai_lunas(db: AsyncSession, order_id: int, user: User) -> None:
         raise AturanDilanggar("ORDER_BATAL", f"Order {o.no_lab} sudah dibatalkan.")
     if o.lunas_at is not None:
         raise AturanDilanggar("SUDAH_LUNAS", f"Order {o.no_lab} sudah ditandai lunas.")
-    o.lunas_at, o.lunas_oleh = datetime.now(UTC), user.id
+    o.lunas_at, o.lunas_oleh = datetime.now(timezone.utc), user.id
     await catat_audit(db, user.id, "TANDAI_LUNAS", "lab_order", o.id, {"no_lab": o.no_lab})
 
 
@@ -184,7 +184,7 @@ async def muat_detail(db: AsyncSession, order_id: int) -> OrderDetail:
 
 
 def rentang_hari(tgl) -> tuple[datetime, datetime]:
-    awal = datetime.combine(tgl, time.min, tzinfo=zona()).astimezone(UTC)
+    awal = datetime.combine(tgl, time.min, tzinfo=zona()).astimezone(timezone.utc)
     return awal, awal + timedelta(days=1)
 
 

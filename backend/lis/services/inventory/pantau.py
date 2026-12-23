@@ -1,6 +1,6 @@
 """Log suhu, peringatan dashboard, dan laporan inventory. Tidak commit."""
 import calendar
-from datetime import UTC, date, datetime, timedelta
+from datetime import timezone, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import case, func, select
@@ -40,7 +40,7 @@ async def simpan_suhu(db: AsyncSession, data, user: User) -> InvLogSuhu:
         log = InvLogSuhu(lokasi_id=lok.id, tanggal=data.tanggal, sesi=data.sesi, suhu=data.suhu, petugas_id=user.id)
         db.add(log)
     log.suhu, log.kelembapan, log.tindakan, log.di_luar_rentang = data.suhu, data.kelembapan, data.tindakan, luar
-    log.petugas_id, log.waktu = user.id, datetime.now(UTC)
+    log.petugas_id, log.waktu = user.id, datetime.now(timezone.utc)
     await db.flush()
     await catat_audit(db, user.id, aksi, "inv_log_suhu", log.id, {"lokasi": lok.kode, "sesi": data.sesi,
                                                                   "di_luar_rentang": luar})

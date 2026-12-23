@@ -6,7 +6,7 @@ Master dimulai ulang, alat yang dinonaktifkan dihentikan. Status setiap alat dit
 """
 import asyncio
 import logging
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 
 from sqlalchemy import select, update
 
@@ -41,7 +41,7 @@ class Layanan:
     async def _status(self, alat_id: int, status: str, ket: str) -> None:
         async with SessionLocal() as db:
             await db.execute(update(Alat).where(Alat.id == alat_id).values(status_koneksi=status, status_ket=ket[:255],
-                                                                         status_waktu=datetime.now(UTC)))
+                                                                         status_waktu=datetime.now(timezone.utc)))
             await db.commit()
 
     async def sinkron(self) -> None:

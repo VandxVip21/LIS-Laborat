@@ -1,6 +1,6 @@
 """Pengadaan: saran pemesanan, permintaan/amprahan, dan penerimaan barang. Tidak commit."""
 import math
-from datetime import UTC, datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from decimal import Decimal
 
 from sqlalchemy import delete, func, select
@@ -24,7 +24,7 @@ RENTANG_SUHU = {"DINGIN": (Decimal(2), Decimal(8)), "BEKU": (Decimal(-90), Decim
 async def saran(db: AsyncSession, hari: int = 90) -> list[dict]:
     """Rata-rata pemakaian per hari (90 hari terakhir) x (lead time + 14 hari cadangan) - stok tersedia.
     Tidak pernah kurang dari kekurangan terhadap stok minimum. Hasil dalam satuan pakai dan satuan beli."""
-    sejak = datetime.now(UTC) - timedelta(days=hari)
+    sejak = datetime.now(timezone.utc) - timedelta(days=hari)
     pakai = dict((await db.execute(select(InvMutasi.barang_id, -func.sum(InvMutasi.qty)).where(
         InvMutasi.jenis.in_(JENIS_PAKAI), InvMutasi.created_at >= sejak).group_by(InvMutasi.barang_id))).all())
     hasil = []
@@ -75,7 +75,7 @@ async def permintaan_simpan(db: AsyncSession, data, user: User, id: int | None =
 
 async def permintaan_aksi(db: AsyncSession, id: int, aksi: str, user: User, *, alasan: str | None = None,
                           qty_disetujui: dict[int, Decimal] | None = None) -> InvPermintaan:
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     if aksi == "ajukan":
         p = await _permintaan(db, id, "DRAFT")
         p.status, p.diajukan_at = "DIAJUKAN", sekarang
@@ -194,7 +194,7 @@ async def penerimaan_selesai(db: AsyncSession, id: int, user: User) -> InvPeneri
     if p.permintaan_id:
         pm = await _permintaan(db, p.permintaan_id, "DISETUJUI", "DIKIRIM")
         pm.status = "DITERIMA"
-    p.status, p.selesai_at = "SELESAI", datetime.now(UTC)
+    p.status, p.selesai_at = "SELESAI", datetime.now(timezone.utc)
     await catat_audit(db, user.id, "PENERIMAAN_SELESAI", "inv_penerimaan", p.id,
                       {"no": p.no_penerimaan, "baris": len(detail)})
     return p

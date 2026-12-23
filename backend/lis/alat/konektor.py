@@ -11,7 +11,7 @@ import threading
 import time
 from collections.abc import Callable
 from dataclasses import astuple, dataclass
-from datetime import UTC, datetime
+from datetime import datetime, timezone
 from pathlib import Path
 
 from sqlalchemy import update
@@ -93,7 +93,7 @@ class Konektor:
         try:
             async with SessionLocal() as db:
                 await db.execute(update(Alat).where(Alat.id == self.cfg.id).values(
-                    status_koneksi=self.status, status_ket=self.ket, status_waktu=datetime.now(UTC)))
+                    status_koneksi=self.status, status_ket=self.ket, status_waktu=datetime.now(timezone.utc)))
                 await db.commit()
         except Exception as e:  # database sesaat tidak bisa dihubungi: status ditulis lagi di denyut berikutnya
             self._log.warning("Gagal menulis status alat %s: %s", self.cfg.nama, e)

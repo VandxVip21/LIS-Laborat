@@ -1,4 +1,4 @@
-from datetime import UTC, datetime, timedelta
+from datetime import date, datetime, timedelta, timezone
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import exists, func, select
@@ -9,10 +9,12 @@ from sqlalchemy.orm import aliased
 from lis.core.audit import catat_audit
 from lis.core.errors import AturanDilanggar, TidakDitemukan, TidakValid
 from lis.core.waktu import tanggal_lokal
+from lis.services.wa_gateway import MultiWAGateway
 from lis.models import (
     Alat, Dokter, InstrumentMessage, Hasil, HasilRiwayat, LabKategori, LabOrder, LabOrderItem, LabTest, NilaiKritisLapor, Pasien,
     PemberitahuanRevisi, Spesimen, SpesimenTipe, Unit, User,
 )
+from lis.models.kritis import JadwalJaga
 from lis.schemas.hasil import HasilBaris, HasilInput, Jumlah, OrderKerja, Sebelumnya
 from lis.services.flag import hitung_flag, parse_number
 from lis.services.inventory import otomatis as inv_otomatis
@@ -27,6 +29,23 @@ VIA_LISAN = ("TELEPON", "LANGSUNG")
 # Laporan nilai kritis berlaku untuk nilai yang dilaporkan. Bila nilainya berubah (hasil ulang, input ulang, koreksi),
 # nilai baru harus dilaporkan lagi; kembali ke nilai yang sudah pernah dilaporkan tidak perlu lapor ulang.
 dilapor = exists().where(NilaiKritisLapor.hasil_id == Hasil.id, NilaiKritisLapor.nilai == Hasil.nilai)
+
+
+async def _doktor_wa_jaga(db: AsyncSession) -> str | None:
+    """Nomor WA dokter jaga hari ini (posisi JAGA), lalu cadangan (CADANGAN).
+    Semua bagian WA bergantung ke sini; jika tidak ada jadwal aktif, kembali None."""
+    hari = date.today()
+    stmt = (
+        select(JadwalJaga)
+        .where(JadwalJaga.tanggal == hari, JadwalJaga.aktif.is_(True))
+        .order_by(JadwalJaga.posisi == "JAGA", JadwalJaga.id)
+    )
+    jadwal = (await db.execute(stmt)).scalars().all()
+    for j in jadwal:
+        u = await db.get(User, j.user_id)
+        if u and u.wa_phone:
+            return u.wa_phone
+    return None
 
 
 def cek_read_back(lapor) -> None:
@@ -97,7 +116,7 @@ async def _hasil_order(db: AsyncSession, order_id: int, kunci: bool = False) -> 
 async def hitung_ulang(db: AsyncSession, k: _Konteks, baris: list[tuple[Hasil, LabTest]], user: User) -> None:
     """Isi ulang semua parameter HITUNG dari komponen yang sudah terisi di order yang sama."""
     angka = {t.kode: h.nilai_numerik for h, t in baris if h.status != "KOSONG" and h.nilai_numerik is not None}
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     for h, t in baris:
         if t.tipe_hasil != "HITUNG" or h.status in TERKUNCI or not t.rumus:
             continue
@@ -180,7 +199,7 @@ async def simpan_hasil(db: AsyncSession, order_id: int, entri: list[HasilInput],
         raise AturanDilanggar("TABUNG_BELUM_DITERIMA", f"Sampel belum diterima di lab: {rinci}. Scan tabung di menu "
                               "Penerimaan dulu, baru isi hasil.", kode_tes=[x for v in belum.values() for x in v])
     k = await konteks(db, o)
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     butuh_alasan, mustahil, dikonfirmasi, terisi = [], [], [], []
     for e in entri:
         h, t = peta[e.hasil_id]
@@ -234,7 +253,7 @@ def _delta(t: LabTest, h: Hasil, s: Sebelumnya | None) -> bool:
     """Selisih relatif terhadap hasil tervalidasi sebelumnya (dalam delta_hari) melebihi delta_persen."""
     if not t.delta_persen or h.nilai_numerik is None or s is None or s.waktu is None:
         return False
-    if s.waktu < datetime.now(UTC) - timedelta(days=t.delta_hari):
+    if s.waktu < datetime.now(timezone.utc) - timedelta(days=t.delta_hari):
         return False
     p = parse_number(s.nilai or "")
     if p is None or p[0] == 0:
@@ -302,7 +321,7 @@ async def daftar_kerja(db: AsyncSession, tahap: str) -> list[OrderKerja]:
     from lis.api.pengaturan import angka
 
     batas = await angka(db, "batas_lapor_kritis_menit")
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
 
     def cocok(j: dict) -> bool:
         if tahap == "isi":
@@ -377,7 +396,7 @@ async def sampaikan_revisi(db: AsyncSession, id: int, data, user: User) -> None:
     if r.disampaikan_at is not None:
         raise AturanDilanggar("SUDAH_DISAMPAIKAN", "Revisi ini sudah dicatat tersampaikan.")
     r.disampaikan_ke, r.via, r.keterangan = data.disampaikan_ke.strip(), data.via, (data.keterangan or "").strip() or None
-    r.petugas_id, r.disampaikan_at = user.id, datetime.now(UTC)
+    r.petugas_id, r.disampaikan_at = user.id, datetime.now(timezone.utc)
     no_lab = (await db.get(LabOrder, r.order_id)).no_lab
     await catat_audit(db, user.id, "SAMPAIKAN_REVISI", "pemberitahuan_revisi", r.id, {"no_lab": no_lab, "via": data.via})
 
@@ -444,7 +463,7 @@ async def verifikasi(db: AsyncSession, ids: list[int], user: User, delta_ditinja
     if belum:
         raise AturanDilanggar("KRITIS_BELUM_DILAPOR", f"Laporkan nilai kritis dulu sebelum verifikasi: {', '.join(belum)}.",
                               kode_tes=belum)
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     for h, _ in baris:
         h.status, h.verified_by, h.verified_at = "VERIFIKASI", user.id, sekarang
         db.add(riwayat(h, h.nilai, "DRAFT", None, user))
@@ -461,9 +480,44 @@ async def lapor_kritis(db: AsyncSession, hasil_id: int, data, user: User) -> int
     if h.flag not in KRITIS:
         raise AturanDilanggar("BUKAN_KRITIS", f"{t.kode} bukan nilai kritis.")
     cek_read_back(data)
-    db.add(NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id, nilai=h.nilai,
-                            **data.model_dump(exclude_none=True)))
+    payload = data.model_dump(exclude_none=True)
+    lapor = NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id, nilai=h.nilai,
+                            wa_status="TERKIRIM" if payload.get("via") == "WA" else None,
+                            **payload)
+    db.add(lapor)
     await catat_audit(db, user.id, "LAPOR_KRITIS", "hasil", h.id, {"no_lab": o.no_lab, "kode": t.kode})
+
+    # Trigger WA notification hanya bila laporan via WA (jangan gagalkan laporan bila WA gagal)
+    if payload.get("via") == "WA":
+        try:
+            from lis.core.config import get_settings
+
+            settings = get_settings()
+            pn = (await db.execute(
+                select(Pasien.nama).where(Pasien.id == o.pasien_id)
+            )).scalar_one_or_none()
+            gateway = MultiWAGateway(
+                base_url=settings.wa_gateway_url,
+                api_key=settings.wa_api_key,
+                profile_id=settings.wa_profile_id
+            )
+            nomor_dokter = await _doktor_wa_jaga(db)
+            if not nomor_dokter:
+                nomor_dokter = settings.nomor_dokter_e164()
+            msg = f"LIS: Nilai Kritis! {o.no_lab} ({pn or '-'}) - {t.kode}: {h.nilai} {h.satuan}. Balas SETUJU atau ULANG."
+            wa_resp = await gateway.send_message(nomor_dokter, msg)
+            lapor.wa_phone = nomor_dokter
+            # Respons MultiWA: {"success": true, "data": {"messageId": "...", ...}}
+            if isinstance(wa_resp, dict):
+                data_resp = wa_resp.get("data") if isinstance(wa_resp.get("data"), dict) else {}
+                mid = data_resp.get("messageId") or wa_resp.get("messageId")
+            else:
+                mid = None
+            lapor.wa_message_id = str(mid) if mid else None
+        except Exception as e:
+            # Jangan gagalkan laporan meski WA gagal
+            print(f"Gagal kirim WA kritis: {e}")
+
     return o.id
 
 
@@ -474,7 +528,7 @@ async def validasi(db: AsyncSession, ids: list[int], user: User) -> int:
     from lis.services.qc import cek_sebelum_validasi
 
     await cek_sebelum_validasi(db, baris)
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
     for h, _ in baris:
         h.status, h.validated_by, h.validated_at = "VALIDASI", user.id, sekarang
         db.add(riwayat(h, h.nilai, "VERIFIKASI", None, user))
@@ -505,7 +559,7 @@ async def koreksi(db: AsyncSession, hasil_id: int, nilai: str, alasan: str, lapo
     if t.tipe_hasil == "HITUNG":
         raise TidakValid("NILAI_TIDAK_VALID", f"{t.kode} dihitung otomatis. Koreksi komponennya.")
     k = await konteks(db, o)
-    sekarang = datetime.now(UTC)
+    sekarang = datetime.now(timezone.utc)
 
     async def _terapkan(hh: Hasil, tt: LabTest, nilai_baru: str | None) -> bool:
         lama = hh.nilai

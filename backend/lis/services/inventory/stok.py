@@ -8,7 +8,7 @@ Aturan:
 - Semua fungsi tidak commit; pemanggil yang menentukan batas transaksi.
 """
 from dataclasses import dataclass, field
-from datetime import UTC, date, datetime
+from datetime import timezone, date, datetime
 from decimal import ROUND_HALF_UP, Decimal
 
 from sqlalchemy import exists, func, select, update
@@ -79,7 +79,7 @@ async def tambah(db: AsyncSession, *, barang_id: int, lokasi_id: int, no_lot: st
         InvBatch.barang_id == barang_id, InvBatch.lokasi_id == lokasi_id, InvBatch.no_lot == no_lot,
     ).with_for_update())).scalar_one_or_none()
     if b is None:
-        b = InvBatch(kode=f"TMP{datetime.now(UTC).timestamp():.6f}"[-20:], barang_id=barang_id, lokasi_id=lokasi_id,
+        b = InvBatch(kode=f"TMP{datetime.now(timezone.utc).timestamp():.6f}"[-20:], barang_id=barang_id, lokasi_id=lokasi_id,
                      no_lot=no_lot, tgl_expired=tgl_expired, qty=NOL, harga_satuan=harga_satuan,
                      tgl_terima=tgl_terima or hari_ini(), penerimaan_detail_id=penerimaan_detail_id, status=status)
         db.add(b)
@@ -199,7 +199,7 @@ async def selesaikan_tertunda(db: AsyncSession, barang_id: int, user_id: int | N
                          alasan=f"Penyelesaian pemakaian tertunda #{t.id}", tunda=False)
         total += ambil
         if ambil >= t.qty:
-            t.status, t.selesai_at, t.catatan_selesai = "SELESAI", datetime.now(UTC), catatan[:255]
+            t.status, t.selesai_at, t.catatan_selesai = "SELESAI", datetime.now(timezone.utc), catatan[:255]
         else:  # sebagian: qty menjadi sisa yang masih tertunda
             t.qty = q(t.qty - ambil)
             t.catatan_selesai = f"{ambil} sudah dipotong; {catatan}"[:255]

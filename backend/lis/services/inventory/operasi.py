@@ -1,6 +1,6 @@
 """Transaksi inventory oleh pengguna: buka vial, pemakaian manual, template harian alat, pindah lokasi,
 karantina, pemusnahan, dan stok opname. Semua perubahan stok lewat lis.services.inventory.stok. Tidak commit."""
-from datetime import UTC, date, datetime, timedelta
+from datetime import timezone, date, datetime, timedelta
 from decimal import Decimal
 
 from sqlalchemy import func, select, text
@@ -55,7 +55,7 @@ async def buka(db: AsyncSession, data, user: User) -> InvBuka:
         raise AturanDilanggar("STATUS_BATCH", f"Batch {b.kode} berstatus {b.status}, tidak bisa dibuka.")
     if b.tgl_expired and b.tgl_expired < hari:
         raise AturanDilanggar("BATCH_KADALUARSA", f"Lot {b.no_lot} sudah lewat ED {b.tgl_expired:%d-%m-%Y}.")
-    v = InvBuka(batch_id=b.id, alat_id=data.alat_id, tgl_buka=datetime.now(UTC),
+    v = InvBuka(batch_id=b.id, alat_id=data.alat_id, tgl_buka=datetime.now(timezone.utc),
                 tgl_kadaluarsa_buka=kadaluarsa_buka(hari, b.tgl_expired, barang.stabilitas_buka_hari),
                 qty_awal=data.qty_awal, dibuka_oleh=user.id)
     db.add(v)
@@ -217,7 +217,7 @@ async def opname_isi(db: AsyncSession, id: int, isian: list, user: User, ajukan:
         if tanpa:
             raise AturanDilanggar("ALASAN_SELISIH", f"{len(tanpa)} baris berselisih belum diberi alasan.",
                                   detail_id=[d.id for d in tanpa])
-        o.status, o.dihitung_at = "DIHITUNG", datetime.now(UTC)
+        o.status, o.dihitung_at = "DIHITUNG", datetime.now(timezone.utc)
         await catat_audit(db, user.id, "OPNAME_DIHITUNG", "inv_opname", o.id, {"periode": o.periode})
     return o
 
@@ -232,7 +232,7 @@ async def opname_setujui(db: AsyncSession, id: int, user: User) -> InvOpname:
                                        alasan=f"Opname {o.periode}: {d.alasan}")
         barang.add((await db.get(InvBatch, d.batch_id)).barang_id)
     ditutup = await stok.tutup_tertunda(db, sorted(barang), o.lokasi_id, f"Ditutup oleh opname {o.periode}")
-    o.status, o.approved_by, o.approved_at = "DISETUJUI", user.id, datetime.now(UTC)
+    o.status, o.approved_by, o.approved_at = "DISETUJUI", user.id, datetime.now(timezone.utc)
     await catat_audit(db, user.id, "OPNAME_DISETUJUI", "inv_opname", o.id,
                       {"periode": o.periode, "tertunda_ditutup": ditutup})
     return o

@@ -211,7 +211,7 @@ class UserBaca(_Baca):
     @computed_field
     @property
     def terkunci(self) -> bool:
-        from datetime import UTC
+        from datetime import timezone
         from datetime import datetime as dt
 
-        return bool(self.terkunci_sampai and self.terkunci_sampai > dt.now(UTC))
+        return bool(self.terkunci_sampai and self.terkunci_sampai > dt.now(timezone.utc))

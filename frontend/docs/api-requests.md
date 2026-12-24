@@ -23,6 +23,10 @@ Dua permintaan terbuka:
 - **`GET /order/belum-selesai`** (bagian 2026-12-19) untuk dashboard serah terima shift. Tidak terkait flag;
   dashboard sudah jalan dengan `GET /order?tanggal=` dan punya batasan yang dijelaskan di bagiannya.
 
+Permintaan baru **koneksi alat** (pop-up "Menghubungkan", flag `VITE_FITUR_KONEKSI_ALAT`, mati secara bawaan): tes
+koneksi dijalankan layanan interfacing lewat antrean tes, plus kolom `kategori_id`, framing serial, dan validasi
+IPv4/port. Rincian di bagian "2026-12-24 · Koneksi alat".
+
 Cara cepat melihat perilaku yang diharapkan: `cd frontend && npm run dev:mock`, lalu ikuti "Panduan demo" di
 dokumen fitur. Handler mock di `src/mocks/critical.ts` dan `src/mocks/validation.ts` adalah contoh hidup kontraknya
 (bentuk respons, kode galat, perubahan status); tipe lengkap di `src/api/types.ts`.
@@ -84,6 +88,117 @@ Nilai kritis (dialog biasa, tanpa alarm). Admin hanya memantau. Mohon backend:
   (`butuh_peran("ANALIS", "DOKTER_PK")`) sudah meloloskan Koordinator lewat `WARISAN` di `lis/core/auth.py`, tetapi
   tidak tertulis di endpoint dan tidak ada test-nya. Mohon dibuat eksplisit dan diberi test, supaya tidak hilang
   bila aturan warisan berubah.
+
+## 2026-12-24 · Koneksi alat (tes koneksi dan pop-up "Menghubungkan")
+
+Untuk: tim backend (Mas Widi). Status: **USULAN FRONTEND**, belum ada di backend. Frontend berada di balik flag build
+`VITE_FITUR_KONEKSI_ALAT` (mati secara bawaan, menyala otomatis di `npm run dev:mock`, pola sama dengan nilai
+kritis). Contoh hidup kontrak: `src/mocks/instruments.ts`; tipe dan adapter: `src/api/instruments.ts`.
+
+### Yang dipakai apa adanya
+
+| Kebutuhan layar | Endpoint yang sudah ada |
+|---|---|
+| Daftar alat + status | `GET /alat/status` (ADMIN, ANALIS, DOKTER_PK). Frontend memetakan ke empat status: **Terhubung** (aktif + layanan hidup + `TERHUBUNG`), **Menunggu alat** (`MENUNGGU`), **Terputus** (`TERPUTUS`/`GALAT`, `status_ket` ditampilkan), **Nonaktif** (`aktif = false`). Bila `layanan_hidup = false`, semua tampil Terputus dan banner "Layanan interfacing tidak berjalan" muncul. |
+| Tambah / ubah alat | `POST /master/alat`, `PUT /master/alat/{id}` (ADMIN). Aktif/nonaktif dan pemetaan kode tetap di Master data. |
+| Jenis pemeriksaan (pilihan) | `GET /master/kategori` |
+| Profil alat (opsional) | `GET /alat/profil` |
+
+Alat `FOLDER` tetap tampil di daftar, tetapi tanpa tombol Hubungkan/Uji koneksi; setelannya tetap di Master data.
+
+### Wajib: arsitektur tes koneksi
+
+1. **Tes koneksi dijalankan oleh layanan interfacing (`lis alat jalankan`), bukan oleh proses API.** Port TCP server
+   dan port serial sudah dipegang konektor di layanan; bila API ikut membuka port yang sama, keduanya bentrok. API
+   hanya perantara: menulis satu baris ke **tabel antrean tes** (mis. `alat_tes_koneksi`: id, alat_id, diminta_oleh,
+   tahap, kode_galat, pesan_galat, latensi_ms, tersambung_pada, log JSON, dibuat, selesai) lalu membaca baris itu
+   untuk `GET`.
+2. **Layanan mengambil tes secepatnya**, tidak menunggu siklus sinkron 15 detik: `LISTEN/NOTIFY` Postgres
+   (API mengirim `NOTIFY alat_tes`) atau memeriksa antrean tiap 1 detik. Pengguna menunggu di pop-up; jeda 15 detik
+   terlihat seperti macet.
+3. **Langkah 3 "Menyimpan pengaturan"** artinya layanan menjalankan konektor permanen dengan setelan baru (memulai
+   ulang konektor alat itu) dan mencatat hasil tes terakhir. Tahap `done` baru dikirim setelah konektor baru jalan.
+4. **Batas waktu** diatur di konfigurasi backend (usulan `ALAT_TES_BATAS_DETIK`, bawaan 10) dan dikirim di
+   `timeout_seconds`; frontend tidak menetapkan angkanya sendiri.
+
+### Wajib: kolom dan validasi
+
+5. **Kolom `kategori_id`** (FK ke `kategori`, boleh null) di tabel `alat`, di `AlatTulis`/`AlatBaca`, dan di
+   `GET /alat/status`. Sekarang Pydantic mengabaikan field tak dikenal, jadi `kategori_id` yang dikirim frontend
+   **hilang diam-diam**. Bila kosong, frontend memakai `bidang` dari profil alat untuk teks jenis pemeriksaan.
+6. **Format framing serial** di kolom `port`: `<perangkat>@<baud>[:<data><paritas><stop>]`, contoh
+   `/dev/ttyUSB0@9600`, `COM3@19200:7E1`. Tanpa bagian framing berarti `8N1` (sama dengan sekarang). Konektor serial
+   perlu membaca bagian ini (`bytesize`, `parity`, `stopbits` di pyserial). Sampai backend mendukungnya, frontend
+   **tidak menulis** `:8N1` karena `int("9600:8N1")` di konektor sekarang akan gagal; framing selain 8N1 tetap ditulis.
+7. **Validasi di backend** (422 dengan `detail` yang bisa dibaca pengguna), aturannya sama dengan frontend
+   (`src/lib/jaringan.ts`):
+   - `TCP_CLIENT`: `host` IPv4 (empat oktet 0–255, tanpa nol di depan), `port` bilangan 1–65535.
+   - `TCP_SERVER`: `port` 1–65535; `ip_diizinkan` tetap memakai validasi yang sudah ada.
+   - `SERIAL`: pola di butir 6, baud bilangan positif.
+   - `protokol` untuk form ini: `ASTM` atau `HL7`.
+   - Usulan tambahan: tolak `TCP_SERVER` dengan port yang sudah dipakai alat aktif lain (409).
+
+### Endpoint baru
+
+| Metode dan path | Peran | Keterangan |
+|---|---|---|
+| `POST /alat/{id}/connection-tests` | ADMIN, ANALIS (KOORDINATOR mewarisi) | Membuat tes di antrean. 201 `{ "test_id": "…", "timeout_seconds": 10 }`. 404 alat tidak ada; 422 alat `FOLDER`; 409 bila tes lain untuk alat ini masih berjalan; 503 `{ "detail": "…", "kode": "LAYANAN_MATI" }` bila denyut layanan lewat `BATAS_DENYUT`. Dicatat di audit. |
+| `GET /alat/{id}/connection-tests/{test_id}` | ADMIN, ANALIS | Keadaan tes (bentuk di bawah). Frontend memanggil tiap 1 detik dengan header `X-Lis-Latar` (tidak memperpanjang sesi). SSE boleh menyusul; frontend sudah memisahkan polling di `pantauTes`. |
+| `DELETE /alat/{id}/connection-tests/{test_id}` | ADMIN, ANALIS | Membatalkan tes yang belum selesai, 204. Tes yang sudah selesai: tetap 204 tanpa perubahan. Alat tetap tersimpan; layanan kembali ke konektor lama, atau status `TERPUTUS` "Belum tersambung" untuk alat baru. |
+
+DOKTER_PK hanya melihat daftar (403 untuk tiga endpoint di atas).
+
+```json
+{
+  "test_id": "tes-103-1",
+  "stage": "connected",
+  "started_at": "2026-12-24T07:00:00Z",
+  "timeout_seconds": 10,
+  "latency_ms": 38,
+  "connected_at": "2026-12-24T07:00:01Z",
+  "error_code": null,
+  "error_message": null,
+  "log": [
+    { "at": "2026-12-24T07:00:00Z", "text": "Tes koneksi diterima layanan interfacing" },
+    { "at": "2026-12-24T07:00:00Z", "text": "Menyambungkan koneksi ke 192.168.10.41:5200" },
+    { "at": "2026-12-24T07:00:01Z", "text": "Sambungan TCP terbuka, alat membalas ENQ dengan ACK (38 ms)" }
+  ]
+}
+```
+
+**Tahap (`stage`)**
+
+| Tahap | Arti | Akhir? |
+|---|---|---|
+| `connecting` | Layanan mulai: TCP client menyambung ke IP:port alat; TCP server membuka port dan menunggu alat; serial membuka port. | |
+| `connected` | Alat menjawab (sambungan TCP terbuka dan/atau ENQ dibalas ACK). Isi `latency_ms` dan `connected_at`. | |
+| `saving` | Konektor permanen dijalankan dengan setelan baru, hasil tes dicatat. | |
+| `done` | Berhasil; status alat `TERHUBUNG`. | ya |
+| `ready` | **Hanya TCP server**: port terbuka dengan benar tetapi alat belum menyambung dalam batas waktu. Ini **bukan gagal**: konektor tetap berjalan dan setelan tersimpan, status alat `MENUNGGU`. Frontend menampilkan "Siap menerima data" (kuning) dengan petunjuk menjalankan satu sampel. | ya |
+| `failed` | Gagal; isi `error_code` dan `error_message` (alasan teknis singkat, mis. errno dan alamat). Status alat `TERPUTUS` atau `GALAT` dengan `status_ket` = alasan itu. | ya |
+| `cancelled` | Dibatalkan lewat `DELETE`. | ya |
+
+**Kode galat (`error_code`)**: frontend menulis sendiri penjelasan sederhana untuk petugas lab dan daftar "Periksa
+hal berikut" per kode. `error_message` ditampilkan apa adanya di bawahnya, kecil, berlabel "Detail teknis" (untuk
+admin/IT), jadi boleh teknis tetapi **tidak boleh memuat rahasia** (DSN, token, kata sandi).
+
+| Kode | Kapan |
+|---|---|
+| `timeout` | Alat tidak menjawab dalam `timeout_seconds` (TCP client/serial). Contoh `error_message`: "Tidak ada balasan ACK atas ENQ dari 192.168.10.41:5200 dalam 10 detik." |
+| `connection_refused` | TCP client: alamat menolak sambungan (`ConnectionRefusedError`). |
+| `host_unreachable` | TCP client: tidak ada rute ke host (`EHOSTUNREACH`/`ENETUNREACH`). |
+| `port_in_use` | TCP server: port di server LIS sudah dipakai (`EADDRINUSE`). |
+| `serial_port_not_found` | Serial: perangkat tidak ada. |
+| `serial_permission_denied` | Serial: layanan tidak punya izin (mis. user belum di grup `dialout`). |
+| `service_not_running` | Layanan berhenti di tengah tes (pengganti 503 bila sudah terlanjur dibuat). |
+| `unknown` | Galat lain; `error_message` berisi ringkasan teknis (jenis galat), rincian lengkap cukup di log layanan. |
+
+Skenario mock untuk melihat tiap keadaan (`?scenario=`): `alat_ok`, `alat_timeout`, `alat_refused`,
+`alat_unreachable`, `alat_port_terpakai`, `alat_serial_tidak_ada`, `alat_serial_ditolak`, `alat_galat_lain`,
+`alat_lambat` (±3 detik per langkah), `alat_siap_menerima`, `alat_layanan_mati`. Mock mempercepat waktu (±1 detik per
+langkah) walaupun pesannya menyebut 10 detik.
+
+---
 
 ## 2026-12-19 · `GET /api/v1/order/belum-selesai` · GET
 

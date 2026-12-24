@@ -17,5 +17,5 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true
   },
-  "include": ["e2e/kritis-wa/**/*.ts", "playwright.kritis-wa.config.ts"]
+  "include": ["e2e/kritis-wa/**/*.ts", "playwright.kritis-wa.config.ts", "e2e/koneksi-alat/**/*.ts", "playwright.koneksi-alat.config.ts"]
 }

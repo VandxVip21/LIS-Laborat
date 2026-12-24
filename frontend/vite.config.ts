@@ -48,5 +48,11 @@ export default defineConfig({
     },
   },
   server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
-  test: { environment: 'jsdom', include: ['src/**/*.test.ts'] },
+  test: {
+    environment: 'jsdom',
+    include: ['src/**/*.test.ts'],
+    // Paling banyak setengah jumlah CPU. Dengan semua CPU, test pertama tiap file (pemasangan Naive UI dan MSW pertama,
+    // sekitar 1,5 detik) bisa melewati batas 5 detik saat mesin juga menjalankan dev server, backend, dan peramban.
+    maxWorkers: '50%',
+  },
 })

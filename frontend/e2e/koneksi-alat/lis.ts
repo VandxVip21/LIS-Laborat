@@ -1,4 +1,5 @@
-import { test as dasar, expect, type BrowserContext, type Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+import { API_E2E, expect, test as dasar } from '../pengaman-backend'
 
 /**
  * Stub endpoint LIS lama (sesi, peringatan, kategori, profil) supaya e2e koneksi alat tidak butuh backend.
@@ -6,6 +7,7 @@ import { test as dasar, expect, type BrowserContext, type Page } from '@playwrig
  * Endpoint alat (`/alat/...`, `/master/alat...`) di mode mock dijawab MSW di service worker dan TIDAK boleh sampai ke
  * sini; bila sampai, dicatat di `bocor` dan dijawab 418 (tidak pernah diteruskan ke backend asli). Saat flag mati
  * (opsi `alatLama`), `/alat/status` dan `/alat/pesan` dijawab di sini dengan data halaman lama. Semua data fiktif.
+ * Permintaan yang tetap menuju backend asli menggagalkan test (e2e/pengaman-backend.ts).
  */
 export type Peran = 'ANALIS' | 'ADMIN' | 'DOKTER_PK'
 const NAMA: Record<Peran, string> = { ANALIS: 'Analis Contoh', ADMIN: 'Admin Contoh', DOKTER_PK: 'dr. Contoh Jaga, Sp.PK' }
@@ -38,7 +40,7 @@ export const ALAT_LAMA = [
 
 export async function stubLis(ctx: BrowserContext, peran: Peran, opsi: { alatLama?: boolean } = {}) {
   const bocor: string[] = []
-  await ctx.route(/\/api\/v1\//, (r) => {
+  await ctx.route(API_E2E, (r) => {
     const url = new URL(r.request().url())
     const p = url.pathname.replace('/api/v1', '')
     if (p === '/auth/saya') {

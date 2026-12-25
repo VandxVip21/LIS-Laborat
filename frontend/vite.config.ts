@@ -36,8 +36,45 @@ function halamanValidasi(): Plugin {
   }
 }
 
+/**
+ * Server e2e tanpa backend (LIS_E2E_TANPA_BACKEND=1, diisi playwright.{kritis-wa,koneksi-alat,dashboard}.config.ts):
+ * proxy /api ke backend dimatikan. Permintaan /api yang sampai ke server (tidak dijawab MSW atau stub Playwright)
+ * dicatat lalu dijawab 503, tidak pernah diteruskan. Catatannya dibaca e2e/pengaman-backend.ts lewat
+ * GET /__pengaman-e2e?test=<id> (id test dari header x-lis-e2e-test), dan test yang punya catatan digagalkan.
+ */
+const TANPA_BACKEND = process.env.LIS_E2E_TANPA_BACKEND === '1'
+
+function pengamanE2e(): Plugin {
+  const bocor: { method: string; url: string; test: string | null }[] = []
+  return {
+    name: 'lis-pengaman-e2e',
+    apply: 'serve',
+    configureServer(s) {
+      s.middlewares.use((req, res, next) => {
+        const url = req.url ?? ''
+        if (url.startsWith('/__pengaman-e2e')) {
+          const id = new URL(url, 'http://x').searchParams.get('test')
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify(bocor.filter((b) => b.test === id)))
+          return
+        }
+        if (url === '/api' || url.startsWith('/api/') || url.startsWith('/api?')) {
+          const test = req.headers['x-lis-e2e-test']
+          bocor.push({ method: req.method ?? '?', url, test: typeof test === 'string' ? test : null })
+          s.config.logger.error(`[pengaman e2e] permintaan ke backend dicegat: ${req.method} ${url}`)
+          res.statusCode = 503
+          res.setHeader('content-type', 'application/json')
+          res.end(JSON.stringify({ detail: 'Dicegat pengaman e2e: server ini berjalan tanpa backend.' }))
+          return
+        }
+        next()
+      })
+    },
+  }
+}
+
 export default defineConfig({
-  plugins: [vue(), buangWorkerMock(), halamanValidasi()],
+  plugins: [vue(), buangWorkerMock(), halamanValidasi(), ...(TANPA_BACKEND ? [pengamanE2e()] : [])],
   resolve: { alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) } },
   build: {
     rollupOptions: {
@@ -47,7 +84,7 @@ export default defineConfig({
       },
     },
   },
-  server: { proxy: { '/api': 'http://127.0.0.1:8000' } },
+  server: { proxy: TANPA_BACKEND ? {} : { '/api': 'http://127.0.0.1:8000' } },
   test: {
     environment: 'jsdom',
     include: ['src/**/*.test.ts'],

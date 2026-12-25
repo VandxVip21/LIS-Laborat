@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test'
 /**
  * Test end-to-end fitur "Nilai kritis dan validasi online dokter via WhatsApp" (e2e/kritis-wa/).
  * Jalankan: `npm run test:e2e`. Tidak butuh backend: endpoint fitur dijawab MSW (mode mock), endpoint LIS lama
- * (sesi, peringatan, daftar hasil) dijawab stub Playwright di e2e/kritis-wa/lis.ts. Data fiktif.
+ * (sesi, peringatan, daftar hasil) dijawab stub Playwright di e2e/kritis-wa/lis.ts. Data fiktif. Permintaan yang
+ * tetap menuju backend asli dibatalkan dan menggagalkan test (e2e/pengaman-backend.ts).
  *
  * Config ini terpisah dari playwright.config.ts, yang menjalankan e2e full-stack lama (e2e/alur-lengkap.spec.ts,
  * butuh backend dan database lis_test).
@@ -45,13 +46,14 @@ export default defineConfig({
       url: MOCK,
       reuseExistingServer: false,
       timeout: 60_000,
+      env: { LIS_E2E_TANPA_BACKEND: '1' },
     },
     {
       command: 'npm run dev -- --port 5191 --strictPort --bypass-lock',
       url: FLAG_MATI,
       reuseExistingServer: false,
       timeout: 60_000,
-      env: { VITE_FITUR_KRITIS_WA: 'false' },
+      env: { LIS_E2E_TANPA_BACKEND: '1', VITE_FITUR_KRITIS_WA: 'false' },
     },
   ],
 })

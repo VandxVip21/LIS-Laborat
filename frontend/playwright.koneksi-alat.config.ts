@@ -3,7 +3,8 @@ import { defineConfig } from '@playwright/test'
 /**
  * Test end-to-end fitur "Koneksi alat" (e2e/koneksi-alat/). Jalankan: `npm run test:e2e:koneksi-alat`.
  * Tidak butuh backend: endpoint alat dijawab MSW (mode mock); sesi, peringatan, kategori, dan profil dijawab stub
- * Playwright di e2e/koneksi-alat/lis.ts. Data fiktif.
+ * Playwright di e2e/koneksi-alat/lis.ts. Data fiktif. Permintaan yang tetap menuju backend asli dibatalkan dan
+ * menggagalkan test (e2e/pengaman-backend.ts).
  *
  * Dua server Vite dinyalakan sendiri oleh Playwright di port terpisah supaya tidak bentrok dengan dev server biasa
  * maupun e2e kritis-wa (5190/5191):
@@ -49,13 +50,14 @@ export default defineConfig({
       url: MOCK,
       reuseExistingServer: false,
       timeout: 60_000,
+      env: { LIS_E2E_TANPA_BACKEND: '1' },
     },
     {
       command: 'npm run dev -- --port 5193 --strictPort --bypass-lock',
       url: FLAG_MATI,
       reuseExistingServer: false,
       timeout: 60_000,
-      env: { VITE_FITUR_KONEKSI_ALAT: 'false', VITE_FITUR_KRITIS_WA: 'false' },
+      env: { LIS_E2E_TANPA_BACKEND: '1', VITE_FITUR_KONEKSI_ALAT: 'false', VITE_FITUR_KRITIS_WA: 'false' },
     },
   ],
 })

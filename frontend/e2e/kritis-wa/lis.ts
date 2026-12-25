@@ -1,10 +1,13 @@
-import { test as dasar, expect, type BrowserContext, type Page } from '@playwright/test'
+import type { BrowserContext, Page } from '@playwright/test'
+import { API_E2E, expect, test as dasar } from '../pengaman-backend'
 
 /**
  * Stub endpoint LIS lama (sesi, peringatan, daftar hasil) supaya e2e tidak butuh backend. Endpoint fitur ini
  * (/critical-cases, /validation-*, /__mock) TIDAK disentuh: di mode mock dijawab MSW, saat flag mati tidak boleh
- * dipanggil sama sekali. Semua data fiktif.
+ * dipanggil sama sekali. Semua data fiktif. Permintaan yang tetap menuju backend asli menggagalkan test
+ * (e2e/pengaman-backend.ts).
  */
+const STUB_LAMA = new RegExp(API_E2E.source + String.raw`(auth\/saya|hasil\/peringatan|inventory\/peringatan|hasil\/daftar|order(\?|$))`)
 export type Peran = 'ANALIS' | 'KOORDINATOR' | 'ADMIN' | 'DOKTER_PK'
 const NAMA: Record<Peran, string> = {
   ANALIS: 'Analis Contoh', KOORDINATOR: 'Koordinator Contoh', ADMIN: 'Admin Contoh', DOKTER_PK: 'dr. Contoh Jaga, Sp.PK',
@@ -13,11 +16,11 @@ export const FITUR = /\/api\/v1\/(critical-cases|validation-|__mock)/
 
 export async function stubLis(ctx: BrowserContext, peran: Peran | null) {
   // Sisa endpoint LIS lama yang tidak dirinci di bawah: jawaban kosong, bukan diteruskan ke backend.
-  await ctx.route(/\/api\/v1\//, (r) => {
+  await ctx.route(API_E2E, (r) => {
     if (FITUR.test(r.request().url())) return r.fallback()
     return r.fulfill({ status: 404, json: { detail: 'Tidak di-stub di e2e.' } })
   })
-  await ctx.route(/\/api\/v1\/(auth\/saya|hasil\/peringatan|inventory\/peringatan|hasil\/daftar|order(\?|$))/, (r) => {
+  await ctx.route(STUB_LAMA, (r) => {
     const p = new URL(r.request().url()).pathname
     if (p.endsWith('/auth/saya')) {
       return peran

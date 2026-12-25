@@ -61,3 +61,11 @@ peran ADMIN, halaman Dashboard skenario `dashboard_ramai`) pada 1024x768 dan 144
   salah.
 - Usulan untuk pekerjaan terpisah: test memeriksa keadaan "sedang berjalan" pada skenario `alat_lambat` (langkah 3
   detik); di skenario cepat cukup diperiksa bahwa langkah ketiga sampai di `s-berjalan` atau `s-selesai`.
+- **Status 2026-12-25: diperbaiki di test, aplikasi dan mock tidak diubah.**
+  - Penyebab pasti: polling pertama langsung setelah POST, lalu 1 detik setelah tiap jawaban, ditambah jeda mock
+    350 ms. Status terbaca kira-kira pada 0,35, 1,7, dan 3,05 detik, sedangkan tahap menyimpan hanya 1,8–2,7 detik.
+    Polling kedua jatuh di tepi awal jendela itu. Sebelum perbaikan, test ini gagal 13 dari 30 kali bila diulang.
+  - Test `alat_ok` kini memeriksa ketiga langkah berakhir `s-selesai`. Keadaan "sedang berjalan" diperiksa di test
+    baru dengan skenario `alat_lambat`, yang tahap menyimpannya 3 detik.
+  - Hasil: 60/60 lulus (kedua test, masing-masing diulang 30 kali). Uji mutasi (tahap menyimpan tidak pernah
+    "berjalan") menggagalkan test baru.

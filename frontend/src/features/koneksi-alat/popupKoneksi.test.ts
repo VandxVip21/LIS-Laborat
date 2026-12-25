@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { ConnectionTest, InstrumentInput, TestErrorCode, TestStage } from '@/api/instruments'
 import { panduanGalat, pengumuman, statusLangkah, tampilanDari, teksLangkah, teksLangkahPertama } from './popupKoneksi'

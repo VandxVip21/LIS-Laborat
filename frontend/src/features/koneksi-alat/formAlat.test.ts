@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { dariStatusAlat, keAlatTulis, type StatusAlatBaru } from '@/api/instruments'
 import { isianDari, isianKosong, keInstrumentInput, kolomPertama, periksaIsian, type IsianAlat } from './formAlat'

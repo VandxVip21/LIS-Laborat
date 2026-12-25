@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { PendingValidation, WaStatus } from '@/api/types'
 import { lamaMenunggu, NAMA_WA, perluTindakan, urutkanPermintaan } from './logika'

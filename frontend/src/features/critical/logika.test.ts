@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { CriticalCase } from '@/api/types'
 import { antreanAlarm, batasKritis, durasi, kunciAlarm, periksaLaporan, urutkanDaftar, type IsianLaporan } from './logika'

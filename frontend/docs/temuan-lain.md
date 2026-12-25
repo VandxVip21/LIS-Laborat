@@ -1,0 +1,63 @@
+# Temuan lain (di luar fitur yang sedang dikerjakan)
+
+Temuan yang terlihat saat mengerjakan fitur lain, tetapi bukan berasal dari fitur itu. Tidak diubah di branch
+tempat temuan dicatat; dikerjakan terpisah.
+
+## 2026-12-24 · Sidebar (AppLayout), dicatat di branch `feature/dashboard-baru`
+
+Ditemukan pada screenshot Dashboard (`docs/screenshots/dashboard/01–12`). Diperiksa di browser (Chrome, mode mock,
+peran ADMIN, halaman Dashboard skenario `dashboard_ramai`) pada 1024x768 dan 1440x900.
+
+### 1. Latar sidebar berhenti di tinggi layar pada screenshot satu halaman penuh
+
+- Yang terlihat: di screenshot `fullPage`, panel gelap sidebar hanya setinggi layar (768 atau 900 px); di bawahnya
+  latar halaman.
+- Penyebab: `.samping` memakai `position: sticky; top: 0; height: 100vh`. Screenshot satu halaman penuh menggambar
+  seluruh halaman sekaligus, jadi elemen setinggi `100vh` tampil setinggi layar saja.
+- Pemakaian nyata: **tidak bermasalah.** Saat halaman Dashboard digulir sampai bawah (gulir 956 px di 1024x768,
+  351 px di 1440x900), sidebar tetap menempel di atas (`top` 0) dan setinggi layar penuh (768 / 900 px).
+- Usulan: tidak perlu mengubah tata letak. Bila screenshot dokumentasi perlu sidebar penuh, ambil screenshot
+  setinggi layar, atau samakan tinggi viewport dengan tinggi halaman sebelum mengambil screenshot.
+
+### 2. Menu terakhir ADMIN terpotong di bawah
+
+- Yang terlihat: menu ADMIN (17 tautan, terakhir "Audit log") tidak muat. Di 1440x900 tautan di bagian bawah
+  terpotong di atas kotak akun; di 1024x768 lebih banyak lagi yang tersembunyi.
+- Hasil pengukuran (`nav[aria-label="Menu utama"]`):
+
+  | Layar | Tinggi isi menu | Tinggi area menu | Perlu digulir |
+  |---|---|---|---|
+  | 1024x768 | 878 px | 599 px | 279 px |
+  | 1440x900 | 878 px | 731 px | 147 px |
+
+- Bisa dicapai: **ya.**
+  - Roda tetikus di atas menu menggulir menu sampai "Audit log" tampil utuh di tepi bawah area menu, tidak
+    tertutup kotak akun (diperiksa dengan `elementFromPoint` di tengah tautan).
+  - Tab keyboard sampai ke "Audit log", dan browser menggulir menu sehingga tautan itu tampil utuh.
+- Masalahnya:
+  - Tidak ada penanda bahwa menu bisa digulir selain tautan yang terpotong. Scrollbar bisa tidak terlihat,
+    tergantung sistem operasi.
+  - Komentar di `AppLayout.vue` (`@media (max-height: 900px)`) berbunyi "agar semua menu admin muat tanpa gulir",
+    padahal menu ADMIN tetap perlu digulir di kedua ukuran.
+  - Media query yang sama menurunkan tinggi tautan menu ke 40 px. Pedoman target sentuh di dashboard baru minimal
+    44 px.
+- Usulan untuk pekerjaan terpisah, pilih salah satu atau gabungan:
+  - padatkan menu ADMIN, misalnya dengan grup yang bisa dilipat atau jarak antargrup yang lebih kecil;
+  - beri bayangan atau gradasi di tepi bawah area menu saat masih ada isi di bawahnya;
+  - perbaiki komentar media query supaya sesuai dengan perilaku sebenarnya.
+
+## 2026-12-24 · e2e koneksi alat, dicatat di branch `feature/dashboard-baru`
+
+### 3. Test "tambah alat TCP client" kadang gagal (tidak stabil)
+
+- Test: `e2e/koneksi-alat/alur.spec.ts`, "tambah alat TCP client → Simpan → pop-up → berhasil → baris Terhubung dan
+  disorot", baris `expect(... .langkah li .nth(2)).toHaveClass(/s-berjalan/)`.
+- Yang terlihat: langkah ketiga pop-up berpindah dari `s-menunggu` langsung ke `s-selesai`, tanpa pernah terlihat
+  `s-berjalan`.
+- Frekuensi: 1 dari 10 kali tanpa pengaman backend e2e, 1 dari 5 kali dengan pengaman. Jadi bukan akibat pengaman.
+- Penyebab yang paling mungkin: di mock, tiap langkah tes koneksi hanya berlangsung 0,9 detik (`LANGKAH_MS`), dan
+  pop-up membaca status dengan polling. Bila dua polling jatuh tepat sebelum dan sesudah langkah ketiga, keadaan
+  "berjalan" tidak pernah tampil. Ini juga bisa terjadi di pemakaian nyata untuk langkah yang cepat, dan tidak
+  salah.
+- Usulan untuk pekerjaan terpisah: test memeriksa keadaan "sedang berjalan" pada skenario `alat_lambat` (langkah 3
+  detik); di skenario cepat cukup diperiksa bahwa langkah ketiga sampai di `s-berjalan` atau `s-selesai`.

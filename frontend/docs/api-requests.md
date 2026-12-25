@@ -27,6 +27,11 @@ Permintaan baru **koneksi alat** (pop-up "Menghubungkan", flag `VITE_FITUR_KONEK
 koneksi dijalankan layanan interfacing lewat antrean tes, plus kolom `kategori_id`, framing serial, dan validasi
 IPv4/port. Rincian di bagian "2026-12-24 · Koneksi alat".
 
+Permintaan baru **dashboard** (tampilan baru halaman Dashboard, flag `VITE_FITUR_DASHBOARD_BARU`, mati secara
+bawaan): tiga kolom tambahan di `GET /laporan/dashboard` yang sudah ada, yaitu rincian nilai kritis yang belum
+dilaporkan (tanpa nama pasien), jumlah kritis hari ini, dan (opsional) pasien order kemarin yang belum selesai. Tidak
+ada endpoint baru. Rincian di bagian "2026-12-24 · Dashboard".
+
 Cara cepat melihat perilaku yang diharapkan: `cd frontend && npm run dev:mock`, lalu ikuti "Panduan demo" di
 dokumen fitur. Handler mock di `src/mocks/critical.ts` dan `src/mocks/validation.ts` adalah contoh hidup kontraknya
 (bentuk respons, kode galat, perubahan status); tipe lengkap di `src/api/types.ts`.
@@ -88,6 +93,137 @@ Nilai kritis (dialog biasa, tanpa alarm). Admin hanya memantau. Mohon backend:
   (`butuh_peran("ANALIS", "DOKTER_PK")`) sudah meloloskan Koordinator lewat `WARISAN` di `lis/core/auth.py`, tetapi
   tidak tertulis di endpoint dan tidak ada test-nya. Mohon dibuat eksplisit dan diberi test, supaya tidak hilang
   bila aturan warisan berubah.
+
+## 2026-12-24 · Dashboard (rincian nilai kritis di "Perlu tindakan sekarang")
+
+Untuk: tim backend (Mas Widi). Status: **USULAN FRONTEND**, belum ada di backend. Frontend berada di balik flag build
+`VITE_FITUR_DASHBOARD_BARU` (mati secara bawaan, menyala otomatis di `npm run dev:mock`). Bisa dikerjakan paralel:
+frontend sudah membaca kolom di bawah bila ada dan tetap berjalan bila belum ada.
+
+- Adapter: `normalisasiLaporan` di `src/api/dashboard.ts` (kolom yang tidak ada atau bentuknya tidak dikenal dianggap
+  belum tersedia).
+- Contoh hidup: skenario mock `dashboard_ramai` (bentuk backend sekarang) dan `dashboard_ramai_rinci` (dengan
+  kolom usulan) di `src/mocks/dashboard.ts`.
+- Screenshot keduanya ada di `docs/screenshots/dashboard/`.
+
+### Yang dipakai apa adanya
+
+| Kebutuhan layar | Endpoint yang sudah ada |
+|---|---|
+| Semua angka dashboard | `GET /laporan/dashboard` (ADMIN, ANALIS, DOKTER_PK), tanpa perubahan arti kolom yang ada. |
+| Keterangan alat terputus, tabel Alat lab | `GET /alat/status` |
+| QC mana yang belum diinput / ditolak | `GET /qc/material` (`status_hari_ini`) |
+| Hitungan sementara pasien order kemarin, panel serah terima | `GET /order?tanggal=` (sudah dimuat panel "Pasien belum selesai") |
+
+### Kenapa perlu kolom baru
+
+Saat ini `kritis` hanya berisi `belum_lapor`, `terlambat`, dan `batas_menit`. Akibatnya layar hanya bisa menulis
+"Nilai kritis belum dilaporkan, sudah lewat batas lapor 30 menit" dan **"Detail belum tersedia"**. Petugas tidak tahu
+pemeriksaan apa, pasien (no. RM) mana, dan sudah berapa lama. Tombol "Laporkan sekarang" juga belum bisa langsung
+membuka order yang bersangkutan, jadi diarahkan ke daftar Hasil tahap isi.
+
+Rincian **tidak** dirakit frontend dari `/hasil/daftar` atau `/critical-cases`: keduanya membawa nama pasien, dan
+dashboard tampil di layar yang sering terlihat orang lain.
+
+### Usulan: tiga kolom tambahan di `GET /laporan/dashboard`
+
+**1. `kritis.belum_lapor_daftar[]`** (wajib untuk rincian). Satu baris per nilai kritis yang dihitung di
+`kritis.belum_lapor`, yaitu himpunan yang sama dengan `peringatan()` di `lis/services/hasil.py` (semua tanggal).
+Jumlah baris harus sama dengan `belum_lapor`.
+
+| Kolom | Tipe | Isi |
+|---|---|---|
+| `hasil_id` | int | `Hasil.id` |
+| `order_id` | int | `LabOrder.id`, untuk tombol ke `/hasil/order/:id` |
+| `kode` | string | kode pemeriksaan (`LabTest.kode`) |
+| `nama` | string | **nama pemeriksaan** (`LabTest.nama`), bukan nama pasien |
+| `nilai` | string | nilai hasil seperti tersimpan |
+| `satuan` | string \| null | satuan pemeriksaan |
+| `no_rm` | string \| null | no. RM pasien |
+| `ruang` | string \| null | unit/ruang pengirim order |
+| `input_at` | datetime | `Hasil.input_at` (ISO, zona waktu ikut seperti kolom waktu lain) |
+| `menit` | int | menit sejak `input_at` sampai waktu server saat respons dibuat |
+| `terlambat` | bool | `menit > batas_menit`, aturan yang sama dengan `kritis.terlambat` |
+
+Mohon **tidak** menyertakan nama pasien, NIK, tanggal lahir, atau alamat. Bila ikut terkirim, frontend membuangnya
+(ada test-nya), tetapi sebaiknya tidak pernah keluar dari server. Urutan bebas; frontend mengurutkan dari `menit`
+terbesar.
+
+**2. `kritis.hari_ini`** (disarankan). `{ "jumlah": int, "dilaporkan": int }`: nilai kritis yang **diisi hari ini**
+dan berapa di antaranya sudah dilaporkan. `_kritis(db, awal, akhir)` di `lis/services/laporan.py` sudah menghitung
+`jumlah` dan `dilaporkan` untuk satu rentang; cukup dipanggil dengan `rentang_hari(hari_ini())`. Sampai kolom ini ada,
+kotak "Nilai kritis" di bagian "Hari ini" menampilkan "N belum dilaporkan" dengan catatan "semua tanggal".
+
+**3. `pasien_belum_selesai_kemarin`** (opsional). `int`: jumlah pasien (berbeda `pasien_id`) dengan order tanggal
+kemarin (WIB) yang statusnya belum `SELESAI` dan bukan `BATAL`. Angka ini tampil di baris "Pasien order kemarin yang
+belum selesai" di bawah alur sampel, dan menjadi tautan ke panel "Pasien belum selesai" di bawah dashboard.
+`null` atau kolom tidak ada sama-sama berarti belum tersedia.
+
+**Cara hitung sementara di frontend, sampai kolom ini ada** (`belumSelesaiKemarin` di `src/lib/serahTerima.ts`,
+dipanggil `src/components/PasienBelumSelesai.vue`):
+
+- Sumbernya `GET /order?tanggal=<kemarin>` yang memang sudah dimuat panel serah terima. Tidak ada permintaan
+  tambahan.
+- Yang diambil adalah order dengan tanggal `tgl_order` (WIB) = kemarin dan `status` bukan `SELESAI` atau `BATAL`.
+- **Yang dihitung pasien, sama dengan usulan di atas.** `OrderRingkas` dari `/order` tidak membawa `pasien_id`, jadi
+  frontend mengenali pasien dari `no_rm` (tanpa spasi di tepi): satu pasien dengan dua order kemarin terhitung 1.
+- Order dengan `no_rm` kosong dihitung satu per satu menurut id order. Menurut skema `no_rm` wajib diisi, jadi ini
+  hanya pengaman; selama No. RM unik per pasien, angka frontend sama dengan angka backend.
+- Bila panel gagal memuat `/order`, angkanya kosong dan tautan bertuliskan "lihat daftar".
+- Angka sementara ikut jadwal panel, yaitu dimuat ulang tiap 60 detik.
+- Begitu backend mengirim `pasien_belum_selesai_kemarin`, angka backend yang dipakai dan hitungan sementara
+  diabaikan (`barisKecilAlur` di `src/features/dashboard/logika.ts`), tanpa perubahan frontend.
+
+### Contoh respons (hanya bagian yang berubah)
+
+```json
+{
+  "tanggal": "2026-12-24",
+  "kritis": {
+    "belum_lapor": 1,
+    "terlambat": 1,
+    "batas_menit": 30,
+    "belum_lapor_daftar": [
+      {
+        "hasil_id": 9001,
+        "order_id": 9001,
+        "kode": "K",
+        "nama": "Kalium",
+        "nilai": "6,8",
+        "satuan": "mmol/L",
+        "no_rm": "00-12-34",
+        "ruang": "ICU",
+        "input_at": "2026-12-24T08:18:00+07:00",
+        "menit": 42,
+        "terlambat": true
+      }
+    ],
+    "hari_ini": { "jumlah": 3, "dilaporkan": 2 }
+  },
+  "pasien_belum_selesai_kemarin": 2
+}
+```
+
+Tanpa nilai kritis yang belum dilaporkan: `"belum_lapor_daftar": []` (bukan `null`).
+
+### Yang terjadi di layar setelah kolom ada
+
+Tidak perlu perubahan frontend.
+
+- Item nilai kritis menyebut pemeriksaan dan lamanya ("Nilai kritis Kalium belum dilaporkan, sudah 42 menit").
+- Bila lebih dari satu: "3 nilai kritis belum dilaporkan, yang terlama 42 menit", dengan daftar per kasus.
+- Tombol satu kasus langsung membuka `/hasil/order/:order_id` (bila flag nilai kritis WA mati).
+
+### Pertanyaan untuk backend
+
+1. `ruang`: dari `LabOrder.unit` (nama unit pengirim)? Bila order tanpa unit, kirim `null`.
+2. Perlukah rincian dibatasi jumlahnya (misalnya 20 baris terlama) bila lab pernah punya banyak kasus belum dilaporkan
+   dari hari-hari lalu? Frontend menampilkan semua baris yang dikirim.
+3. `pasien_belum_selesai_kemarin`: setuju dihitung **per pasien** (berbeda `pasien_id`)? Hitungan sementara di
+   frontend sudah per pasien lewat `no_rm` (lihat di atas). Bila ada kasus satu pasien dengan lebih dari satu No. RM
+   (atau sebaliknya), mohon dikabari, karena hanya di kasus itu angka frontend dan backend bisa berbeda.
+
+Dokumen fitur untuk tim frontend dan penguji: [`dashboard.md`](dashboard.md).
 
 ## 2026-12-24 · Koneksi alat (tes koneksi dan pop-up "Menghubungkan")
 

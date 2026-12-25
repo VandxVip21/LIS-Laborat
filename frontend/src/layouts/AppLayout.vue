@@ -2,13 +2,19 @@
 import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, TestTubes } from 'lucide-vue-next'
+import { useQuery } from '@tanstack/vue-query'
 import { useSesi } from '@/stores/sesi'
 import { get } from '@/api/client'
+import { instrumentApi, statusDari } from '@/api/instruments'
 import type { Peringatan } from '@/api/tipe'
 import type { PeringatanInventory } from '@/api/inventory'
 import { menuUntuk } from '@/router/menu'
 import { NAMA_PERAN } from '@/lib/peran'
 import AlarmProvider from '@/features/critical/AlarmProvider.vue'
+import { FITUR_KRITIS_WA } from '@/features/critical/flag'
+import { FITUR_DASHBOARD_BARU } from '@/features/dashboard/flag'
+import { sembunyikanDiBanner, type IsiBanner } from '@/features/dashboard/sinyal'
+import { KUNCI_STATUS_ALAT } from '@/features/koneksi-alat/useStatusAlat'
 
 const sesi = useSesi()
 const router = useRouter()
@@ -36,13 +42,23 @@ watch([peran, () => rute.fullPath], ([v]) => { if (v) muatPeringatan() }, { imme
 onMounted(() => { jedaPeringatan = setInterval(muatPeringatan, 60_000) })
 onBeforeUnmount(() => clearInterval(jedaPeringatan))
 
-const adaPeringatan = computed(() => {
-  const p = peringatan.value
-  return !!p && !!(p.kritis_terlambat || p.revisi_belum_disampaikan || p.layanan_alat_mati || p.pesan_alat_perlu_tindakan)
+// Butir banner tampil bila ada isinya, kecuali di Dashboard baru yang sudah menampilkannya (flag mati: selalu tampil).
+const ISI_BANNER: IsiBanner[] = ['kritis_terlambat', 'revisi_belum_disampaikan', 'layanan_alat_mati', 'pesan_alat_perlu_tindakan']
+const tampilDiBanner = (isi: IsiBanner) => !!peringatan.value?.[isi] && !sembunyikanDiBanner(isi, rute.name)
+const adaPeringatan = computed(() => ISI_BANNER.some(tampilDiBanner))
+
+// Flag dashboard baru: titik Alat lab juga untuk alat aktif yang terputus, dibaca dengan aturan halaman Alat lab
+// (statusDari). Kunci query sama dengan halaman itu, jadi di sana tidak ada permintaan ganda. Flag mati: tidak dimuat.
+const pantauAlat = computed(() => FITUR_DASHBOARD_BARU && lab.value)
+const qAlat = useQuery({
+  queryKey: KUNCI_STATUS_ALAT, queryFn: () => instrumentApi.status(true), enabled: pantauAlat, refetchInterval: 60_000, retry: 1,
 })
+const alatTerputus = computed(() => (pantauAlat.value
+  ? (qAlat.data.value ?? []).filter((a) => a.aktif && statusDari(a).status === 'offline').length
+  : 0))
 
 interface Lencana { jumlah: number; nada: 'kritis' | 'waspada'; judul: string }
-/** Angka di samping menu: pekerjaan yang menunggu di halaman itu. */
+/** Angka di samping menu: pekerjaan yang menunggu di halaman itu. Satu angka tidak pernah tampil di dua menu. */
 const lencana = computed<Record<string, Lencana | undefined>>(() => {
   const p = peringatan.value
   const i = inv.value
@@ -54,18 +70,30 @@ const lencana = computed<Record<string, Lencana | undefined>>(() => {
       + `${i.suhu_belum_diisi} log suhu belum diisi, ${i.pemakaian_tertunda} pemakaian tertunda`,
   } : undefined
   if (!p) return { inventory }
-  const hasil = p.kritis_terlambat + p.revisi_belum_disampaikan
+  // Keputusan 5 (24-12-2026): dengan flag dashboard dan menu "Nilai kritis" (kritis-wa), kritis terlambat pindah ke sana.
+  const kritisPindah = FITUR_DASHBOARD_BARU && FITUR_KRITIS_WA
+  const kritisDiHasil = kritisPindah ? 0 : p.kritis_terlambat
+  const hasil = kritisDiHasil + p.revisi_belum_disampaikan
+  const putus = alatTerputus.value
+  const pesan = p.pesan_alat_perlu_tindakan
   return {
     inventory,
     hasil: hasil ? {
       jumlah: hasil,
-      nada: p.kritis_terlambat ? 'kritis' : 'waspada',
-      judul: `${p.kritis_terlambat} nilai kritis terlambat, ${p.revisi_belum_disampaikan} koreksi belum disampaikan`,
+      nada: kritisDiHasil ? 'kritis' : 'waspada',
+      judul: kritisPindah
+        ? `${p.revisi_belum_disampaikan} koreksi belum disampaikan`
+        : `${p.kritis_terlambat} nilai kritis terlambat, ${p.revisi_belum_disampaikan} koreksi belum disampaikan`,
     } : undefined,
-    alat: p.layanan_alat_mati || p.pesan_alat_perlu_tindakan ? {
-      jumlah: p.pesan_alat_perlu_tindakan,
-      nada: p.layanan_alat_mati ? 'kritis' : 'waspada',
-      judul: p.layanan_alat_mati ? 'Layanan alat tidak berjalan' : `${p.pesan_alat_perlu_tindakan} pesan alat perlu tindakan`,
+    'nilai-kritis': kritisPindah && p.kritis_terlambat ? {
+      jumlah: p.kritis_terlambat, nada: 'kritis', judul: `${p.kritis_terlambat} nilai kritis terlambat dilaporkan`,
+    } : undefined,
+    alat: p.layanan_alat_mati || pesan || putus ? {
+      jumlah: pesan,
+      nada: p.layanan_alat_mati || putus ? 'kritis' : 'waspada',
+      judul: p.layanan_alat_mati
+        ? 'Layanan alat tidak berjalan'
+        : [putus ? `${putus} alat terputus` : '', pesan ? `${pesan} pesan alat perlu tindakan` : ''].filter(Boolean).join(', '),
     } : undefined,
   }
 })
@@ -141,16 +169,19 @@ async function keluar() {
     <main class="isi">
       <AlarmProvider />
       <div v-if="adaPeringatan && peringatan" class="eskalasi" role="alert">
-        <RouterLink v-if="peringatan.kritis_terlambat" :to="{ name: 'hasil', query: { tahap: 'isi' } }" class="butir kritis">
+        <RouterLink v-if="tampilDiBanner('kritis_terlambat')" :to="{ name: 'hasil', query: { tahap: 'isi' } }" class="butir kritis"
+          data-isi="kritis_terlambat">
           {{ peringatan.kritis_terlambat }} nilai kritis belum dilaporkan lebih dari {{ peringatan.batas_menit }} menit
         </RouterLink>
-        <RouterLink v-if="peringatan.revisi_belum_disampaikan" :to="{ name: 'hasil', query: { tahap: 'revisi' } }" class="butir revisi">
+        <RouterLink v-if="tampilDiBanner('revisi_belum_disampaikan')" :to="{ name: 'hasil', query: { tahap: 'revisi' } }"
+          class="butir revisi" data-isi="revisi_belum_disampaikan">
           {{ peringatan.revisi_belum_disampaikan }} koreksi hasil belum disampaikan ke pengirim
         </RouterLink>
-        <RouterLink v-if="peringatan.layanan_alat_mati" :to="{ name: 'alat' }" class="butir kritis">
+        <RouterLink v-if="tampilDiBanner('layanan_alat_mati')" :to="{ name: 'alat' }" class="butir kritis" data-isi="layanan_alat_mati">
           Layanan alat tidak berjalan: hasil dari analyzer tidak masuk ke LIS
         </RouterLink>
-        <RouterLink v-if="peringatan.pesan_alat_perlu_tindakan" :to="{ name: 'alat' }" class="butir revisi">
+        <RouterLink v-if="tampilDiBanner('pesan_alat_perlu_tindakan')" :to="{ name: 'alat' }" class="butir revisi"
+          data-isi="pesan_alat_perlu_tindakan">
           {{ peringatan.pesan_alat_perlu_tindakan }} pesan dari alat perlu ditindaklanjuti
         </RouterLink>
       </div>

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref } from 'vue'
+import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { get } from '@/api/client'
 import type { OrderRingkas, Peran } from '@/api/tipe'
 import { jam, tanggal } from '@/lib/format'
-import { kelompokkan, lamaMenunggu, tanggalSerahTerima } from '@/lib/serahTerima'
+import { belumSelesaiKemarin, kelompokkan, lamaMenunggu, tanggalSerahTerima } from '@/lib/serahTerima'
 
 /**
  * Serah terima shift: semua pasien kemarin dan hari ini yang belum selesai, per tahap.
@@ -12,6 +12,8 @@ import { kelompokkan, lamaMenunggu, tanggalSerahTerima } from '@/lib/serahTerima
  * Order yang lebih lama dari kemarin tidak ikut: API daftar order hanya per tanggal.
  */
 const props = defineProps<{ peran: Peran }>()
+/** Pasien dengan order kemarin yang belum selesai, per No. RM (null = gagal dimuat); dipakai Dashboard baru selama backend belum mengirimnya. */
+const emit = defineEmits<{ jumlahKemarin: [jumlah: number | null] }>()
 const router = useRouter()
 
 const data = ref<OrderRingkas[]>([])
@@ -38,6 +40,10 @@ async function muat(latar = false) {
 }
 onMounted(() => { muat(); jeda = setInterval(() => muat(true), 60_000) })
 onBeforeUnmount(() => clearInterval(jeda))
+
+watch([data, galat, dimuat], () => {
+  if (dimuat.value) emit('jumlahKemarin', galat.value ? null : belumSelesaiKemarin(data.value, hari.value[0]))
+})
 
 const grup = computed(() => kelompokkan(data.value, props.peran))
 const adaMilik = computed(() => grup.value.some((g) => g.milikSaya))

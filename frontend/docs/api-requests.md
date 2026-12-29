@@ -40,7 +40,7 @@ dokumen fitur. Handler mock di `src/mocks/critical.ts` dan `src/mocks/validation
 
 | No | Kebutuhan | Wajib sebelum flag | Rincian |
 |---|---|---|---|
-| 1 | Pemetaan nomor WhatsApp Dokter PK ke satu `User` `DOKTER_PK`, dan jadwal jaga (dokter jaga + cadangan per waktu). Dasar semua butir WA: tujuan kirim, OTP, pencocokan pengirim, `validated_by`. | Wajib | "Validasi lewat balasan WhatsApp" butir 8; "Kebutuhan backend di luar endpoint" butir 4 |
+| 1 | Pemetaan nomor WhatsApp Dokter PK ke satu `User` `DOKTER_PK`, dan jadwal jaga (dokter jaga + cadangan per waktu). Dasar semua butir WA: tujuan kirim, OTP, pencocokan pengirim, `validated_by`. **Nomor: tersedia** sebagai kolom `users.no_wa` (format `62xxxxxxxxxx`, branch `feature/dokter-no-wa`, 29-12-2026). Jadwal jaga masih terbuka. | Wajib | "Validasi lewat balasan WhatsApp" butir 8; "Kebutuhan backend di luar endpoint" butir 4 |
 | 2 | Endpoint layar lab: `GET /critical-cases?date=today`, `POST /critical-cases/:id/acknowledge`, `POST /critical-cases/:id/report` (Analis, Koordinator, Dokter PK), menulis ke data lapor-kritis yang sudah ada (satu jalur data). Koordinator eksplisit diizinkan di `lapor-kritis`. | Wajib | "Endpoint layar lab", "Pemetaan field", "Keputusan hak akses lapor nilai kritis" |
 | 3 | Pengiriman WhatsApp (gateway, antrean, status `sent`/`read`/`failed` dari gateway) dan endpoint status: `GET /validation-requests?status=pending`, `GET /validation-requests/:id/wa-logs`, `POST /validation-requests/:id/resend-wa` (403 untuk selain Analis/Koordinator). | Wajib | "Endpoint status WhatsApp di lab", "Hak akses kirim ulang", "Usulan aturan isi pending" |
 | 4 | Tautan dokter: `GET /validation-links/:token` dengan `otp_required`, `POST .../open` (tahap uji coba tanpa OTP, data dummy), lalu `GET /validation-requests/:id` dengan Bearer (selalu 200, membawa `decision`). `POST .../otp` dan `POST .../otp/verify` wajib sebelum go-live dengan data pasien asli, kecuali pengaman tautan pengganti dipilih (lihat "Tahap uji coba tanpa OTP"). | Wajib | "Endpoint halaman dokter" |
@@ -593,7 +593,7 @@ konfirmasi pilihan backend.
 2. **Token tautan**: acak, tidak bisa ditebak, terikat ke satu permintaan validasi, kedaluwarsa, `revoked` bila
    dibatalkan lab, dan `used` bila backend memilih menutup tautan setelah keputusan (lihat usulan di atas).
 3. **OTP** (wajib sebelum go-live dengan data asli kecuali pengaman tautan pengganti dipilih; tahap uji coba tanpa
-   OTP): 6 digit ke nomor dokter yang dituju, masa berlaku singkat, batas percobaan (mock: 3) dan jeda kirim
+   OTP): 6 digit ke nomor dokter yang dituju (`users.no_wa`), masa berlaku singkat, batas percobaan (mock: 3) dan jeda kirim
    ulang (`resend_after_seconds`). `access_token` berumur pendek dan hanya berlaku untuk `request_id` itu.
 4. **Jadwal jaga Dokter PK**: dokter jaga dan dokter cadangan per waktu, sumber `doctor_name` dan tujuan
    `target: backup`.
@@ -710,9 +710,28 @@ pencocokan (`matched`, `reason`), dan id permintaan bila cocok. Balasan konfirma
 menghentikan eskalasi.
 
 **8. Pemetaan dokter WA ke pengguna LIS.** Nomor WA tujuan, OTP, dan pencocokan pengirim harus terikat ke satu
-`User` berperan `DOKTER_PK` (mis. kolom `no_wa` di pengguna atau di jadwal jaga). `access_token` membawa `user_id`
-itu dan hanya berlaku untuk `request_id` yang ditautkan. Tanpa pemetaan ini `validated_by` tidak bisa diisi dan
-validasi lewat WA tidak boleh diaktifkan. Perubahan nomor dokter hanya oleh admin dan tercatat di audit.
+`User` berperan `DOKTER_PK`. `access_token` membawa `user_id` itu dan hanya berlaku untuk `request_id` yang
+ditautkan. Tanpa pemetaan ini `validated_by` tidak bisa diisi dan validasi lewat WA tidak boleh diaktifkan.
+
+**Sudah tersedia (29-12-2026, branch `feature/dokter-no-wa`): kolom `users.no_wa`.**
+
+- Format tersimpan `62xxxxxxxxxx`: angka saja, 10–15 digit, tanpa `+`, spasi, atau strip. Input `08xx`, `+62xx`, dan
+  `62xx` dinormalkan backend (`lis/core/telepon.py`); format salah dijawab 422 `NO_WA_TIDAK_VALID`.
+- `NULL` = dokter itu tidak bisa dikirimi WhatsApp.
+- **Unik, dijamin database**: indeks unik parsial `uq_users_no_wa` (`WHERE no_wa IS NOT NULL`). Satu nomor hanya
+  milik satu akun, aktif atau nonaktif; nomor yang sama dalam bentuk lain (`0812…`, `+62 812…`) dibandingkan
+  setelah dinormalkan dan dijawab 409 `NO_WA_DIPAKAI` "Nomor ini sudah terdaftar di akun lain.".
+- **Hanya akun `DOKTER_PK`**: `no_wa` berisi untuk peran lain ditolak 422 `NO_WA_KHUSUS_DOKTER_PK`. Bila peran
+  akun diganti dari Dokter PK, backend mengosongkan nomornya dan mencatatnya di audit (`sebab:
+  PERAN_BUKAN_DOKTER_PK`).
+- Service WhatsApp **hanya mengirim ke dan menerima balasan dari akun `DOKTER_PK` yang aktif** (`aktif = true`).
+  Pencocokan pengirim: nomor pengirim dinormalkan ke `62xx` lalu dicari di `users.no_wa`; karena unik, paling
+  banyak satu akun yang cocok. Balasan dari nomor akun nonaktif atau yang tidak terdaftar diabaikan dan dicatat.
+- Diisi dan diubah hanya oleh ADMIN lewat `POST /users` dan `PUT /users/{id}` (halaman Pengguna). Perubahan
+  tercatat di audit `UBAH_MASTER` dalam bentuk tersamar (`6281•••••789`).
+- Dibaca lengkap lewat `GET /users` (ADMIN) dan `GET /auth/saya` (pemilik akun sendiri).
+
+Rincian dan contoh API: `docs/laporan-perubahan/2026-12-29_dokter-no-wa/LAPORAN.md` di root repo.
 
 **9. Opsional: ingat perangkat 12 jam setelah OTP.** Supaya dokter jaga tidak memasukkan OTP untuk setiap tautan
 dalam satu shift: setelah OTP benar, server memberi cookie `HttpOnly; Secure; SameSite=Strict` khusus path

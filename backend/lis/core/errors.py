@@ -28,13 +28,23 @@ class TerlaluBanyak(AturanDilanggar):
     status_code = 429
 
 
+NO_WA_DIPAKAI = ("NO_WA_DIPAKAI", "Nomor ini sudah terdaftar di akun lain.")  # tanpa menyebut pemiliknya
+
+# Indeks unik yang punya galat sendiri, lebih jelas dari DATA_GANDA umum: nama indeks -> (kode, pesan).
+_GANDA_KHUSUS = {"uq_users_no_wa": NO_WA_DIPAKAI}
+
+
 def pasang_handler(app: FastAPI) -> None:
     from sqlalchemy.exc import IntegrityError
 
     @app.exception_handler(IntegrityError)
     async def _integritas(_: Request, e: IntegrityError):
-        kode = getattr(getattr(e.orig, "__cause__", None), "sqlstate", None) or getattr(e.orig, "sqlstate", None)
+        asal = getattr(e.orig, "__cause__", None)
+        kode = getattr(asal, "sqlstate", None) or getattr(e.orig, "sqlstate", None)
         if kode == "23505":
+            khusus = _GANDA_KHUSUS.get(getattr(asal, "constraint_name", None))
+            if khusus:
+                return JSONResponse({"detail": khusus[1], "kode": khusus[0]}, 409)
             return JSONResponse({"detail": "Data dengan kode/nomor yang sama sudah ada.", "kode": "DATA_GANDA"}, 409)
         if kode == "23503":
             return JSONResponse({"detail": "Data masih dipakai atau rujukan tidak ditemukan.",

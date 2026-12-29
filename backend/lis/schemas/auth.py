@@ -15,6 +15,7 @@ class Pengguna(BaseModel):
     peran: str
     wajib_ganti_password: bool
     alasan_ganti_password: Literal["AWAL", "KEDALUWARSA"] | None = None
+    no_wa: str | None = None  # nomor WhatsApp akun sendiri, lengkap (hanya pemiliknya yang menerima ini)
 
 
 class GantiPassword(BaseModel):

@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import {
-  buka, DATA_MASTER, expect, kataTerpatah, lebarDokumen, PENGGUNA_TERKUNCI, stubLis, terpotongElipsis, test, TULIS_DITOLAK,
+  barisSel, buka, DATA_MASTER, expect, kataTerpatah, lebarDokumen, PENGGUNA_TERKUNCI, stubLis, terpotongElipsis, test, TULIS_DITOLAK,
 } from './lis'
 
 /**
@@ -17,15 +17,6 @@ const kartuDialog = (page: Page) => page.locator('.n-modal-container .n-card')
 async function lebarKolom(tabel: Locator): Promise<Record<string, number>> {
   return tabel.locator('thead th').evaluateAll((th) =>
     Object.fromEntries(th.map((e) => [(e.textContent ?? '').trim(), Math.round(e.getBoundingClientRect().width)])))
-}
-
-/** Jumlah baris teks di tiap sel yang cocok (1 = tidak terlipat). */
-async function barisSel(sel: Locator): Promise<number[]> {
-  return sel.evaluateAll((daftar) => daftar.map((s) => {
-    const r = document.createRange()
-    r.selectNodeContents(s)
-    return new Set([...r.getClientRects()].filter((k) => k.width > 0).map((k) => Math.round(k.top))).size
-  }))
 }
 
 /** Tombol aksi (Ubah) tiap baris dan sel kolom pertama tetap di dalam layar walau tabel lebih lebar dari wadahnya. */

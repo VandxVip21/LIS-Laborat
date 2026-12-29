@@ -1,7 +1,7 @@
 import type { Page } from '@playwright/test'
 import {
-  buka, DATA_MASTER, expect, foto, fotoAktif, INVENTORY_RAMAI, PENGGUNA_TERKUNCI, PERINGATAN_RAMAI, stubLis, test,
-  TULIS_DITOLAK, type Foto,
+  buka, DATA_INVENTORY, DATA_MASTER, DATA_QC, expect, foto, fotoAktif, INVENTORY_RAMAI, PENGGUNA_TERKUNCI, PERINGATAN_RAMAI,
+  stubLis, test, TULIS_DITOLAK, type Foto,
 } from './lis'
 
 /** T-04: buka dialog Tambah, tunggu animasinya selesai. Dengan `simpan`: tekan Simpan (ditolak backend) lebih dulu. */
@@ -16,6 +16,11 @@ const bukaDialog = (tombol: string, simpan = false) => async (page: Page) => {
   await page.waitForTimeout(200)
 }
 const tungguBaris = async (page: Page) => { await expect(page.locator('main .n-data-table tbody tr').first()).toBeVisible() }
+/** Tunggu baris pertama tabel biasa di dalam wadah, lalu beri waktu grafik (ResizeObserver) menyesuaikan lebar. */
+const tungguBaris2 = async (page: Page, wadah: string) => {
+  await expect(page.locator(`${wadah} tbody tr`).first()).toBeVisible()
+  await page.waitForTimeout(300)
+}
 
 /**
  * T-03: tunggu baris tabel pertama (data mock dimuat setelah judul tampil), lalu gulir HALAMAN mendatar sejauh mungkin.
@@ -57,6 +62,11 @@ const FOTO_MOCK: Foto[] = [
     opsi: { data: DATA_MASTER }, siapkan: tungguBaris },
   { id: 'T-06-pengguna', tahap: 'B', peran: 'ADMIN', url: '/users', judul: 'Pengguna',
     opsi: { data: { ...DATA_MASTER, '/users': PENGGUNA_TERKUNCI } }, siapkan: tungguBaris },
+
+  { id: 'T-07-qc', tahap: 'C', peran: 'ADMIN', url: '/qc', judul: 'QC harian', opsi: { data: DATA_QC }, fullPage: true,
+    siapkan: async (page) => { await expect(page.locator('.panel.rinci svg')).toBeVisible(); await tungguBaris2(page, '.panel.rinci') } },
+  { id: 'T-08-ringkasan', tahap: 'C', peran: 'ADMIN', url: '/inventory', judul: 'Inventory lab', opsi: { data: DATA_INVENTORY },
+    fullPage: true, siapkan: async (page) => { await tungguBaris2(page, '.dua-kolom') } },
 ]
 
 for (const f of FOTO_MOCK) {

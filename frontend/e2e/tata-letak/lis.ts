@@ -134,6 +134,69 @@ export const DATA_MASTER: Record<string, unknown> = {
 /** Jawaban Simpan yang ditolak backend (galat validasi), untuk melihat letak pesan galat di dialog. */
 export const TULIS_DITOLAK = { status: 422, json: { detail: 'Kode sudah dipakai data lain. Pakai kode lain.' } }
 
+/*
+ * Data Tahap C (T-07 QC harian, T-08 Ringkasan inventory). Fiktif.
+ */
+const material = (id: number, test_id: number, test_kode: string, test_nama: string, nama_kontrol: string, level: string,
+  alat_nama: string, status_hari_ini: string | null) => ({
+  id, alat_id: 1, test_id, nama_kontrol, no_lot: `LOT-2026-${100 + id}`, level, target_mean: '13.5', target_sd: '0.4',
+  tgl_expired: '2027-03-31', aktif: true, test_kode, test_nama, alat_nama, status_hari_ini,
+})
+export const QC_MATERIAL = [
+  material(1, 1, 'HGB', 'Hemoglobin', 'Kontrol hematologi tiga level', 'L2', 'Hematologi 01', 'DITOLAK'),
+  material(2, 4, 'GDP', 'Glukosa darah puasa', 'Kontrol kimia klinik', 'L1', 'Kimia 01', 'DITERIMA'),
+  material(3, 3, 'HDL', 'Kolesterol HDL (high density lipoprotein)', 'Kontrol lipid', 'L1', 'Kimia 01', null),
+]
+/**
+ * Skor-z dari terbaru ke terlama. Terbaru di atas +4 SD (titik di tepi atas, ujung kanan grafik); terlama di bawah −4 SD
+ * (tepi bawah, ujung kiri, tepat di atas tanggal sumbu-x). Keduanya berlabel 1-3s.
+ */
+const Z_QC = [4.6, 0.3, -0.8, 2.3, 0.1, -1.1, -1.2, 0.6, 1.1, -0.4, 0.2, -1.6, 0.9, -4.4]
+export const QC_HASIL = Z_QC.map((z, i) => {
+  const ditolak = Math.abs(z) > 3, peringatan = Math.abs(z) > 2
+  return {
+    id: 100 - i, nilai: (13.5 + z * 0.4).toFixed(1), z_score: z.toFixed(2), aturan_westgard: ditolak ? '1-3s' : peringatan ? '1-2s' : null,
+    status: ditolak ? 'DITOLAK' : peringatan ? 'PERINGATAN' : 'DITERIMA',
+    tindakan: z === -4.4 ? 'Kalibrasi ulang, kontrol diulang setelah ganti lot reagen' : null,
+    user_nama: i % 2 ? 'Analis Contoh Shift Pagi' : 'Analis Contoh Shift Sore',
+    waktu: new Date(Date.UTC(2026, 11, 28 - i, 13, 19)).toISOString(),
+  }
+})
+export const DATA_QC: Record<string, unknown> = { '/qc/material': QC_MATERIAL, '/qc/hasil': QC_HASIL, '/master/pemeriksaan': MASTER_PEMERIKSAAN }
+
+const BARANG_TERTUNDA = [['Reagen glukosa GOD-PAP', 'tes'], ['Diluent hematologi 20 L (untuk HM-50)', 'ml'], ['Tabung vakum EDTA 3 ml tutup ungu', 'pcs']]
+/** 25 pemakaian tertunda, sengaja diurutkan dari yang terlama: halaman harus menampilkan 5 terbaru. */
+export const PEMAKAIAN_TERTUNDA = Array.from({ length: 25 }, (_, i) => ({
+  id: 25 - i, barang: BARANG_TERTUNDA[i % 3]![0], satuan: BARANG_TERTUNDA[i % 3]![1], qty: String((i % 4) + 1), jenis: 'PAKAI_PASIEN',
+  ref_tabel: 'hasil', ref_id: 5000 + i, alasan: 'Stok sistem kosong saat hasil masuk',
+  created_at: new Date(Date.UTC(2026, 11, 28, 12, 0) - (24 - i) * 47 * 60_000).toISOString(),
+}))
+export const INVENTORY_DASHBOARD = {
+  stok_menipis: [
+    { barang_id: 1, kode: 'RGN-DIL-01', nama: 'Diluent hematologi 20 L (untuk HM-50)', satuan: 'ml', tersedia: '1500', minimum: '20000' },
+    { barang_id: 4, kode: 'BMHP-TAB-EDTA', nama: 'Tabung vakum EDTA 3 ml tutup ungu', satuan: 'pcs', tersedia: '0', minimum: '200' },
+  ],
+  akan_kedaluwarsa: [
+    { batch_id: 11, kode: 'B0000011', barang: 'Kontrol hematologi tiga level (normal, rendah, tinggi)', no_lot: 'KTR-2026-0412',
+      lokasi: 'Kulkas reagen 2 (dekat HM-50)', qty: '4', satuan: 'tes', tgl_expired: '2027-01-12', sisa_hari: 14, status: 'TERSEDIA' },
+    { batch_id: 12, kode: 'B0000012', barang: 'Reagen glukosa GOD-PAP', no_lot: 'GLU-2026-0907', lokasi: 'Kulkas reagen 1', qty: '1200',
+      satuan: 'tes', tgl_expired: '2027-02-27', sisa_hari: 60, status: 'TERSEDIA' },
+    { batch_id: 13, kode: 'B0000013', barang: 'Diluent hematologi 20 L (untuk HM-50)', no_lot: 'DIL-2026-0021', lokasi: 'Gudang lab',
+      qty: '20000', satuan: 'ml', tgl_expired: '2027-03-20', sisa_hari: 81, status: 'TERSEDIA' },
+  ],
+  vial_hampir_habis_stabil: [{ buka_id: 1, barang: 'Kontrol hematologi tiga level (normal, rendah, tinggi)', no_lot: 'KTR-2026-0412',
+    tgl_buka: '2026-12-20', tgl_kadaluarsa_buka: '2026-12-30', sisa_hari: 1 }],
+  suhu_belum_diisi: [{ lokasi_id: 1, lokasi: 'Kulkas reagen 1', sesi: 'SORE' }],
+  pemakaian_tertunda: PEMAKAIAN_TERTUNDA,
+  karantina: 1,
+  grafik: ['2026-07', '2026-08', '2026-09', '2026-10', '2026-11', '2026-12'].map((bulan, i) => ({
+    bulan, dipakai: String(9_000_000 + i * 750_000), terbuang: String(200_000 + (i % 3) * 150_000) })),
+}
+/** GET Ringkasan inventory, plus tab Stok (tujuan "Lihat semua") dengan daftar tertunda lengkap. */
+export const DATA_INVENTORY: Record<string, unknown> = {
+  '/inventory/dashboard': INVENTORY_DASHBOARD, '/inventory/stok': { batch: [], barang: [] }, '/inventory/tertunda': PEMAKAIAN_TERTUNDA,
+}
+
 /**
  * Kata yang terbelah ke dua baris di dalam elemen (mis. "Userna|me"): tiap kata diukur dengan Range; kata yang
  * kotaknya berada di lebih dari satu baris berarti dipatah di tengah. Teks yang sengaja dipotong elipsis tidak
@@ -155,6 +218,15 @@ export async function kataTerpatah(wadah: Locator): Promise<string[]> {
     }
     return hasil
   })
+}
+
+/** Jumlah baris teks di tiap sel yang cocok (1 = tidak terlipat). */
+export async function barisSel(sel: Locator): Promise<number[]> {
+  return sel.evaluateAll((daftar) => daftar.map((s) => {
+    const r = document.createRange()
+    r.selectNodeContents(s)
+    return new Set([...r.getClientRects()].filter((k) => k.width > 0).map((k) => Math.round(k.top))).size
+  }))
 }
 
 /** Sel yang isinya terpotong (teks lebih lebar dari kotaknya, mis. elipsis). */

@@ -197,6 +197,27 @@ export const DATA_INVENTORY: Record<string, unknown> = {
   '/inventory/dashboard': INVENTORY_DASHBOARD, '/inventory/stok': { batch: [], barang: [] }, '/inventory/tertunda': PEMAKAIAN_TERTUNDA,
 }
 
+/*
+ * Data Tahap D (T-09 Log suhu). Fiktif. Nama lokasi sepanjang nama di lab; satu sesi di luar rentang.
+ */
+const selSuhu = (suhu: string, jam: string, luar = false) => ({
+  suhu, kelembapan: null, luar, jam, petugas: 'Analis Contoh',
+  tindakan: luar ? 'Pintu kulkas ditutup rapat, suhu diukur ulang 30 menit kemudian' : null,
+})
+const lokasiSuhu = (id: number, kode: string, nama: string, min: string, max: string, sesi: Record<string, ReturnType<typeof selSuhu> | null>) => ({
+  id, kode, nama, jenis: 'KULKAS', suhu_min: min, suhu_max: max, sesi: { PAGI: null, SIANG: null, SORE: null, MALAM: null, ...sesi },
+})
+export const SUHU_HARIAN = {
+  tanggal: '2026-12-29', sesi_wajib: ['PAGI', 'SORE'],
+  lokasi: [
+    lokasiSuhu(1, 'KLK-01', 'Kulkas reagen 1', '2', '8', { PAGI: selSuhu('4.2', '07.10') }),
+    lokasiSuhu(2, 'KLK-02', 'Kulkas reagen 2 (dekat HM-50)', '2', '8', { PAGI: selSuhu('9.1', '07.15', true), SIANG: selSuhu('5.0', '12.30') }),
+    lokasiSuhu(3, 'RUANG-01', 'Suhu ruang (meja kerja)', '20', '25', { PAGI: selSuhu('23.4', '07.20'), SORE: selSuhu('24.1', '16.05') }),
+    lokasiSuhu(4, 'FRZ-01', 'Freezer serum', '-25', '-15', {}),
+  ],
+}
+export const DATA_SUHU: Record<string, unknown> = { '/inventory/suhu': SUHU_HARIAN }
+
 /**
  * Kata yang terbelah ke dua baris di dalam elemen (mis. "Userna|me"): tiap kata diukur dengan Range; kata yang
  * kotaknya berada di lebih dari satu baris berarti dipatah di tengah. Teks yang sengaja dipotong elipsis tidak
@@ -288,6 +309,8 @@ export interface Foto {
   opsi?: OpsiStub
   siapkan?: (page: Page) => Promise<void>
   fullPage?: boolean
+  /** Potret satu elemen saja (selektor CSS), mis. kotak peringatan yang kecil. */
+  potong?: string
 }
 export function fotoAktif(tahap: string) {
   return !!FOTO && (process.env.FOTO_TAHAP ?? '').toUpperCase().includes(tahap)

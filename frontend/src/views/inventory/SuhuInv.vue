@@ -57,29 +57,32 @@ const cetakRekap = () => window.open(`/cetak/inventory/suhu/${rekapLokasi.value}
       <p class="bantuan">Sesi wajib: pagi dan sore. Klik kotak untuk mengisi atau memperbaiki. Suhu di luar rentang wajib disertai tindakan.</p>
     </div>
     <p v-if="data && !data.lokasi.length" class="kosong">Belum ada lokasi yang wajib log suhu. Atur di Pengaturan, tab Lokasi.</p>
-    <table v-else-if="data" class="tabel kisi">
-      <thead>
-        <tr><th>Lokasi</th><th>Rentang</th>
-          <th v-for="s in SESI" :key="s" :class="{ wajib: data.sesi_wajib.includes(s) }">{{ NAMA_SESI[s] }}<span v-if="data.sesi_wajib.includes(s)" class="redup"> (wajib)</span></th>
-        </tr>
-      </thead>
-      <tbody>
-        <tr v-for="l in data.lokasi" :key="l.id">
-          <td><strong>{{ l.nama }}</strong> <span class="kode redup">{{ l.kode }}</span></td>
-          <td class="redup">{{ rentang(l) }}</td>
-          <td v-for="s in SESI" :key="s">
-            <button type="button" class="sel" :class="l.sesi[s] ? (l.sesi[s]!.luar ? 'luar' : 'ok') : data.sesi_wajib.includes(s) ? 'kosong-wajib' : 'kosong'"
-              :title="l.sesi[s]?.tindakan ?? ''" @click="buka(l, s)">
-              <template v-if="l.sesi[s]">
-                <strong>{{ jumlah(l.sesi[s]!.suhu) }} °C</strong>
-                <small>{{ l.sesi[s]!.jam }} · {{ l.sesi[s]!.petugas }}</small>
-              </template>
-              <template v-else>{{ data.sesi_wajib.includes(s) ? 'Belum diisi' : 'Isi' }}</template>
-            </button>
-          </td>
-        </tr>
-      </tbody>
-    </table>
+    <!-- T-09: kolom Lokasi minimal 9rem; kotak sesi mengikuti lebar kolomnya. Bila tetap tidak muat, tabel bergulir di sini. -->
+    <div v-else-if="data" class="gulir">
+      <table class="tabel kisi">
+        <thead>
+          <tr><th class="k-lokasi">Lokasi</th><th>Rentang</th>
+            <th v-for="s in SESI" :key="s" :class="{ wajib: data.sesi_wajib.includes(s) }">{{ NAMA_SESI[s] }}<span v-if="data.sesi_wajib.includes(s)" class="redup"> (wajib)</span></th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr v-for="l in data.lokasi" :key="l.id">
+            <td><strong>{{ l.nama }}</strong> <span class="kode redup">{{ l.kode }}</span></td>
+            <td class="redup rentang">{{ rentang(l) }}</td>
+            <td v-for="s in SESI" :key="s">
+              <button type="button" class="sel" :class="l.sesi[s] ? (l.sesi[s]!.luar ? 'luar' : 'ok') : data.sesi_wajib.includes(s) ? 'kosong-wajib' : 'kosong'"
+                :title="l.sesi[s]?.tindakan ?? ''" @click="buka(l, s)">
+                <template v-if="l.sesi[s]">
+                  <strong>{{ jumlah(l.sesi[s]!.suhu) }} °C</strong>
+                  <small>{{ l.sesi[s]!.jam }} · {{ l.sesi[s]!.petugas }}</small>
+                </template>
+                <template v-else>{{ data.sesi_wajib.includes(s) ? 'Belum diisi' : 'Isi' }}</template>
+              </button>
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
 
     <section class="bagian">
       <h2>Rekap bulanan (untuk akreditasi)</h2>
@@ -116,8 +119,11 @@ const cetakRekap = () => window.open(`/cetak/inventory/suhu/${rekapLokasi.value}
 .tgl input { font: inherit; padding: 0.3rem 0.5rem; border: 1px solid var(--rule); border-radius: 4px; }
 .baris-alat .bantuan { margin: 1.2rem 0 0; }
 .kisi td { vertical-align: middle; }
+.gulir { overflow-x: auto; position: relative; }
+.k-lokasi { min-width: 9rem; }
+.rentang, .kode { white-space: nowrap; }
 .sel {
-  font: inherit; width: 100%; min-width: 120px; min-height: 48px; border-radius: 4px; cursor: pointer; text-align: left;
+  font: inherit; width: 100%; min-width: 0; min-height: 48px; border-radius: 4px; cursor: pointer; text-align: left;
   padding: 0.3rem 0.55rem; display: flex; flex-direction: column; justify-content: center; border: 1px solid var(--rule); background: var(--surface);
 }
 .sel small { color: var(--ink-3); font-size: 0.78rem; }

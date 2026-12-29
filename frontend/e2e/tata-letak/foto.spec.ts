@@ -1,6 +1,6 @@
 import type { Page } from '@playwright/test'
 import {
-  buka, DATA_INVENTORY, DATA_MASTER, DATA_QC, expect, foto, fotoAktif, INVENTORY_RAMAI, PENGGUNA_TERKUNCI, PERINGATAN_RAMAI,
+  buka, DATA_INVENTORY, DATA_MASTER, DATA_QC, DATA_SUHU, expect, foto, fotoAktif, INVENTORY_RAMAI, PENGGUNA_TERKUNCI, PERINGATAN_RAMAI,
   stubLis, test, TULIS_DITOLAK, type Foto,
 } from './lis'
 
@@ -67,6 +67,21 @@ const FOTO_MOCK: Foto[] = [
     siapkan: async (page) => { await expect(page.locator('.panel.rinci svg')).toBeVisible(); await tungguBaris2(page, '.panel.rinci') } },
   { id: 'T-08-ringkasan', tahap: 'C', peran: 'ADMIN', url: '/inventory', judul: 'Inventory lab', opsi: { data: DATA_INVENTORY },
     fullPage: true, siapkan: async (page) => { await tungguBaris2(page, '.dua-kolom') } },
+
+  { id: 'T-09-suhu', tahap: 'D', peran: 'ADMIN', url: '/inventory/suhu', judul: 'Inventory lab', opsi: { data: DATA_SUHU },
+    siapkan: async (page) => { await tungguBaris2(page, '.kisi') } },
+  // Di 1024 px tabel bergulir di dalam panel: digulir ke kanan supaya kolom waktu terlihat.
+  { id: 'T-10-nilai-kritis', tahap: 'D', peran: 'ADMIN', url: '/nilai-kritis?scenario=normal', judul: 'Nilai kritis',
+    potong: '.panel.daftar', siapkan: async (page) => {
+      await tungguBaris2(page, '.panel.daftar')
+      await page.locator('.panel.daftar .gulir').evaluate((e) => { e.scrollLeft = e.scrollWidth })
+    } },
+  // Perintah terbelah di 1088-1360 px (lihat tahap-d.spec.ts), bukan di 1024/1440: dipotret di 1280 px.
+  { id: 'T-11-alat-lab', tahap: 'D', peran: 'ADMIN', url: '/alat?scenario=dashboard_ramai', judul: 'Alat lab', potong: '.mati',
+    siapkan: async (page) => { await page.setViewportSize({ width: 1280, height: 900 }); await page.waitForTimeout(200) } },
+  { id: 'T-12-order', tahap: 'D', peran: 'ADMIN', url: '/order', judul: 'Daftar order', potong: 'main' },
+  { id: 'T-12-master', tahap: 'D', peran: 'ADMIN', url: '/master/pemeriksaan', judul: 'Master data', opsi: { data: DATA_MASTER },
+    siapkan: tungguBaris },
 ]
 
 for (const f of FOTO_MOCK) {
@@ -75,6 +90,6 @@ for (const f of FOTO_MOCK) {
     await stubLis(context, f.peran, f.opsi)
     await buka(page, f.url, f.judul)
     await f.siapkan?.(page)
-    await foto(page, info, f.id, { fullPage: f.fullPage })
+    await foto(page, info, f.id, { fullPage: f.fullPage, clip: f.potong ? page.locator(f.potong) : undefined })
   })
 }

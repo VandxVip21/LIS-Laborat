@@ -18,5 +18,6 @@
     "noFallthroughCasesInSwitch": true
   },
   "include": ["e2e/kritis-wa/**/*.ts", "playwright.kritis-wa.config.ts", "e2e/koneksi-alat/**/*.ts", "playwright.koneksi-alat.config.ts",
-    "e2e/dashboard/**/*.ts", "playwright.dashboard.config.ts", "e2e/pengaman-backend.ts"]
+    "e2e/dashboard/**/*.ts", "playwright.dashboard.config.ts", "e2e/tata-letak/**/*.ts", "playwright.tata-letak.config.ts",
+    "e2e/pengaman-backend.ts"]
 }

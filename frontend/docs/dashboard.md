@@ -280,8 +280,10 @@ e2e dashboard (`e2e/dashboard/`) berjalan di tiga server yang dinyalakan Playwri
 - **5197** (mock, semua flag menyala): skenario, peran, tujuan, banner, refetch, keyboard, axe.
 - **5198** (dashboard menyala, kritis-wa mati, tanpa MSW): data diteruskan dari halaman mock 5197 dengan skenario
   yang sama.
-- **5199** (semua flag mati): dibandingkan piksel dengan screenshot 23–24, yang dibuat dari kode sebelum fitur ini
-  (commit `4fd8d87`). Cara membuat ulang pembanding ada di kepala `flag-mati.spec.ts`.
+- **5199** (semua flag mati): dibandingkan piksel dengan screenshot 25–26. Sampai audit tata letak 29-12-2026
+  pembandingnya 23–24, yang dibuat dari kode sebelum fitur ini (commit `4fd8d87`). Audit itu mengubah banner global
+  dan jarak menu untuk semua pengguna, jadi pembanding dibuat ulang setelah selisihnya diperiksa. Cara membuat ulang
+  pembanding ada di kepala `flag-mati.spec.ts`.
 
 Selalu jalankan Playwright dengan `-c` atau lewat skrip npm. `npx playwright test` tanpa `-c` memakai
 `playwright.config.ts`, yaitu e2e full-stack yang menyiapkan backend dan database `lis_test`.
@@ -394,7 +396,8 @@ genap di 1024x768.
 | 17–18 | `17-menu-kritis-wa-mati-1440.png`, `18-menu-kritis-wa-mati-1024.png` | Flag kritis-wa mati: lencana kritis tetap di Hasil, tanpa menu Nilai kritis. |
 | 19–20 | `19-memuat-1440.png`, `20-memuat-1024.png` | Keadaan memuat: kerangka tiap bagian. |
 | 21–22 | `21-gagal-dimuat-1440.png`, `22-gagal-dimuat-1024.png` | `/laporan/dashboard` gagal: "Gagal memuat bagian ini." dan "Coba lagi" di tiap bagian, banner tampil utuh. |
-| 23–24 | `23-sebelum-fitur-analis-1440.png`, `24-sebelum-fitur-analis-1024.png` | Dashboard **sebelum** fitur ini (commit `4fd8d87`), pembanding piksel e2e flag mati. Jangan ditimpa. |
+| 23–24 | `23-sebelum-fitur-analis-1440.png`, `24-sebelum-fitur-analis-1024.png` | Dashboard **sebelum** fitur ini (commit `4fd8d87`). Pembanding piksel e2e flag mati sampai audit tata letak 29-12-2026; sekarang arsip. Jangan ditimpa. |
+| 25–26 | `25-flag-mati-tata-letak-analis-1440.png`, `26-flag-mati-tata-letak-analis-1024.png` | Pembanding piksel e2e flag mati sejak audit tata letak: isi Dashboard sama dengan 23–24; banner menjadi satu jalur chip (T-01) dan menu lebih rapat di 1024x768 (T-02). |
 
 Rekaman ada di `frontend/docs/screenshots/_rekaman/`. Folder ini diabaikan git dan tidak ikut repo. Rekaman dibuat
 dengan screencast Chrome dan `ffmpeg`:

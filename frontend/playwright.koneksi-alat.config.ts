@@ -11,9 +11,10 @@ import { defineConfig } from '@playwright/test'
  * - 5192: mode mock (flag koneksi alat menyala), untuk hampir semua test;
  * - 5193: mode development dengan flag dimatikan eksplisit, untuk flag-mati.spec.ts.
  *
- * flag-mati.spec.ts membandingkan halaman Alat lab dengan screenshot halaman SEBELUM fitur ini
- * (docs/screenshots/koneksi-alat/24-alat-lab-sebelum-fitur.png), lewat snapshotPathTemplate di bawah. Cara membuat
- * ulang screenshot pembanding itu dijelaskan di flag-mati.spec.ts.
+ * flag-mati.spec.ts membandingkan halaman Alat lab dengan screenshot halaman tanpa fitur ini
+ * (docs/screenshots/koneksi-alat/31-alat-lab-flag-mati-tata-letak.png; sebelum audit tata letak 29-12-2026:
+ * 24-alat-lab-sebelum-fitur.png), lewat snapshotPathTemplate di bawah. Cara membuat ulang screenshot pembanding itu
+ * dijelaskan di flag-mati.spec.ts.
  *
  * Browser: Google Chrome yang terpasang (channel "chrome"). Ganti lewat PW_CHANNEL bila perlu.
  */

@@ -3,17 +3,24 @@ import { ALAT_LAMA, catatApi, expect, stubLis, test } from './lis'
 
 /**
  * Flag VITE_FITUR_KONEKSI_ALAT mati (server 5193, mode development): halaman Alat lab harus tampil persis seperti
- * SEBELUM fitur ini. Pembandingnya screenshot halaman lama, docs/screenshots/koneksi-alat/24-alat-lab-sebelum-fitur.png,
- * yang dibuat dari kode commit sebelum fitur ini, dengan data dan jam yang sama.
+ * SEBELUM fitur ini. Pembandingnya docs/screenshots/koneksi-alat/31-alat-lab-flag-mati-tata-letak.png, dengan data
+ * dan jam yang sama.
  *
- * Membuat ulang pembanding (hanya bila halaman lama memang berubah):
- *   1. git archive --format=tar -o <tmp>/lama.tar <commit-sebelum-fitur> frontend, ekstrak, tautkan node_modules;
- *   2. di folder hasil ekstrak: VITE_FITUR_KRITIS_WA=false npx vite --port 5196 --strictPort --bypass-lock;
- *   3. REFERENSI_LAMA=http://localhost:5196 npx playwright test -c playwright.koneksi-alat.config.ts -g "pembanding".
- * Test perbandingan sendiri tidak pernah menulis screenshot (updateSnapshots: 'none' di config).
+ * Riwayat pembanding:
+ * - 24-alat-lab-sebelum-fitur.png dibuat dari kode commit sebelum fitur ini. Disimpan sebagai arsip, tidak dipakai lagi.
+ * - 31 (29-12-2026, fix/tata-letak): audit tata letak T-02 menambah tanda "menu masih bisa digulir" di bawah menu
+ *   samping untuk semua pengguna (menu ADMIN di tinggi 900 px masih perlu digulir). Selisihnya terhadap 24 diperiksa
+ *   lebih dulu: 19 piksel, hanya tanda itu; halaman Alat lab sendiri sama.
+ *
+ * Membuat ulang pembanding (hanya bila halaman lama memang berubah), dari kode yang sedang diuji:
+ *   REFERENSI_LAMA=http://localhost:5193 npx playwright test -c playwright.koneksi-alat.config.ts -g "pembanding"
+ * (5193 = server flag mati yang dinyalakan config ini). Untuk membuat dari kode lama: git archive commit lama ke folder
+ * lain, tautkan node_modules, jalankan `VITE_FITUR_KRITIS_WA=false npx vite --port 5196 --strictPort --bypass-lock`
+ * di sana, lalu isi REFERENSI_LAMA=http://localhost:5196. Lalu kompres lossless (oxipng). Test perbandingan sendiri
+ * tidak pernah menulis screenshot (updateSnapshots: 'none' di config).
  */
 const MOCK = 'http://localhost:5192'
-const PEMBANDING = '24-alat-lab-sebelum-fitur.png'
+const PEMBANDING = '31-alat-lab-flag-mati-tata-letak.png'
 const JAM = new Date('2026-12-24T03:05:00Z')
 
 test.describe.configure({ mode: 'serial' })

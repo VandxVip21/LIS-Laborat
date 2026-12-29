@@ -134,7 +134,9 @@ const lewat = (iso: string) => Date.parse(iso) <= Date.now()
 .teks-kritis { color: var(--critical); font-weight: 700; }
 .teks-kuning { color: var(--warning-ink); font-weight: 700; }
 .demo { margin: 0 0 0.6rem; }
-.gulir { overflow-x: auto; }
+/* position: relative menahan label .sr (position: absolute) di dalam wadah gulir; tanpa itu label ikut melebarkan
+   seluruh dokumen (audit tata letak T-03). */
+.gulir { overflow-x: auto; position: relative; }
 .tabel { width: 100%; border-collapse: collapse; min-width: 1060px; }
 .k-dokter { width: 12rem; }
 .k-balasan { width: 17rem; }

@@ -183,7 +183,9 @@ const simulasi = import.meta.env.MODE === 'mock'
 .kepala p { margin: 0.2rem 0 0; }
 .kosong { color: var(--ink-2); margin: 0; }
 .teks-kritis { color: var(--critical); font-weight: 700; }
-.gulir { overflow-x: auto; }
+/* position: relative menahan label .sr (position: absolute) di dalam wadah gulir; tanpa itu label ikut melebarkan
+   seluruh dokumen (audit tata letak T-03). */
+.gulir { overflow-x: auto; position: relative; }
 .tabel { width: 100%; border-collapse: collapse; min-width: 1000px; }
 .tabel th { text-align: left; font-weight: 700; color: var(--ink-2); border-bottom: 1px solid var(--rule); padding: 0.4rem 0.5rem; font-size: 0.86rem; }
 .tabel td { padding: 0.5rem; border-bottom: 1px solid var(--rule-2); vertical-align: top; font-size: 0.92rem; }

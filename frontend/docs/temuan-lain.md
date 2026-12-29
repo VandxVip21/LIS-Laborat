@@ -69,3 +69,24 @@ peran ADMIN, halaman Dashboard skenario `dashboard_ramai`) pada 1024x768 dan 144
     baru dengan skenario `alat_lambat`, yang tahap menyimpannya 3 detik.
   - Hasil: 60/60 lulus (kedua test, masing-masing diulang 30 kali). Uji mutasi (tahap menyimpan tidak pernah
     "berjalan") menggagalkan test baru.
+
+## 2026-12-29 · API pengguna, dicatat di branch `feature/dokter-no-wa`
+
+### 4. `PUT /users/{id}` dengan `"peran": null` menghasilkan 500
+
+- Yang terlihat: `PUT /api/v1/users/{id}` dengan badan `{"peran": null}` dijawab **500**, bukan 422. Frontend tidak
+  pernah mengirim `null` untuk peran (dropdown Peran selalu terisi), jadi layar Pengguna tidak terkena. Klien lain
+  yang memanggil API langsung bisa terkena.
+- Sudah ada sebelum `feature/dokter-no-wa`: kode yang sama ada di `081fa76` (`feature/dashboard-baru`).
+- Penyebab (`backend/lis/api/users.py`):
+  - `UserUbah.peran` bertipe `Peran | None`, jadi `null` lolos validasi.
+  - `model_dump(exclude_unset=True)` tetap menyimpan kunci `peran` bernilai `None`, sehingga `"peran" in d` benar.
+  - `_role_id(db, None)` mencari `Role.kode IS NULL`; tidak ada barisnya, dan `scalar_one()` melempar
+    `NoResultFound`, yang tidak ditangani.
+- Kemungkinan bernasib sama (belum dicoba): `"nama": null` (kolom `nama` wajib terisi), `"aktif": null`, dan
+  `"password": null` (`cek_kekuatan` menerima `None`).
+- Usulan untuk branch tersendiri:
+  - tolak `null` untuk isian yang tidak boleh kosong (`nama`, `peran`, `aktif`, `password`) dengan 422 di skema,
+    tetapi tetap izinkan `null` untuk `no_sip` dan `no_wa` (artinya dikosongkan);
+  - `_role_id` menjawab 422 bila kode peran tidak dikenal, bukan melempar galat yang tidak ditangani;
+  - tambahkan test backend untuk tiap isian bernilai `null`.

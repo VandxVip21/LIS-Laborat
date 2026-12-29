@@ -36,8 +36,10 @@ test('tambah alat TCP client → Simpan → pop-up → berhasil → baris Terhub
   await expect(d.getByText('Biarkan jendela ini terbuka selama proses berjalan.')).toBeVisible()
   await expect(d.locator('.langkah li').nth(0)).toContainText('Menyambungkan koneksi ke 192.168.10.23:5000')
   await expect(d.locator('.langkah li').nth(1)).toHaveClass(/s-selesai/)
-  await expect(d.locator('.langkah li').nth(2)).toHaveClass(/s-berjalan/)
+  // Keadaan "berjalan" langkah 3 tidak diperiksa di sini: di alat_ok tahap menyimpan hanya 0,9 detik, lebih pendek dari
+  // jarak antar-polling (1 detik + jeda mock), jadi bisa terlewat. Diperiksa di test alat_lambat di bawah.
   await tampilan(page, 'berhasil')
+  await expect(d.locator('.langkah li')).toHaveClass([/s-selesai/, /s-selesai/, /s-selesai/])
   await expect(d.getByRole('heading', { name: 'Berhasil terkoneksi' })).toBeFocused()
   await expect(d.getByText('Imunologi 03 sudah tersambung ke LIS dan pengaturannya tersimpan.')).toBeVisible()
   await expect(d.locator('.rincian')).toContainText('192.168.10.23:5000')
@@ -56,6 +58,18 @@ test('tambah alat TCP client → Simpan → pop-up → berhasil → baris Terhub
   await expect(b.getByText('Baru terhubung')).toHaveCount(0)
   expect(api.jumlah('POST', '/master/alat')).toBe(1)
   expect(api.jumlah('POST')).toBe(1)
+})
+
+test('langkah "Menyimpan pengaturan" tampil sedang berjalan sebelum selesai (alat_lambat)', async ({ page }) => {
+  // Tiap tahap di alat_lambat 3 detik, lebih panjang dari jarak antar-polling, jadi tahap menyimpan pasti terbaca.
+  await bukaAlat(page, 'alat_lambat')
+  await tombolBaris(page, 'Hubungkan', 'Kimia 01').click()
+  const langkah = dialog(page).locator('.langkah li')
+  await expect(langkah).toHaveClass([/s-selesai/, /s-selesai/, /s-menunggu/])
+  await expect(langkah).toHaveClass([/s-selesai/, /s-selesai/, /s-berjalan/])
+  await expect(langkah.nth(2)).toContainText('Menyimpan pengaturan')
+  await tampilan(page, 'berhasil')
+  await expect(langkah).toHaveClass([/s-selesai/, /s-selesai/, /s-selesai/])
 })
 
 test('siap menerima (LIS sebagai server): hasil kuning, bukan gagal', async ({ page }) => {

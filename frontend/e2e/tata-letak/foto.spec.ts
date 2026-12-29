@@ -1,5 +1,21 @@
 import type { Page } from '@playwright/test'
-import { buka, expect, foto, fotoAktif, INVENTORY_RAMAI, PERINGATAN_RAMAI, stubLis, test, type Foto } from './lis'
+import {
+  buka, DATA_MASTER, expect, foto, fotoAktif, INVENTORY_RAMAI, PENGGUNA_TERKUNCI, PERINGATAN_RAMAI, stubLis, test,
+  TULIS_DITOLAK, type Foto,
+} from './lis'
+
+/** T-04: buka dialog Tambah, tunggu animasinya selesai. Dengan `simpan`: tekan Simpan (ditolak backend) lebih dulu. */
+const bukaDialog = (tombol: string, simpan = false) => async (page: Page) => {
+  await page.getByRole('button', { name: tombol }).click()
+  const kartu = page.locator('.n-modal-container .n-card')
+  await expect(kartu).toBeVisible()
+  await page.waitForTimeout(400)
+  if (!simpan) return
+  await kartu.getByRole('button', { name: 'Simpan', exact: true }).click()
+  await expect(kartu.getByRole('alert')).toBeVisible()
+  await page.waitForTimeout(200)
+}
+const tungguBaris = async (page: Page) => { await expect(page.locator('main .n-data-table tbody tr').first()).toBeVisible() }
 
 /**
  * T-03: tunggu baris tabel pertama (data mock dimuat setelah judul tampil), lalu gulir HALAMAN mendatar sejauh mungkin.
@@ -26,6 +42,21 @@ const FOTO_MOCK: Foto[] = [
     siapkan: gulirHalamanKeKanan },
   { id: 'T-03-perlu-validasi', tahap: 'A', peran: 'ADMIN', url: '/hasil?tahap=validasi&scenario=wa_failed', judul: 'Hasil',
     siapkan: gulirHalamanKeKanan },
+
+  { id: 'T-04-dialog-pemeriksaan', tahap: 'B', peran: 'ADMIN', url: '/master/pemeriksaan', judul: 'Master data',
+    opsi: { data: DATA_MASTER }, siapkan: bukaDialog('Tambah pemeriksaan') },
+  { id: 'T-04-galat-pemeriksaan', tahap: 'B', peran: 'ADMIN', url: '/master/pemeriksaan', judul: 'Master data',
+    opsi: { data: DATA_MASTER, tulis: TULIS_DITOLAK }, siapkan: bukaDialog('Tambah pemeriksaan', true) },
+  { id: 'T-04-dialog-barang', tahap: 'B', peran: 'ADMIN', url: '/inventory/master', judul: 'Inventory lab',
+    opsi: { data: DATA_MASTER }, siapkan: bukaDialog('Tambah barang') },
+  { id: 'T-05-master-pemeriksaan', tahap: 'B', peran: 'ADMIN', url: '/master/pemeriksaan', judul: 'Master data',
+    opsi: { data: DATA_MASTER }, siapkan: tungguBaris },
+  { id: 'T-05-master-alat', tahap: 'B', peran: 'ADMIN', url: '/master/alat', judul: 'Master data',
+    opsi: { data: DATA_MASTER }, siapkan: tungguBaris },
+  { id: 'T-05-barang', tahap: 'B', peran: 'ADMIN', url: '/inventory/master', judul: 'Inventory lab',
+    opsi: { data: DATA_MASTER }, siapkan: tungguBaris },
+  { id: 'T-06-pengguna', tahap: 'B', peran: 'ADMIN', url: '/users', judul: 'Pengguna',
+    opsi: { data: { ...DATA_MASTER, '/users': PENGGUNA_TERKUNCI } }, siapkan: tungguBaris },
 ]
 
 for (const f of FOTO_MOCK) {

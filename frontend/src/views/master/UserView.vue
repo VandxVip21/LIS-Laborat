@@ -5,6 +5,7 @@ import { GalatApi, get, post, put } from '@/api/client'
 import { tanggalJam } from '@/lib/format'
 import { CONTOH_NO_WA, KODE_GALAT_NO_WA, periksaNoWa, samarkanNoWa } from '@/lib/noWa'
 import { NAMA_PERAN } from '@/lib/peran'
+import { LEBAR, lebarGulir } from '@/lib/tabel'
 import type { Peran } from '@/api/tipe'
 
 interface User { id: number; username: string; nama: string; peran: string; no_sip: string | null; no_wa: string | null
@@ -62,21 +63,27 @@ async function aksi(u: User, jalur: 'buka-kunci', teks: string) {
   }
 }
 
+// T-06, pola tabel bersama (src/lib/tabel.ts). Tabel ini bertata letak auto (tanpa max-height): kolom berlebar
+// tetap tidak ikut melebar, sisa ruang untuk Nama dan Status. Username, No. SIP, No. WhatsApp, dan waktu tidak dilipat.
 const kolom: DataTableColumns<User> = [
-  { key: 'username', title: 'Username', render: (r) => h('span', { class: 'kode' }, r.username) },
+  { key: 'username', title: 'Username', width: 120, fixed: 'left', render: (r) => h('span', { class: 'kode satu-baris' }, r.username) },
   { key: 'nama', title: 'Nama' },
-  { key: 'peran', title: 'Peran', render: (r) => namaPeran(r.peran) },
-  { key: 'no_sip', title: 'No. SIP' },
+  { key: 'peran', title: 'Peran', width: 140, render: (r) => namaPeran(r.peran) },
+  { key: 'no_sip', title: 'No. SIP', width: 150, render: (r) => h('span', { class: 'satu-baris' }, r.no_sip ?? '') },
   // Selalu tersamar di tabel (layar bisa terlihat orang lain); nomor lengkap hanya di form ubah.
-  { key: 'no_wa', title: 'No. WhatsApp', render: (r) => samarkanNoWa(r.no_wa) ?? '—' },
+  { key: 'no_wa', title: 'No. WhatsApp', width: 150, render: (r) => h('span', { class: 'satu-baris' }, samarkanNoWa(r.no_wa) ?? '—') },
   { key: 'aktif', title: 'Status', render: (r) => (r.aktif ? (r.terkunci ? h('span', { class: 'terkunci' }, 'Terkunci') : r.wajib_ganti_password ? 'Aktif, belum ganti password' : 'Aktif') : 'Nonaktif') },
-  { key: 'terakhir_login', title: 'Terakhir masuk', render: (r) => h('span', { class: tidakDipakai(r) ? 'lama' : '' },
+  { key: 'terakhir_login', title: 'Terakhir masuk', width: LEBAR.tanggalJam, render: (r) => h('span', { class: ['satu-baris', tidakDipakai(r) ? 'lama' : ''] },
       r.terakhir_login ? tanggalJam(r.terakhir_login) : 'Belum pernah') },
-  { key: 'aksi', title: '', width: 230, render: (r) => h('div', { class: 'aksi-baris' }, [
+  // Lebar 1 px: kolom menyusut sampai selebar tombolnya (Ubah, atau Ubah + Buka kunci bila ada akun terkunci).
+  // Username tetap di kiri dan aksi tetap di kanan saat tabel digulir mendatar (layar sempit).
+  { key: 'aksi', title: '', width: 1, fixed: 'right', render: (r) => h('div', { class: 'aksi-baris' }, [
       h(NButton, { size: 'small', quaternary: true, onClick: () => buka(r) }, () => 'Ubah'),
       r.terkunci ? h(NButton, { size: 'small', quaternary: true, onClick: () => aksi(r, 'buka-kunci', `Akun ${r.username} dibuka.`) }, () => 'Buka kunci') : null,
     ]) },
 ]
+/** Di bawah lebar ini tabel bergulir mendatar di dalam wadahnya, halaman tidak melebar. */
+const lebarTabel = lebarGulir([120, undefined, 140, 150, 150, undefined, LEBAR.tanggalJam, LEBAR.aksiUbah])
 
 function buka(u?: User) {
   galat.value = ''
@@ -126,7 +133,7 @@ async function simpan() {
         <label class="saring"><NSwitch v-model:value="hanyaTidakDipakai" size="small" />
           Hanya akun aktif yang tidak dipakai lebih dari {{ batasHari }} hari ({{ data.filter(tidakDipakai).length }})</label>
       </div>
-      <NDataTable :columns="kolom" :data="tampil" size="small" :row-key="(r: User) => r.id" />
+      <NDataTable class="tabel-data" :columns="kolom" :data="tampil" size="small" :row-key="(r: User) => r.id" :scroll-x="lebarTabel" />
     </section>
     <NModal v-model:show="terbuka" preset="card" :title="form.id ? 'Ubah pengguna' : 'Tambah pengguna'" style="width: min(520px, 96vw)">
       <NForm label-placement="left" label-width="150" @submit.prevent="simpan">
@@ -168,7 +175,7 @@ async function simpan() {
 .saring { display: flex; align-items: center; gap: 0.5rem; color: var(--ink-2); }
 :deep(.lama) { color: var(--warning-ink); font-weight: 700; }
 :deep(.terkunci) { color: var(--critical); font-weight: 700; }
-:deep(.aksi-baris) { display: flex; gap: 0.2rem; flex-wrap: wrap; }
+:deep(.aksi-baris) { display: flex; gap: 0.2rem; flex-wrap: nowrap; }
 .galat { color: var(--critical); }
 /* Bantuan dan galat nomor WhatsApp bisa 2–3 baris: beri jarak supaya tidak menempel ke isian berikutnya. */
 .isian-wa :deep(.n-form-item-feedback-wrapper) { line-height: 1.35; padding-bottom: 0.6rem; }

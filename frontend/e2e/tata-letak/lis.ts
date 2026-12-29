@@ -50,6 +50,8 @@ export interface OpsiStub {
   inventory?: typeof INVENTORY_KOSONG
   /** Jawaban GET per path (tanpa /api/v1, tanpa query), mis. `{ '/master/pemeriksaan': [...] }`. */
   data?: Record<string, unknown>
+  /** Jawaban semua permintaan selain GET (mis. galat 422 saat Simpan). Tanpa ini: 404. Tetap dicatat di `ditolak`. */
+  tulis?: { status: number; json: unknown }
 }
 
 export async function stubLis(ctx: BrowserContext, peran: Peran, opsi: OpsiStub = {}) {
@@ -65,9 +67,101 @@ export async function stubLis(ctx: BrowserContext, peran: Peran, opsi: OpsiStub 
     if (get && opsi.data && p in opsi.data) return r.fulfill({ json: opsi.data[p] })
     if (get) return r.fulfill({ json: [] })
     ditolak.push(`${r.request().method()} ${p}`)
+    if (opsi.tulis) return r.fulfill(opsi.tulis)
     return r.fulfill({ status: 404, json: { detail: 'Tidak di-stub di e2e.' } })
   })
   return { ditolak }
+}
+
+/*
+ * Data Tahap B (T-04 sampai T-06): master pemeriksaan, alat, barang inventory, dan pengguna. Fiktif; nama dibuat
+ * sepanjang nama sungguhan di lab supaya pemotongan dan pelipatan terlihat.
+ */
+export const KATEGORI_PEMERIKSAAN = [{ id: 1, nama: 'Hematologi' }, { id: 2, nama: 'Kimia klinik' }, { id: 3, nama: 'Imunologi dan serologi' }]
+export const SPESIMEN_TIPE = [{ id: 1, kode: 'EDTA', nama: 'Darah EDTA' }, { id: 2, kode: 'SERUM', nama: 'Serum' }]
+const pemeriksaan = (id: number, kode: string, nama: string, kategori: string, ubah: Record<string, unknown> = {}) => ({
+  id, kode, nama, kategori_id: 1, kategori_nama: kategori, spesimen_tipe_id: 1, tipe_hasil: 'NUMERIK', satuan: 'mg/dL',
+  loinc_code: '2093-3', is_panel: false, is_orderable: true, aktif: true, ...ubah,
+})
+export const MASTER_PEMERIKSAAN = [
+  pemeriksaan(1, 'HGB', 'Hemoglobin', 'Hematologi', { satuan: 'g/dL', loinc_code: '718-7' }),
+  pemeriksaan(2, 'DL', 'Darah lengkap (hematologi rutin 18 parameter)', 'Hematologi', { is_panel: true, satuan: null, loinc_code: null }),
+  pemeriksaan(3, 'HDL', 'Kolesterol HDL (high density lipoprotein)', 'Kimia klinik'),
+  pemeriksaan(4, 'GDP', 'Glukosa darah puasa', 'Kimia klinik'),
+  pemeriksaan(5, 'HBSAG', 'HBsAg kualitatif (rapid imunokromatografi)', 'Imunologi dan serologi',
+    { tipe_hasil: 'PILIHAN', satuan: null, loinc_code: '5196-1' }),
+  pemeriksaan(6, 'LDL', 'Kolesterol LDL direk', 'Kimia klinik', { aktif: false }),
+]
+export const PROFIL_ALAT = [{ kode: 'contoh_im100', nama: 'Contoh IM-100', protokol: 'ASTM' }]
+export const KATEGORI_INVENTORY = [
+  { id: 1, kode: 'REAGEN', nama: 'Reagen', wajib_coa: true }, { id: 2, kode: 'KONTROL', nama: 'Kontrol', wajib_coa: true },
+  { id: 3, kode: 'BMHP', nama: 'Bahan medis habis pakai', wajib_coa: false },
+]
+const barang = (id: number, kode: string, nama: string, kategori_id: number, ubah: Record<string, unknown> = {}) => ({
+  id, kode, nama, kategori_id, merk: 'Contoh', alat_id: null, supplier_utama_id: null, is_kso: false, satuan_beli: 'kit',
+  satuan_pakai: 'tes', isi_per_satuan_beli: '400', stabilitas_buka_hari: 30, suhu_simpan: 'DINGIN', perlu_lot: true,
+  stok_minimum: '200', lead_time_hari: 7, harga_terakhir: '1250000', barcode: null, aktif: true, ...ubah,
+})
+export const MASTER_BARANG = [
+  barang(1, 'RGN-DIL-01', 'Diluent hematologi 20 L (untuk HM-50)', 1, { satuan_beli: 'jeriken', satuan_pakai: 'ml', isi_per_satuan_beli: '20000' }),
+  barang(2, 'KTR-HEM-03', 'Kontrol hematologi tiga level (normal, rendah, tinggi)', 2, { satuan_beli: 'box', isi_per_satuan_beli: '6' }),
+  barang(3, 'RGN-GLU-01', 'Reagen glukosa GOD-PAP', 1, { is_kso: true }),
+  barang(4, 'BMHP-TAB-EDTA', 'Tabung vakum EDTA 3 ml tutup ungu', 3, { satuan_beli: 'box', satuan_pakai: 'pcs', isi_per_satuan_beli: '100',
+    harga_terakhir: '185000', suhu_simpan: 'RUANG', perlu_lot: false }),
+]
+export const PENGGUNA = [
+  { id: 1, username: 'admin1', nama: 'Admin Contoh', peran: 'ADMIN', no_sip: null, aktif: true, wajib_ganti_password: false,
+    terakhir_login: '2026-12-29T01:05:00Z', terkunci: false },
+  { id: 2, username: 'analis.pagi', nama: 'Analis Contoh Shift Pagi', peran: 'ANALIS', no_sip: null, aktif: true,
+    wajib_ganti_password: true, terakhir_login: null, terkunci: false },
+  { id: 3, username: 'dr.contoh', nama: 'dr. Contoh Jaga, Sp.PK', peran: 'DOKTER_PK', no_sip: '503/SIP/0001/2026', aktif: true,
+    wajib_ganti_password: false, terakhir_login: '2026-12-28T07:40:00Z', terkunci: false },
+  { id: 4, username: 'koordinator', nama: 'Koordinator Contoh', peran: 'KOORDINATOR', no_sip: null, aktif: false,
+    wajib_ganti_password: false, terakhir_login: '2026-08-01T02:00:00Z', terkunci: false },
+]
+/** Satu akun terkunci: kolom aksi berisi "Ubah" dan "Buka kunci". */
+export const PENGGUNA_TERKUNCI = PENGGUNA.map((u) => (u.id === 2 ? { ...u, terkunci: true } : u))
+
+/**
+ * GET untuk halaman Master data, Inventory › Pengaturan, dan Pengguna. `/master/alat` tidak di sini: di server mock
+ * endpoint itu dijawab MSW koneksi alat (src/mocks/instruments.ts, data fiktif yang sama dengan halaman Alat lab).
+ */
+export const DATA_MASTER: Record<string, unknown> = {
+  '/master/pemeriksaan': MASTER_PEMERIKSAAN, '/master/kategori': KATEGORI_PEMERIKSAAN, '/master/spesimen-tipe': SPESIMEN_TIPE,
+  '/alat/profil': PROFIL_ALAT, '/inventory/master/barang': MASTER_BARANG,
+  '/inventory/master/kategori': KATEGORI_INVENTORY, '/users': PENGGUNA, '/pengaturan': { batas_akun_tidak_aktif_hari: '90' },
+}
+/** Jawaban Simpan yang ditolak backend (galat validasi), untuk melihat letak pesan galat di dialog. */
+export const TULIS_DITOLAK = { status: 422, json: { detail: 'Kode sudah dipakai data lain. Pakai kode lain.' } }
+
+/**
+ * Kata yang terbelah ke dua baris di dalam elemen (mis. "Userna|me"): tiap kata diukur dengan Range; kata yang
+ * kotaknya berada di lebih dari satu baris berarti dipatah di tengah. Teks yang sengaja dipotong elipsis tidak
+ * terbelah, jadi diperiksa terpisah (`terpotongElipsis`).
+ */
+export async function kataTerpatah(wadah: Locator): Promise<string[]> {
+  return wadah.evaluate((akar) => {
+    const hasil: string[] = []
+    const jalan = document.createTreeWalker(akar, NodeFilter.SHOW_TEXT)
+    for (let n = jalan.nextNode(); n; n = jalan.nextNode()) {
+      const teks = n.textContent ?? ''
+      for (const m of teks.matchAll(/\S+/g)) {
+        const r = document.createRange()
+        r.setStart(n, m.index)
+        r.setEnd(n, m.index + m[0].length)
+        const baris = new Set([...r.getClientRects()].filter((k) => k.width > 0).map((k) => Math.round(k.top)))
+        if (baris.size > 1) hasil.push(m[0])
+      }
+    }
+    return hasil
+  })
+}
+
+/** Sel yang isinya terpotong (teks lebih lebar dari kotaknya, mis. elipsis). */
+export async function terpotongElipsis(wadah: Locator): Promise<string[]> {
+  return wadah.locator('td, th').evaluateAll((sel) => sel.flatMap((s) =>
+    [s, ...s.querySelectorAll<HTMLElement>('*')].filter((e) => e.scrollWidth > e.clientWidth + 1 && getComputedStyle(e).overflow !== 'visible')
+      .map(() => (s.textContent ?? '').trim())))
 }
 
 /** Test dengan pemeriksa galat halaman: setiap pageerror menggagalkan test. */

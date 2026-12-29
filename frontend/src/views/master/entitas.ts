@@ -1,3 +1,5 @@
+import { LEBAR } from '@/lib/tabel'
+
 export interface Opsi { label: string; value: string | number }
 
 export interface Field {
@@ -11,6 +13,7 @@ export interface Field {
   bantuan?: string
 }
 
+/** Kolom tabel master. `lebar` (px) untuk kolom berisi pendek; kolom tanpa lebar (mis. Nama) mengambil sisa ruang. */
 export interface Kolom { key: string; label: string; lebar?: number; format?: (v: unknown, baris: Record<string, unknown>) => string }
 
 export interface Entitas {
@@ -31,9 +34,9 @@ export const ENTITAS: Entitas[] = [
     nama: 'pemeriksaan', label: 'Pemeriksaan', url: '/master/pemeriksaan', detail: 'pemeriksaan',
     kolom: [
       { key: 'kode', label: 'Kode', lebar: 90 }, { key: 'nama', label: 'Nama' },
-      { key: 'kategori_nama', label: 'Kategori' }, { key: 'tipe_hasil', label: 'Tipe hasil' },
-      { key: 'satuan', label: 'Satuan' }, { key: 'loinc_code', label: 'LOINC' },
-      { key: 'is_panel', label: 'Panel', format: ya }, { key: 'aktif', label: 'Aktif', format: ya },
+      { key: 'kategori_nama', label: 'Kategori', lebar: 150 }, { key: 'tipe_hasil', label: 'Tipe hasil', lebar: 100 },
+      { key: 'satuan', label: 'Satuan', lebar: 90 }, { key: 'loinc_code', label: 'LOINC', lebar: 100 },
+      { key: 'is_panel', label: 'Panel', format: ya, lebar: LEBAR.yaTidak }, { key: 'aktif', label: 'Aktif', format: ya, lebar: LEBAR.yaTidak },
     ],
     field: [
       { key: 'kode', label: 'Kode', jenis: 'teks', wajib: true, bantuan: 'Huruf besar/angka, dipakai di rumus, mis. HGB' },
@@ -62,7 +65,8 @@ export const ENTITAS: Entitas[] = [
   },
   {
     nama: 'dokter', label: 'Dokter pengirim', url: '/master/dokter',
-    kolom: [{ key: 'kode', label: 'Kode', lebar: 100 }, { key: 'nama', label: 'Nama' }, { key: 'spesialis', label: 'Spesialis' }, { key: 'aktif', label: 'Aktif', format: ya }],
+    kolom: [{ key: 'kode', label: 'Kode', lebar: LEBAR.kode }, { key: 'nama', label: 'Nama' }, { key: 'spesialis', label: 'Spesialis', lebar: 200 },
+      { key: 'aktif', label: 'Aktif', format: ya, lebar: LEBAR.yaTidak }],
     field: [
       { key: 'kode', label: 'Kode', jenis: 'teks', wajib: true }, { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true },
       { key: 'spesialis', label: 'Spesialis', jenis: 'teks' }, { key: 'ihs_practitioner', label: 'ID Practitioner SATUSEHAT', jenis: 'teks' },
@@ -72,7 +76,7 @@ export const ENTITAS: Entitas[] = [
   },
   {
     nama: 'unit', label: 'Unit / ruangan', url: '/master/unit',
-    kolom: [{ key: 'kode', label: 'Kode', lebar: 100 }, { key: 'nama', label: 'Nama' }, { key: 'tipe', label: 'Tipe' }],
+    kolom: [{ key: 'kode', label: 'Kode', lebar: LEBAR.kode }, { key: 'nama', label: 'Nama' }, { key: 'tipe', label: 'Tipe', lebar: 100 }],
     field: [
       { key: 'kode', label: 'Kode', jenis: 'teks', wajib: true }, { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true },
       { key: 'tipe', label: 'Tipe', jenis: 'pilih', wajib: true, opsi: pilihan('RAJAL', 'RANAP', 'IGD', 'MCU', 'LUAR') },
@@ -81,19 +85,20 @@ export const ENTITAS: Entitas[] = [
   },
   {
     nama: 'penjamin', label: 'Penjamin', url: '/master/penjamin',
-    kolom: [{ key: 'kode', label: 'Kode', lebar: 100 }, { key: 'nama', label: 'Nama' }],
+    kolom: [{ key: 'kode', label: 'Kode', lebar: LEBAR.kode }, { key: 'nama', label: 'Nama' }],
     field: [{ key: 'kode', label: 'Kode', jenis: 'teks', wajib: true }, { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true }],
     bawaan: {},
   },
   {
     nama: 'kategori', label: 'Kategori', url: '/master/kategori',
-    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'urutan', label: 'Urutan', lebar: 100 }],
+    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'urutan', label: 'Urutan', lebar: LEBAR.angka }],
     field: [{ key: 'nama', label: 'Nama', jenis: 'teks', wajib: true }, { key: 'urutan', label: 'Urutan', jenis: 'angka' }],
     bawaan: { urutan: 0 },
   },
   {
     nama: 'spesimen-tipe', label: 'Tipe spesimen', url: '/master/spesimen-tipe',
-    kolom: [{ key: 'kode', label: 'Kode', lebar: 100 }, { key: 'nama', label: 'Nama' }, { key: 'warna_tabung', label: 'Tabung' }, { key: 'snomed_code', label: 'SNOMED CT' }],
+    kolom: [{ key: 'kode', label: 'Kode', lebar: LEBAR.kode }, { key: 'nama', label: 'Nama' }, { key: 'warna_tabung', label: 'Tabung', lebar: 140 },
+      { key: 'snomed_code', label: 'SNOMED CT', lebar: 130 }],
     field: [
       { key: 'kode', label: 'Kode', jenis: 'teks', wajib: true }, { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true },
       { key: 'warna_tabung', label: 'Warna tabung', jenis: 'teks' }, { key: 'volume_ml', label: 'Volume (mL)', jenis: 'desimal' },
@@ -104,9 +109,10 @@ export const ENTITAS: Entitas[] = [
   },
   {
     nama: 'alat', label: 'Alat', url: '/master/alat', detail: 'alat',
-    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'profil', label: 'Profil' }, { key: 'protokol', label: 'Protokol' }, { key: 'koneksi', label: 'Koneksi' }, { key: 'port', label: 'Port' },
-      { key: 'ip_diizinkan', label: 'IP diizinkan', format: (v, b) => (b.koneksi !== 'TCP_SERVER' ? '-' : (v as string) || 'Semua (belum dibatasi)') },
-      { key: 'aktif', label: 'Aktif', format: ya }],
+    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'profil', label: 'Profil', lebar: 140 }, { key: 'protokol', label: 'Protokol', lebar: 90 },
+      { key: 'koneksi', label: 'Koneksi', lebar: 120 }, { key: 'port', label: 'Port', lebar: 160 },
+      { key: 'ip_diizinkan', label: 'IP diizinkan', lebar: 150, format: (v, b) => (b.koneksi !== 'TCP_SERVER' ? '-' : (v as string) || 'Semua (belum dibatasi)') },
+      { key: 'aktif', label: 'Aktif', format: ya, lebar: LEBAR.yaTidak }],
     field: [
       { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true }, { key: 'merk', label: 'Merk', jenis: 'teks' },
       {

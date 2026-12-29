@@ -56,6 +56,12 @@ a { color: var(--steel); }
 
 .cito { color: var(--critical); font-weight: 900; }
 
+/* Tabel data (pola bersama, src/lib/tabel.ts). NDataTable bawaannya word-break: break-word, yang membolehkan kolom
+   menyempit sampai kata terbelah ("Userna me"). Di sini kata hanya dilipat di spasi; kata yang memang lebih panjang
+   dari kolomnya tetap dilipat (tidak dipotong). .satu-baris untuk isi yang tidak boleh terlipat (username, waktu). */
+.tabel-data .n-data-table-table { word-break: normal; overflow-wrap: break-word; }
+.tabel-data .satu-baris { white-space: nowrap; }
+
 :focus-visible { outline: 2px solid var(--steel); outline-offset: 2px; }
 
 @media (prefers-reduced-motion: reduce) {

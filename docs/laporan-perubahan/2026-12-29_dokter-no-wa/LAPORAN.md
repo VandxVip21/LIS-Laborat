@@ -1,6 +1,9 @@
 # Nomor WhatsApp akun Dokter PK (`users.no_wa`)
 
-Tanggal: 29-12-2026 · Branch: `feature/dokter-no-wa` · Commit fitur: `c4f2809`
+Tanggal: 29-12-2026 · Branch: `feature/dokter-no-wa`
+
+Commit fitur: `feature/dokter-no-wa`: feat(pengguna): nomor WhatsApp Dokter PK di users.no_wa.
+Hash final lihat di PR/riwayat main setelah merge.
 
 ## Ringkasan
 
@@ -25,12 +28,11 @@ balasan dokter ke akun LIS-nya.
 | Mock MSW (skenario `pengguna_no_wa`) | Selesai |
 | Usulan kritis-wa di `frontend/docs/api-requests.md` | Diperbarui (butir 8, prioritas 1, OTP) |
 | Migrasi di database dev | **Belum.** Dijalankan sendiri oleh pemilik repo (perintah di bawah) |
-| Push / PR | Belum. Menunggu tinjauan |
+| PR | Siap PR, urutan merge: kritis-wa → koneksi-alat → dashboard-baru → dokter-no-wa → tata-letak |
 
 **Urutan branch.** Branch ini bertumpuk: `main` ← `feature/kritis-wa` ← `feature/koneksi-alat` ←
-`feature/dashboard-baru` ← `feature/dokter-no-wa`. PR-nya baru di-merge setelah ketiga branch di bawahnya masuk
-`main`. Karena ada commit baru di `feature/koneksi-alat` (perbaikan test tidak stabil, 29-12-2026),
-`feature/dashboard-baru` dan branch ini perlu di-rebase sebelum PR.
+`feature/dashboard-baru` ← `feature/dokter-no-wa`, dan `fix/tata-letak` bertumpuk di atasnya. PR-nya di-merge
+setelah ketiga branch di bawahnya masuk `main`.
 
 ## Perubahan backend
 
@@ -133,12 +135,16 @@ GET /api/v1/auth/saya           (masuk sebagai dr_rina)
 
 ## Hasil test
 
+Hasil terakhir: 30-12-2026, di branch ini sesudah bertumpuk di atas `feature/dashboard-baru` yang sudah memuat
+`feature/koneksi-alat` terbaru.
+
 | Perintah | Hasil |
 |---|---|
 | `cd backend && uv run pytest tests/test_users_no_wa.py` | 44 lulus |
 | `cd backend && uv run pytest` (seluruh suite, termasuk migrasi naik-turun di `lis_test`) | **394 lulus** |
 | `cd frontend && npm run typecheck` | bersih |
 | `cd frontend && npm test` | **436 lulus** (38 berkas) |
+| `cd frontend && npx playwright test -c playwright.dashboard.config.ts` | 116 lulus, 2 dilewati |
 
 Cakupan test baru:
 

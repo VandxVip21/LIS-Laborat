@@ -1,7 +1,13 @@
 # Tata letak: notifikasi, form, dan tabel (audit QA 27-12-2026)
 
-Tanggal: 29-12-2026 · Branch: `fix/tata-letak` (dari `feature/dashboard-baru` 081fa76) · Commit: `19c5fd8` (Tahap A),
-`c07781b` (B), `3306d8a` (C), `43dbe39` (D)
+Tanggal: 29-12-2026 · Branch: `fix/tata-letak`, bertumpuk di atas `feature/dokter-no-wa`
+
+Commit per tahap (hash final lihat di PR/riwayat main setelah merge):
+
+- `fix/tata-letak`: fix(tata-letak): jalur notifikasi satu baris, tanda gulir menu, label .sr tidak melebarkan halaman (Tahap A)
+- `fix/tata-letak`: fix(tata-letak): dialog master berkaki tetap, pola tabel bersama untuk master dan pengguna (Tahap B)
+- `fix/tata-letak`: fix(tata-letak): QC harian tidak melebar, label Westgard utuh, ringkasan inventory 5 tertunda terbaru (Tahap C)
+- `fix/tata-letak`: fix(tata-letak): log suhu, jam nilai kritis, perintah alat, filter dan tab satu baris (Tahap D)
 
 ## Ringkasan
 
@@ -21,30 +27,25 @@ Yang paling terasa bagi pengguna:
 
 ## Status
 
-| ID | Tingkat | Temuan | Status | Commit |
+| ID | Tingkat | Temuan | Status | Tahap |
 |---|---|---|---|---|
-| T-01 | Tinggi | Banner notifikasi bertumpuk 2–3 baris dan mengulang isi halaman | Selesai | `19c5fd8` |
-| T-02 | Tinggi | Menu berlencana terpotong di layar 768 px tanpa tanda | Selesai | `19c5fd8` |
-| T-03 | Sedang | Nilai kritis dan Hasil › Perlu validasi melebar melewati layar | Selesai | `19c5fd8` |
-| T-04 | Sedang | Dialog form panjang lebih tinggi dari layar, Simpan di luar layar | Selesai (dialog Pengguna tidak diubah, lihat Keputusan) | `c07781b` |
-| T-05 | Sedang | Tabel master memotong Nama, kolom pendek terlalu lebar | Selesai | `c07781b` |
-| T-06 | Sedang | Tabel Pengguna memecah kata ("Userna me") | Selesai | `c07781b` |
-| T-07 | Sedang | QC harian melebar; label aturan Westgard terpotong | Selesai | `3306d8a` |
-| T-08 | Sedang | Ringkasan inventory: tabel ED keluar panel; pemakaian tertunda tanpa batas | Selesai | `3306d8a` |
-| T-09 | Rendah | Log suhu: tabel keluar panel, nama lokasi terlipat | Selesai | `43dbe39` |
-| T-10 | Rendah | Nilai kritis: "+5 menit" dan "masih berjalan" terlipat | Selesai | `43dbe39` |
-| T-11 | Rendah | Alat lab: perintah `lis alat jalankan` terbelah | Selesai | `43dbe39` |
-| T-12 | Rendah | Filter Daftar order dan tab Master data turun baris di 1024 px | Selesai | `43dbe39` |
+| T-01 | Tinggi | Banner notifikasi bertumpuk 2–3 baris dan mengulang isi halaman | Selesai | A |
+| T-02 | Tinggi | Menu berlencana terpotong di layar 768 px tanpa tanda | Selesai | A |
+| T-03 | Sedang | Nilai kritis dan Hasil › Perlu validasi melebar melewati layar | Selesai | A |
+| T-04 | Sedang | Dialog form panjang lebih tinggi dari layar, Simpan di luar layar | Selesai (dialog Pengguna tidak diubah, lihat Keputusan) | B |
+| T-05 | Sedang | Tabel master memotong Nama, kolom pendek terlalu lebar | Selesai | B |
+| T-06 | Sedang | Tabel Pengguna memecah kata ("Userna me") | Selesai | B |
+| T-07 | Sedang | QC harian melebar; label aturan Westgard terpotong | Selesai | C |
+| T-08 | Sedang | Ringkasan inventory: tabel ED keluar panel; pemakaian tertunda tanpa batas | Selesai | C |
+| T-09 | Rendah | Log suhu: tabel keluar panel, nama lokasi terlipat | Selesai | D |
+| T-10 | Rendah | Nilai kritis: "+5 menit" dan "masih berjalan" terlipat | Selesai | D |
+| T-11 | Rendah | Alat lab: perintah `lis alat jalankan` terbelah | Selesai | D |
+| T-12 | Rendah | Filter Daftar order dan tab Master data turun baris di 1024 px | Selesai | D |
 
-**Urutan branch dan rebase.** Branch ini bertumpuk di atas `feature/dashboard-baru` (081fa76). Urutan PR yang
-direncanakan: `feature/kritis-wa` → `feature/koneksi-alat` → `feature/dashboard-baru` → `feature/dokter-no-wa` →
-`fix/tata-letak`. Branch ini perlu di-rebase ke `feature/dokter-no-wa` (setelah branch itu sendiri di-rebase).
-Dua konflik sudah diperkirakan:
-
-| Berkas | Sebab | Cara menyelesaikan |
-|---|---|---|
-| `docs/laporan-perubahan/README.md` | Dibuat di kedua branch (add/add) | Ambil isi `feature/dokter-no-wa`, lalu tambahkan baris tata letak di bawah baris nomor WhatsApp |
-| `frontend/src/views/master/UserView.vue` | dokter-no-wa menambah kolom `no_wa` dan isian form; T-06 mengubah definisi kolom | Pertahankan keduanya. Kolom `no_wa` diberi `width: 150` dan teks dibungkus `h('span', { class: 'satu-baris' }, …)`, lalu `150` ditambahkan ke daftar `lebarGulir([...])` sesudah lebar No. SIP |
+**Status: siap PR, urutan merge: kritis-wa → koneksi-alat → dashboard-baru → dokter-no-wa → tata-letak**
+(`feature/kritis-wa` → `feature/koneksi-alat` → `feature/dashboard-baru` → `feature/dokter-no-wa` →
+`fix/tata-letak`). Branch ini sudah bertumpuk di atas `feature/dokter-no-wa`, jadi tabel Pengguna di sini sudah
+memuat kolom No. WhatsApp dari branch itu (lihat T-06).
 
 ## Rincian per temuan
 
@@ -110,7 +111,9 @@ halaman digulir mendatar sejauh mungkin: sebelum perbaikan seluruh halaman berge
   (Nama) mengambil sisa lebar.
 - Bila tabel lebih lebar dari wadahnya (1024 px), tabel bergulir di dalam wadah. Kolom pertama tetap di kiri dan
   kolom aksi tetap di kanan, jadi tombol Ubah tidak pernah tersembunyi.
-- Pengguna: username, No. SIP, dan waktu login tidak dilipat; kolom aksi selebar tombolnya.
+- Pengguna: username, No. SIP, No. WhatsApp, dan waktu login tidak dilipat; kolom aksi selebar tombolnya. Kolom
+  No. WhatsApp (dari `feature/dokter-no-wa`) selebar 150 px, jadi lebar gulir tabel 1150 px. Foto T-06 di bawah
+  diambil sebelum kolom itu ada.
 - Berkas: `MasterTabel.vue`, `entitas.ts`, `inventory/MasterInv.vue`, `master/UserView.vue`.
 
 | Foto | 1024 sebelum | 1024 sesudah | 1440 sebelum | 1440 sesudah |
@@ -190,16 +193,18 @@ Berkas: `src/views/AlatView.vue`.
 
 ## Hasil test
 
-Dijalankan di commit `43dbe39`.
+Hasil terakhir: 30-12-2026, sesudah branch ini bertumpuk di atas `feature/dokter-no-wa`. Dua baris terakhir
+dijalankan 29-12-2026, sebelum itu.
 
-| Perintah (di `frontend/`) | Hasil |
+| Perintah (di `frontend/`, kecuali backend) | Hasil |
 |---|---|
 | `npm run typecheck` | bersih |
-| `npx vitest run` | **438 lulus** (40 berkas) |
+| `npx vitest run` | **479 lulus** (43 berkas) |
+| `cd backend && uv run pytest` | **394 lulus** (branch ini tidak mengubah backend) |
 | `npx playwright test -c playwright.tata-letak.config.ts` | **54 lulus**, 40 dilewati (foto, hanya jalan bila `FOTO_TATA_LETAK` diisi) |
-| `npx playwright test -c playwright.dashboard.config.ts` | 116 lulus, 2 dilewati |
-| `npx playwright test -c playwright.kritis-wa.config.ts` | 45 lulus |
-| `npx playwright test -c playwright.koneksi-alat.config.ts` | 35 lulus, 1 dilewati |
+| `npx playwright test -c playwright.dashboard.config.ts` | 116 lulus, 2 dilewati. Run pertama: 1 test gagal sekali (lihat Temuan lain) |
+| `npx playwright test -c playwright.kritis-wa.config.ts` | 45 lulus (29-12-2026) |
+| `npx playwright test -c playwright.koneksi-alat.config.ts` | 35 lulus, 1 dilewati (29-12-2026) |
 
 Test baru: `e2e/tata-letak/tahap-a.spec.ts`, `tahap-a.flag-mati.spec.ts`, `tahap-b.spec.ts`, `tahap-c.spec.ts`,
 `tahap-d.spec.ts` (server mock 5194 dan server tanpa flag 5195, di 1440x900 dan 1024x768); unit
@@ -253,8 +258,11 @@ FRONTEND_LAMA=/path/ke/kode-lama/frontend FOTO_TATA_LETAK=sebelum FOTO_TAHAP=C n
 - **Test e2e koneksi-alat `alat_lambat` sekali gagal** saat menjalankan seluruh suite: halaman dimuat ulang di
   tengah test ketika server Vite baru menyala (muat penuh pertama). Diulang 3 kali, lulus semua. Belum diperbaiki;
   kemungkinan perlu pemanasan server sebelum test pertama.
+- **Test e2e dashboard `kritis-wa-mati.spec.ts:25` sekali gagal** (proyek `kritis-wa-mati-1024`) pada run
+  pertama sesudah branch ini ditumpuk di atas `feature/dokter-no-wa`. Diulang: lulus sendiri, lulus di seluruh
+  suite, dan 40/40 pada 10 ulangan. Penyebab belum diketahui; dicatat di `frontend/docs/temuan-lain.md` butir 5.
 - **Log "ResizeObserver loop completed with undelivered notifications"** muncul di suite kritis-wa. Log yang sama
-  muncul di kode lama (081fa76), jadi bukan dari perubahan ini.
+  muncul di kode lama (`feature/dashboard-baru`), jadi bukan dari perubahan ini.
 - **Peringatan `VUE_ROUTER_R0100` (param "rest" dibuang)** di suite kritis-wa. Sudah ada sebelumnya.
 
 ## Risiko dan rollback
@@ -263,7 +271,8 @@ Perubahan hanya tampilan, tanpa perubahan data atau API. Risiko utamanya tata le
 diuji (di bawah 1024 px atau di atas 1920 px), dan pembanding piksel suite lain yang perlu dibuat ulang bila ada
 perubahan banner berikutnya.
 
-Rollback: `git revert` dari tahap terbaru ke yang lama (`43dbe39`, `3306d8a`, `c07781b`, `19c5fd8`). Kode tampilan
+Rollback: `git revert` dari tahap terbaru ke yang lama (commit Tahap D, C, B, lalu A; hash-nya lihat di riwayat
+main setelah merge). Kode tampilan
 tiap tahap berdiri sendiri, tetapi berkas test bersama (`e2e/tata-letak/lis.ts`, `foto.spec.ts`) diubah di setiap
 tahap. Jadi me-revert satu tahap di tengah akan bentrok di berkas test itu. Untuk membatalkan satu temuan saja,
 kembalikan berkas `src/` temuan itu dan hapus test tahapnya. Deploy cukup membangun ulang frontend

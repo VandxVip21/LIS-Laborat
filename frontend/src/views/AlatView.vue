@@ -1,18 +1,26 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { NButton, NInput, NRadioButton, NRadioGroup, NSelect, useMessage } from 'naive-ui'
 import { get, post } from '@/api/client'
 import type { PesanAlat, PesanAlatDetail, StatusAlat } from '@/api/tipe'
 import { jam, tanggalJam } from '@/lib/format'
 import { keadaan, tampilkanPayload } from '@/lib/alat'
 import { useSesi } from '@/stores/sesi'
+import { FITUR_KONEKSI_ALAT } from '@/features/koneksi-alat/flag'
+import KoneksiAlat from '@/features/koneksi-alat/KoneksiAlat.vue'
+import { SUMBER_STATUS_ALAT, useStatusAlat } from '@/features/koneksi-alat/useStatusAlat'
 
 const pesan = useMessage()
 const sesi = useSesi()
 const bolehTindak = computed(() => sesi.punyaPeran('ADMIN', 'ANALIS'))
 const admin = computed(() => sesi.pengguna?.peran === 'ADMIN')
 
-const alat = ref<StatusAlat[]>([])
+// Flag koneksi alat: banner, saringan pesan, dan daftar alat memakai SATU query /alat/status (satu permintaan per
+// 15 detik). Flag mati: pola lama tanpa perubahan.
+const sumber = FITUR_KONEKSI_ALAT ? useStatusAlat() : null
+if (sumber) provide(SUMBER_STATUS_ALAT, sumber)
+const alatLama = ref<StatusAlat[]>([])
+const alat = computed<StatusAlat[]>(() => (sumber ? sumber.baris.value : alatLama.value))
 const daftar = ref<PesanAlat[]>([])
 const tampil = ref<'tindakan' | 'semua'>('tindakan')
 const saringAlat = ref<number | null>(null)
@@ -25,7 +33,14 @@ const jumlahTindakan = computed(() => alat.value.reduce((n, a) => n + a.perlu_ti
 const opsiAlat = computed(() => alat.value.map((a) => ({ label: a.nama, value: a.id })))
 const layananMati = computed(() => alat.value.some((a) => a.aktif) && alat.value.every((a) => !a.aktif || !a.layanan_hidup))
 
-async function muatAlat() { alat.value = await get<StatusAlat[]>('/alat/status', { latar: true }) }
+async function muatAlat() {
+  if (sumber) return // dimuat vue-query (refetchInterval), bukan timer halaman ini
+  alatLama.value = await get<StatusAlat[]>('/alat/status', { latar: true })
+}
+/** Setelah tindakan pada pesan: jumlah "perlu tindakan" per alat berubah, jadi status alat dimuat ulang sekarang. */
+async function muatSetelahTindakan() {
+  await Promise.all([muat(), sumber?.segarkan()])
+}
 async function muatPesan() {
   const q = new URLSearchParams()
   if (tampil.value === 'tindakan') q.set('perlu_tindakan', 'true')
@@ -58,7 +73,7 @@ async function prosesUlang() {
   try {
     buka.value = await post<PesanAlatDetail>(`/alat/pesan/${buka.value.id}/proses-ulang`, {})
     pesan.success(buka.value.perlu_tindakan ? 'Diproses ulang, masih ada yang perlu ditindaklanjuti.' : 'Diproses ulang, hasil tersimpan.')
-    await muat()
+    await muatSetelahTindakan()
   } catch (e) {
     pesan.error((e as Error).message)
   } finally {
@@ -72,7 +87,7 @@ async function selesai() {
   try {
     buka.value = await post<PesanAlatDetail>(`/alat/pesan/${buka.value.id}/selesai`, { catatan: catatan.value })
     pesan.success('Pesan ditandai sudah ditangani.')
-    await muat()
+    await muatSetelahTindakan()
   } catch (e) {
     pesan.error((e as Error).message)
   } finally {
@@ -99,7 +114,9 @@ const sambungan = (a: StatusAlat) =>
       (<span class="kode">systemctl start lis-alat</span>, atau <span class="kode">lis alat jalankan</span>).
     </div>
 
-    <p v-if="!alat.length" class="redup">Belum ada alat. <RouterLink v-if="admin" :to="{ name: 'master', params: { entitas: 'alat' } }">Tambahkan di Master data</RouterLink></p>
+    <!-- Flag koneksi alat: tabel dengan status, form, dan pop-up "Menghubungkan" menggantikan kartu alat. -->
+    <KoneksiAlat v-if="FITUR_KONEKSI_ALAT" />
+    <p v-else-if="!alat.length" class="redup">Belum ada alat. <RouterLink v-if="admin" :to="{ name: 'master', params: { entitas: 'alat' } }">Tambahkan di Master data</RouterLink></p>
     <section v-else class="kartu-alat">
       <article v-for="a in alat" :key="a.id" class="panel alat" :class="`nada-${keadaan(a).nada}`">
         <div class="baris-atas">

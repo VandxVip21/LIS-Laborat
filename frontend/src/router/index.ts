@@ -3,6 +3,8 @@ import type { Peran } from '@/api/tipe'
 import { useSesi } from '@/stores/sesi'
 import { peranBoleh } from '@/lib/peran'
 import { halamanAwal } from './menu'
+import { FITUR_KRITIS_WA, PERAN_DAFTAR } from '@/features/critical/flag'
+import { FITUR_DASHBOARD_BARU } from '@/features/dashboard/flag'
 
 declare module 'vue-router' {
   interface RouteMeta {
@@ -10,6 +12,8 @@ declare module 'vue-router' {
     publik?: boolean
     polos?: boolean
     judul?: string
+    /** Judul tab dipakai apa adanya, tanpa akhiran "– LIS" (halaman dokter: judul umum tanpa data pasien). */
+    judulPersis?: boolean
   }
 }
 
@@ -43,7 +47,15 @@ const routes: RouteRecordRaw[] = [
   { path: '/cetak/inventory/berita-acara/:id', name: 'cetak-berita-acara', component: () => import('@/views/cetak/BeritaAcaraCetak.vue'), props: true, meta: { peran: ['ADMIN', 'KOORDINATOR'], polos: true, judul: 'Berita acara pemusnahan' } },
   { path: '/cetak/inventory/suhu/:lokasi/:bulan', name: 'cetak-rekap-suhu', component: () => import('@/views/cetak/RekapSuhuCetak.vue'), props: true, meta: { peran: INV_BACA, polos: true, judul: 'Rekap log suhu' } },
   { path: '/cetak/inventory/laporan/:jenis', name: 'cetak-laporan-inventory', component: () => import('@/views/cetak/LaporanInventoryCetak.vue'), props: true, meta: { peran: ['ADMIN', 'KOORDINATOR', 'LOGISTIK'], polos: true, judul: 'Laporan inventory' } },
-  { path: '/dashboard', name: 'dashboard', component: () => import('@/views/DashboardView.vue'), meta: { peran: LAB, judul: 'Dashboard lab' } },
+  // Tampilan baru di balik feature flag (features/dashboard/flag.ts); flag mati = halaman lama apa adanya.
+  { path: '/dashboard', name: 'dashboard', component: () => (FITUR_DASHBOARD_BARU ? import('@/features/dashboard/DashboardBaru.vue')
+    : import('@/views/DashboardView.vue')), meta: { peran: SEMUA, judul: 'Dashboard' } },
+  // Di balik feature flag sampai backend menyediakan /critical-cases (frontend/docs/api-requests.md).
+  ...(FITUR_KRITIS_WA ? [{ path: '/nilai-kritis', name: 'nilai-kritis', component: () => import('@/views/NilaiKritisView.vue'),
+    meta: { peran: PERAN_DAFTAR, judul: 'Nilai kritis' } } satisfies RouteRecordRaw] : []),
+  // Halaman dokter dari tautan WhatsApp. Publik (akses lewat OTP), tanpa layout lab. Berbeda dari /v/:kode (verifikasi QR).
+  ...(FITUR_KRITIS_WA ? [{ path: '/validasi/:token', name: 'validasi-dokter', component: () => import('@/views/ValidasiDokterView.vue'),
+    props: true, meta: { publik: true, polos: true, judul: 'Validasi hasil lab', judulPersis: true } } satisfies RouteRecordRaw] : []),
   { path: '/laporan', name: 'laporan', component: () => import('@/views/LaporanView.vue'), meta: { peran: ['ADMIN', 'DOKTER_PK', 'KOORDINATOR'], judul: 'Laporan' } },
   { path: '/pasien-ganda', name: 'pasien-ganda', component: () => import('@/views/master/PasienGandaView.vue'), meta: { peran: ['ADMIN'], judul: 'Pasien ganda' } },
   { path: '/audit', name: 'audit', component: () => import('@/views/AuditView.vue'), meta: { peran: ['ADMIN'], judul: 'Audit log' } },
@@ -65,5 +77,5 @@ router.beforeEach(async (to) => {
 })
 
 router.afterEach((to) => {
-  document.title = to.meta.judul ? `${to.meta.judul} – LIS` : 'LIS'
+  document.title = to.meta.judul ? (to.meta.judulPersis ? to.meta.judul : `${to.meta.judul} – LIS`) : 'LIS'
 })

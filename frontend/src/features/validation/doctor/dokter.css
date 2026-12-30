@@ -1,0 +1,22 @@
+/* Gaya bersama halaman validasi dokter (/validasi/:token). Dibatasi .dok-ui supaya tidak bocor ke halaman lab. */
+
+/* Angka (nilai, rujukan, jam): lebar digit sama supaya rata di tabel. Kode (No. RM, nomor HP, OTP): mono. */
+.dok-ui .angka { font-variant-numeric: tabular-nums lining-nums; }
+.dok-ui .mono { font-family: var(--mono); font-variant-numeric: tabular-nums; letter-spacing: 0; }
+
+.dok-ui .tombol {
+  display: inline-flex; align-items: center; justify-content: center; gap: 0.5rem; width: 100%;
+  min-height: 48px; padding: 0.6rem 1rem; border-radius: 6px; border: 1px solid transparent;
+  font: inherit; font-weight: 700; font-size: 1rem; cursor: pointer; text-align: center;
+}
+.dok-ui .tombol.utama { background: var(--steel); color: #fff; }
+.dok-ui .tombol.utama:hover:not(:disabled) { background: #2a73a6; }
+.dok-ui .tombol.kedua { background: var(--surface); color: var(--steel); border-color: #b9c6c3; }
+.dok-ui .tombol.kedua:hover:not(:disabled) { background: var(--steel-bg); }
+.dok-ui .tombol:disabled { opacity: 0.55; cursor: not-allowed; }
+
+.dok-ui .galat-tempat {
+  display: flex; align-items: flex-start; gap: 0.4rem; margin: 0; padding: 0.55rem 0.7rem;
+  border-left: 4px solid var(--critical); background: var(--critical-bg); color: #8f1f20; font-weight: 700;
+}
+.dok-ui .galat-tempat svg { flex: none; margin-top: 0.1rem; }

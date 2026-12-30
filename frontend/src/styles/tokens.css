@@ -2,22 +2,25 @@
 @import '@fontsource/lato/700.css';
 @import '@fontsource/lato/900.css';
 
+/* Warna teks memenuhi WCAG AA (≥ 4,5:1) di semua latar di bawah: --surface, --page, --steel-bg, --critical-bg,
+   --warning-bg, --good-bg. Diperiksa otomatis oleh e2e/kritis-wa/a11y.spec.ts (axe-core). Teks putih di atas
+   --critical juga ≥ 4,5:1. */
 :root {
   --ink: #1d2b2a;
   --ink-2: #4d5c5a;
-  --ink-3: #75837f;
+  --ink-3: #606d6a;
   --rule: #dbe2e0;
   --rule-2: #eef2f1;
   --surface: #ffffff;
   --page: #f4f7f6;
   --steel: #1f5f8b;
   --steel-bg: #e8f0f6;
-  --critical: #dc3c3d;
+  --critical: #c93334;
   --critical-bg: #fdecec;
   --warning: #fbb315;
   --warning-ink: #8a5a00;
   --warning-bg: #fff6e0;
-  --good: #0a8f1f;
+  --good: #087a1a;
   --good-bg: #e7f5e9;
   --mono: "DejaVu Sans Mono", "Liberation Mono", ui-monospace, monospace;
   --sans: Lato, "Segoe UI", system-ui, sans-serif;

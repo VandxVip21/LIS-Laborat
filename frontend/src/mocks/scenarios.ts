@@ -13,6 +13,8 @@ export const SCENARIOS = [
   // Dashboard baru (flag VITE_FITUR_DASHBOARD_BARU)
   'dashboard_ramai', 'dashboard_ramai_rinci', 'dashboard_aman', 'dashboard_banyak_kritis', 'dashboard_galat_sebagian', 'dashboard_kosong',
   'dashboard_galat', 'dashboard_memuat',
+  // Halaman Pengguna: nomor WhatsApp Dokter PK (users.no_wa)
+  'pengguna_no_wa',
 ] as const
 export type Scenario = (typeof SCENARIOS)[number]
 
@@ -56,6 +58,8 @@ export const SCENARIO_INFO: Record<Scenario, string> = {
   dashboard_kosong: 'Dashboard: hari baru, semua angka nol, belum ada TAT, tanpa material QC dan alat.',
   dashboard_galat: 'Dashboard: /laporan/dashboard gagal (500): tiap bagian menampilkan "Coba lagi", banner global tetap tampil.',
   dashboard_memuat: 'Dashboard: laporan, QC, dan status alat tidak pernah menjawab, untuk melihat kerangka memuat tiap bagian.',
+  pengguna_no_wa: 'Pengguna: akun contoh dengan dua Dokter PK (dr. Rina punya nomor WhatsApp, dr. Bayu belum). '
+    + 'Simpan memakai aturan nomor yang sama dengan backend.',
 }
 
 const KUNCI = 'lis.mock.scenario'

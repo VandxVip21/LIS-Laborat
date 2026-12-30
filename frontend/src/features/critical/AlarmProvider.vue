@@ -1,14 +1,16 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, inject, onBeforeUnmount, onMounted, ref, watch } from 'vue'
 import { useQueryClient } from '@tanstack/vue-query'
 import { useMessage } from 'naive-ui'
-import { BellRing, ClipboardPen, TriangleAlert, WifiOff } from 'lucide-vue-next'
+import { BellRing, ClipboardPen, TriangleAlert, VolumeX, WifiOff } from 'lucide-vue-next'
 import { criticalApi } from '@/api/critical'
 import type { CriticalCase, CriticalReportBody } from '@/api/types'
 import { useAlarmSound } from '@/hooks/useAlarmSound'
 import { KUNCI_KASUS_KRITIS, usePollingCases } from '@/hooks/usePollingCases'
 import { useAlarmKritis } from '@/stores/alarmKritis'
 import { useSesi } from '@/stores/sesi'
+import JalurNotifikasi from '@/layouts/JalurNotifikasi.vue'
+import { KUNCI_NOTIFIKASI_ALARM, type ButirNotifikasi } from '@/layouts/jalurNotifikasi'
 import CriticalModal from './CriticalModal.vue'
 import SoundActivationBanner from './SoundActivationBanner.vue'
 import { FITUR_KRITIS_WA, PERAN_ALARM, PERAN_PANTAU } from './flag'
@@ -17,7 +19,10 @@ import { antreanAlarm, kunciAlarm, type ButirAlarm } from './logika'
 /**
  * Dipasang sekali di layout utama, aktif di semua halaman LIS.
  * - Analis/koordinator: banner aktivasi suara, modal merah yang memblokir, dan suara alarm.
- * - Admin/dokter PK: hanya banner ringkas tanpa suara dan tanpa modal.
+ * - Admin/dokter PK: hanya pemberitahuan ringkas tanpa suara dan tanpa modal.
+ * Pemberitahuan ringkas (pemantauan terputus, laporan tertunda, suara belum aktif, eskalasi, kasus baru) tidak lagi
+ * ditampilkan di sini, tetapi dikirim ke jalur notifikasi AppLayout lewat inject (audit tata letak T-01), supaya
+ * semua notifikasi global ada dalam satu baris. Tanpa AppLayout, komponen ini menampilkan jalurnya sendiri.
  * Selama feature flag mati, komponen ini tidak menampilkan apa pun dan tidak memanggil API.
  */
 const sesi = useSesi()
@@ -88,53 +93,66 @@ async function simpan(id: number, body: CriticalReportBody) {
   }
 }
 
-const ringkasPantau = computed(() => ({
-  baru: data.value.filter((c) => c.status === 'new').length,
-  eskalasi: data.value.filter((c) => c.status === 'escalated').length,
-}))
+// ---------------------------------------------------------------- jalur notifikasi (T-01)
+const suaraDitunda = ref(false)
+const KE_NILAI_KRITIS = { name: 'nilai-kritis' }
+
+/** Butir untuk jalur notifikasi. Kalimat lengkap = teks banner lama apa adanya. */
+const butir = computed<ButirNotifikasi[]>(() => {
+  const hasil: ButirNotifikasi[] = []
+  if (!bolehAlarm.value && !bolehPantau.value) return hasil
+  if (galatPolling.value) {
+    hasil.push({ kunci: 'kritis-terputus', nada: 'kritis', ikon: WifiOff, ringkas: 'Pemantauan kritis terputus',
+      kalimat: `Pemantauan nilai kritis terputus (${galatPolling.value}). Nilai kritis baru tidak akan muncul sampai sambungan pulih.` })
+  }
+  if (bolehAlarm.value) {
+    if (suaraDitunda.value && !suara.aktif.value) {
+      hasil.push(suara.didukung
+        ? { kunci: 'suara-mati', nada: 'waspada', ikon: VolumeX, ringkas: 'Suara alarm belum aktif',
+          kalimat: 'Suara alarm nilai kritis belum aktif. Aktifkan', aksi: () => { void suara.aktifkan() } }
+        : { kunci: 'suara-mati', nada: 'waspada', ikon: VolumeX, ringkas: 'Suara alarm tidak didukung',
+          kalimat: 'Suara alarm nilai kritis belum aktif: browser ini tidak bisa memutar suara alarm.' })
+    }
+    if (!tampilModal.value && laporanTertunda.value) {
+      hasil.push({ kunci: 'kritis-tertunda', nada: 'kritis', ikon: ClipboardPen, ringkas: `Laporan kritis belum disimpan (${laporanTertunda.value})`,
+        kalimat: `${laporanTertunda.value} laporan nilai kritis belum disimpan. Lanjutkan`, aksi: () => { ingatan.diperkecil = false } })
+    }
+    return hasil
+  }
+  const eskalasi = data.value.filter((c) => c.status === 'escalated').length
+  const baru = data.value.filter((c) => c.status === 'new').length
+  if (eskalasi) {
+    hasil.push({ kunci: 'kritis-eskalasi', nada: 'kritis', ikon: TriangleAlert, ke: KE_NILAI_KRITIS, ringkas: `Eskalasi nilai kritis (${eskalasi})`,
+      kalimat: `${eskalasi} eskalasi nilai kritis: belum ada validasi dokter PK` })
+  }
+  if (baru) {
+    hasil.push({ kunci: 'kritis-baru', nada: 'kritis', ikon: BellRing, ke: KE_NILAI_KRITIS, ringkas: `Nilai kritis baru (${baru})`,
+      kalimat: `${baru} nilai kritis baru belum ditangani analis` })
+  }
+  return hasil
+})
+
+const jalur = inject(KUNCI_NOTIFIKASI_ALARM, null)
+if (jalur) {
+  watch(butir, (b) => { jalur.value = b }, { immediate: true })
+  onBeforeUnmount(() => { jalur.value = [] })
+}
 </script>
 
 <template>
   <div v-if="bolehAlarm || bolehPantau" class="alarm-kritis">
-    <p v-if="galatPolling" class="terputus" role="alert">
-      <WifiOff :size="16" aria-hidden="true" />
-      Pemantauan nilai kritis terputus ({{ galatPolling }}). Nilai kritis baru tidak akan muncul sampai sambungan pulih.
-    </p>
-
     <template v-if="bolehAlarm">
-      <SoundActivationBanner />
-      <button v-if="!tampilModal && laporanTertunda" type="button" class="tertunda" @click="ingatan.diperkecil = false">
-        <ClipboardPen :size="16" aria-hidden="true" />
-        {{ laporanTertunda }} laporan nilai kritis belum disimpan. <strong>Lanjutkan</strong>
-      </button>
+      <SoundActivationBanner v-model:ditunda="suaraDitunda" />
       <CriticalModal v-if="antrean.length" :tampil="tampilModal" :antrean="antrean" :kini="kini" :berbunyi="adaBunyi" :sibuk="sibuk" :galat="galat"
         :suara-aktif="suara.aktif.value" @aktifkan-suara="suara.aktifkan()" @tangani="tangani" @simpan="simpan" @perkecil="ingatan.diperkecil = true" />
     </template>
-
-    <div v-else-if="ringkasPantau.baru || ringkasPantau.eskalasi" class="pantau" role="status">
-      <RouterLink v-if="ringkasPantau.eskalasi" :to="{ name: 'nilai-kritis' }" class="butir kritis">
-        <TriangleAlert :size="16" aria-hidden="true" />
-        {{ ringkasPantau.eskalasi }} eskalasi nilai kritis: belum ada validasi dokter PK
-      </RouterLink>
-      <RouterLink v-if="ringkasPantau.baru" :to="{ name: 'nilai-kritis' }" class="butir kritis">
-        <BellRing :size="16" aria-hidden="true" />
-        {{ ringkasPantau.baru }} nilai kritis baru belum ditangani analis
-      </RouterLink>
-    </div>
+    <JalurNotifikasi v-if="!jalur" :butir="butir" />
   </div>
 </template>
 
 <style scoped>
-.alarm-kritis { display: flex; flex-direction: column; align-items: flex-start; gap: 0.5rem; margin: -0.5rem 0 0.5rem; }
+/* Isinya tinggal banner aktivasi suara (dan modal, yang dipindah ke body). Kosong = tidak memakan tempat. */
+.alarm-kritis { display: flex; flex-direction: column; align-items: stretch; margin: -0.5rem 0 1rem; }
 .alarm-kritis:empty { display: none; }
-.alarm-kritis > :deep(.banner) { align-self: stretch; margin-bottom: 0.5rem; }
-.terputus, .tertunda, .butir {
-  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.45rem 0.8rem; border-radius: 4px; margin: 0;
-  font: inherit; font-weight: 700; text-decoration: none; border: 0; border-left: 4px solid;
-}
-.terputus { background: var(--critical-bg); color: var(--critical); border-color: var(--critical); }
-.tertunda { background: var(--critical-bg); color: #a42526; border-color: var(--critical); cursor: pointer; min-height: 36px; }
-.tertunda strong { text-decoration: underline; }
-.pantau { display: flex; flex-wrap: wrap; gap: 0.5rem; }
-.butir.kritis { background: var(--critical-bg); color: var(--critical); border-color: var(--critical); }
+.alarm-kritis > :deep(.banner) { margin-bottom: 0; }
 </style>

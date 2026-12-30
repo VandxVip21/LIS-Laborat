@@ -31,4 +31,6 @@ const aktif = computed(() => ENTITAS.find((e) => e.nama === props.entitas) ?? EN
   border-radius: 6px 6px 0 0; cursor: pointer; color: var(--ink-2); }
 .tab button.aktif { background: var(--surface); border-color: var(--rule); color: var(--ink); font-weight: 700; position: relative; top: 1px; }
 .isi-tab { padding: 1rem; border-top-left-radius: 0; }
+/* T-12: di layar sempit tab dirapatkan supaya ketujuh jenis master tetap satu baris. */
+@media (max-width: 1100px) { .tab { gap: 0.1rem; } .tab button { padding: 0.45rem 0.6rem; } }
 </style>

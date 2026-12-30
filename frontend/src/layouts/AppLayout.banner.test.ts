@@ -5,16 +5,22 @@ import { setupServer } from 'msw/node'
 import { createPinia, setActivePinia } from 'pinia'
 import { QueryClient, VueQueryPlugin } from '@tanstack/vue-query'
 import { createMemoryHistory, createRouter } from 'vue-router'
+import { defineComponent, inject } from 'vue'
 import type { StatusAlatBaru } from '@/api/instruments'
 import type { Peringatan } from '@/api/tipe'
 import { useSesi } from '@/stores/sesi'
 import { laporanDashboardDimuat } from '@/features/dashboard/sinyal'
+import { KUNCI_NOTIFIKASI_ALARM } from './jalurNotifikasi'
 import AppLayout from './AppLayout.vue'
 
 /**
  * Banner eskalasi dan lencana menu AppLayout, flag kritis-wa MATI (bawaan test). Flag dashboard baru diganti per
- * test: mati = AppLayout persis seperti sebelum fitur dashboard (pembanding); menyala = keputusan 4 dan 5
- * (24-12-2026). Flag kritis-wa menyala: AppLayout.kritis-wa.test.ts.
+ * test: mati = AppLayout seperti sebelum fitur dashboard (pembanding); menyala = keputusan 4 dan 5 (24-12-2026).
+ * Flag kritis-wa menyala: AppLayout.kritis-wa.test.ts.
+ *
+ * Sejak perbaikan tata letak T-01 (29-12-2026) banner berupa satu jalur chip (JalurNotifikasi.vue): chip berteks
+ * ringkas, kalimat lengkapnya (sama persis dengan banner lama) ada di teks pembaca layar dan `title`. Urutan: kritis
+ * lebih dulu. Chip tidak tampil di halaman tujuannya sendiri.
  */
 const flag = vi.hoisted(() => ({ dashboard: false }))
 vi.mock('@/features/dashboard/flag', () => ({ get FITUR_DASHBOARD_BARU() { return flag.dashboard } }))
@@ -49,20 +55,22 @@ let w: VueWrapper | null = null
 beforeEach(() => { flag.dashboard = false; peringatan = PERINGATAN; statusAlat = []; diminta.length = 0 })
 afterEach(() => { w?.unmount(); w = null; laporanDashboardDimuat.value = false; document.body.innerHTML = '' })
 
-async function pasang(path: string) {
+async function pasang(path: string, alarm: object | true = true) {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSesi().pengguna = { id: 7, username: 'contoh', nama: 'Analis Contoh', peran: 'ANALIS', wajib_ganti_password: false, alasan_ganti_password: null }
   const kosong = { render: () => null }
   const router = createRouter({ history: createMemoryHistory(), routes: [
     { path: '/dashboard', name: 'dashboard', component: kosong },
+    { path: '/alat', name: 'alat', component: kosong },
+    { path: '/hasil', name: 'hasil', component: kosong },
     { path: '/:p(.*)*', name: 'lain', component: kosong },
   ] })
   await router.push(path)
   await router.isReady()
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   w = mount(AppLayout, {
-    global: { plugins: [pinia, router, [VueQueryPlugin, { queryClient }]], stubs: { RouterLink: RouterLinkStub, AlarmProvider: true } },
+    global: { plugins: [pinia, router, [VueQueryPlugin, { queryClient }]], stubs: { RouterLink: RouterLinkStub, AlarmProvider: alarm } },
     attachTo: document.body,
   })
   await flushPromises()
@@ -71,13 +79,17 @@ async function pasang(path: string) {
 }
 const rapikan = (s: string) => s.replace(/\s+/g, ' ').trim()
 const banner = (wr: VueWrapper) => wr.find('.eskalasi')
-const butirBanner = (wr: VueWrapper) => wr.findAll('.eskalasi > *').map((b) => rapikan(b.text()))
+/** Kalimat lengkap tiap chip (teks pembaca layar, tanpa awalan ": "). */
+const butirBanner = (wr: VueWrapper) => wr.findAll('.eskalasi .chip').map((b) => rapikan(b.find('.sr').text()).replace(/^: /, ''))
+const isiBanner = (wr: VueWrapper) => wr.findAll('.eskalasi [data-isi]').map((b) => b.attributes('data-isi'))
+/** Kalimat banner lama apa adanya, kritis lebih dulu (kesetaraan isi dengan banner sebelum T-01). */
 const BANNER_LENGKAP = [
   '1 nilai kritis belum dilaporkan lebih dari 30 menit',
-  '2 koreksi hasil belum disampaikan ke pengirim',
   'Layanan alat tidak berjalan: hasil dari analyzer tidak masuk ke LIS',
+  '2 koreksi hasil belum disampaikan ke pengirim',
   '3 pesan dari alat perlu ditindaklanjuti',
 ]
+const RINGKAS = ['Nilai kritis terlambat (1)', 'Layanan alat mati', 'Koreksi belum disampaikan (2)', 'Pesan alat perlu tindakan (3)']
 /** Lencana di menu `nama`: angka yang tampil, nada, dan teks untuk pembaca layar. */
 function lencana(wr: VueWrapper, nama: string) {
   const menu = wr.findAllComponents(RouterLinkStub).find((l) => (l.props('to') as { name?: string }).name === nama)!
@@ -139,11 +151,69 @@ describe('flag dashboard MENYALA: banner', () => {
 
   it('tiap butir banner bertanda jenis isinya', async () => {
     const wr = await pasang('/lain')
-    expect(wr.findAll('.eskalasi > *').map((b) => b.attributes('data-isi'))).toEqual([
-      'kritis_terlambat', 'revisi_belum_disampaikan', 'layanan_alat_mati', 'pesan_alat_perlu_tindakan',
-    ])
+    expect(isiBanner(wr)).toEqual(['kritis_terlambat', 'layanan_alat_mati', 'revisi_belum_disampaikan', 'pesan_alat_perlu_tindakan'])
     expect(banner(wr).attributes('role')).toBe('alert')
   })
+})
+
+describe('T-01 jalur notifikasi satu baris (berlaku dengan dan tanpa flag)', () => {
+  for (const nyala of [false, true]) {
+    describe(`flag dashboard ${nyala ? 'menyala' : 'mati'}`, () => {
+      beforeEach(() => { flag.dashboard = nyala })
+
+      it('kesetaraan: chip berteks ringkas, kalimat lengkap banner lama di teks pembaca layar dan title', async () => {
+        const wr = await pasang('/lain')
+        const chip = wr.findAll('.eskalasi .chip')
+        expect(chip.map((c) => c.find('.ringkas').text())).toEqual(RINGKAS)
+        expect(butirBanner(wr)).toEqual(BANNER_LENGKAP)
+        expect(chip.map((c) => c.attributes('title'))).toEqual(BANNER_LENGKAP)
+      })
+
+      it('tujuan tiap chip sama dengan tautan banner lama', async () => {
+        const wr = await pasang('/lain')
+        const ke = Object.fromEntries(wr.findAll('.eskalasi [data-isi]').map((c) => [
+          c.attributes('data-isi'), wr.findAllComponents(RouterLinkStub).find((l) => l.element === c.element)!.props('to'),
+        ]))
+        expect(ke).toEqual({
+          kritis_terlambat: { name: 'hasil', query: { tahap: 'isi' } },
+          layanan_alat_mati: { name: 'alat' },
+          revisi_belum_disampaikan: { name: 'hasil', query: { tahap: 'revisi' } },
+          pesan_alat_perlu_tindakan: { name: 'alat' },
+        })
+      })
+
+      it('di Alat lab: chip layanan dan pesan alat tidak diulang', async () => {
+        expect(isiBanner(await pasang('/alat'))).toEqual(['kritis_terlambat', 'revisi_belum_disampaikan'])
+      })
+
+      it('di Hasil › Perlu diisi (juga /hasil tanpa tahap): chip kritis tidak diulang', async () => {
+        expect(isiBanner(await pasang('/hasil?tahap=isi'))).toEqual(['layanan_alat_mati', 'revisi_belum_disampaikan', 'pesan_alat_perlu_tindakan'])
+        w!.unmount(); w = null
+        expect(isiBanner(await pasang('/hasil'))).toEqual(['layanan_alat_mati', 'revisi_belum_disampaikan', 'pesan_alat_perlu_tindakan'])
+      })
+
+      it('di Hasil › Revisi: chip koreksi tidak diulang; tab lain tetap menampilkannya', async () => {
+        expect(isiBanner(await pasang('/hasil?tahap=revisi'))).toEqual(['kritis_terlambat', 'layanan_alat_mati', 'pesan_alat_perlu_tindakan'])
+        w!.unmount(); w = null
+        expect(isiBanner(await pasang('/hasil?tahap=verifikasi')))
+          .toEqual(['kritis_terlambat', 'layanan_alat_mati', 'revisi_belum_disampaikan', 'pesan_alat_perlu_tindakan'])
+      })
+
+      it('chip dari AlarmProvider masuk ke wadah yang sama, kritis tetap lebih dulu', async () => {
+        const alarm = defineComponent({
+          setup() {
+            const jalur = inject(KUNCI_NOTIFIKASI_ALARM)!
+            jalur.value = [{ kunci: 'pantau-baru', ringkas: 'Nilai kritis baru (3)', kalimat: '3 nilai kritis baru belum ditangani analis',
+              nada: 'kritis', ke: { name: 'nilai-kritis' } }]
+            return () => null
+          },
+        })
+        const wr = await pasang('/lain', alarm)
+        expect(wr.findAll('.eskalasi')).toHaveLength(1)
+        expect(butirBanner(wr)).toEqual(['3 nilai kritis baru belum ditangani analis', ...BANNER_LENGKAP])
+      })
+    })
+  }
 })
 
 describe('flag dashboard MENYALA: lencana menu', () => {

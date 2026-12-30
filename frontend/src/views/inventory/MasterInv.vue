@@ -3,6 +3,7 @@ import { computed, onMounted, ref, watch } from 'vue'
 import { NButton, NSelect, useMessage } from 'naive-ui'
 import { get, post, put } from '@/api/client'
 import { jumlah, rupiah } from '@/lib/format'
+import { LEBAR } from '@/lib/tabel'
 import MasterTabel from '@/views/master/MasterTabel.vue'
 import type { Entitas, Opsi } from '@/views/master/entitas'
 import { useAcuan } from './opsi'
@@ -31,12 +32,12 @@ const ENTITAS = computed<Entitas[]>(() => [
   {
     nama: 'barang', label: 'Barang', url: '/inventory/master/barang',
     kolom: [
-      { key: 'kode', label: 'Kode', lebar: 120 }, { key: 'nama', label: 'Nama' },
-      { key: 'kategori_id', label: 'Kategori', format: namaDari(acuan.kategori.value, (k) => k.nama) },
-      { key: 'satuan_pakai', label: 'Satuan', format: (_v, b) => `${b.satuan_beli} isi ${jumlah(b.isi_per_satuan_beli as string)} ${b.satuan_pakai}` },
-      { key: 'stok_minimum', label: 'Minimum', format: (v) => jumlah(v as string) },
-      { key: 'harga_terakhir', label: 'Harga terakhir', format: (v) => (v ? rupiah(v as string) : '–') },
-      { key: 'is_kso', label: 'KSO', format: ya }, { key: 'aktif', label: 'Aktif', format: ya },
+      { key: 'kode', label: 'Kode', lebar: 140 }, { key: 'nama', label: 'Nama' },
+      { key: 'kategori_id', label: 'Kategori', lebar: 130, format: namaDari(acuan.kategori.value, (k) => k.nama) },
+      { key: 'satuan_pakai', label: 'Satuan', lebar: 150, format: (_v, b) => `${b.satuan_beli} isi ${jumlah(b.isi_per_satuan_beli as string)} ${b.satuan_pakai}` },
+      { key: 'stok_minimum', label: 'Minimum', lebar: LEBAR.angka, format: (v) => jumlah(v as string) },
+      { key: 'harga_terakhir', label: 'Harga terakhir', lebar: 120, format: (v) => (v ? rupiah(v as string) : '–') },
+      { key: 'is_kso', label: 'KSO', format: ya, lebar: LEBAR.yaTidak }, { key: 'aktif', label: 'Aktif', format: ya, lebar: LEBAR.yaTidak },
     ],
     field: [
       { key: 'kode', label: 'Kode', jenis: 'teks', wajib: true },
@@ -64,12 +65,12 @@ const ENTITAS = computed<Entitas[]>(() => [
     nama: 'aturan', label: 'Aturan pemakaian', url: '/inventory/master/aturan-pakai',
     kolom: [
       { key: 'barang_id', label: 'Barang', format: namaDari(acuan.barang.value, (b) => b.nama) },
-      { key: 'basis', label: 'Dasar', format: namaBasis },
-      { key: 'qty_per_basis', label: 'Jumlah', format: (v, b) => `${jumlah(v as string)} ${acuan.barang.value.find((x) => x.id === b.barang_id)?.satuan_pakai ?? ''}` },
-      { key: 'test_id', label: 'Pemeriksaan', format: namaDari(tes.value, (t) => t.kode) },
+      { key: 'basis', label: 'Dasar', lebar: 170, format: namaBasis },
+      { key: 'qty_per_basis', label: 'Jumlah', lebar: 110, format: (v, b) => `${jumlah(v as string)} ${acuan.barang.value.find((x) => x.id === b.barang_id)?.satuan_pakai ?? ''}` },
+      { key: 'test_id', label: 'Pemeriksaan', lebar: 120, format: namaDari(tes.value, (t) => t.kode) },
       { key: 'alat_id', label: 'Alat', format: namaDari(acuan.alat.value, (a) => a.nama) },
-      { key: 'spesimen_tipe_id', label: 'Tabung', format: namaDari(tipe.value, (t) => t.kode) },
-      { key: 'aktif', label: 'Aktif', format: ya },
+      { key: 'spesimen_tipe_id', label: 'Tabung', lebar: LEBAR.kode, format: namaDari(tipe.value, (t) => t.kode) },
+      { key: 'aktif', label: 'Aktif', format: ya, lebar: LEBAR.yaTidak },
     ],
     field: [
       { key: 'barang_id', label: 'Barang', jenis: 'pilih', wajib: true, opsiDari: { url: '/inventory/master/barang', label: (x) => `${x.nama} (${x.satuan_pakai})` } },
@@ -89,10 +90,10 @@ const ENTITAS = computed<Entitas[]>(() => [
   {
     nama: 'template', label: 'Template harian alat', url: '/inventory/master/template-harian',
     kolom: [
-      { key: 'alat_id', label: 'Alat', format: namaDari(acuan.alat.value, (a) => a.nama) },
-      { key: 'kegiatan', label: 'Kegiatan' },
+      { key: 'alat_id', label: 'Alat', lebar: 180, format: namaDari(acuan.alat.value, (a) => a.nama) },
+      { key: 'kegiatan', label: 'Kegiatan', lebar: 120 },
       { key: 'barang_id', label: 'Barang', format: namaDari(acuan.barang.value, (b) => b.nama) },
-      { key: 'qty', label: 'Jumlah', format: (v) => jumlah(v as string) },
+      { key: 'qty', label: 'Jumlah', lebar: LEBAR.angka, format: (v) => jumlah(v as string) },
     ],
     field: [
       { key: 'alat_id', label: 'Alat', jenis: 'pilih', wajib: true, opsiDari: { url: '/master/alat', label: (x) => String(x.nama) } },
@@ -105,9 +106,10 @@ const ENTITAS = computed<Entitas[]>(() => [
   {
     nama: 'lokasi', label: 'Lokasi', url: '/inventory/master/lokasi',
     kolom: [
-      { key: 'kode', label: 'Kode', lebar: 90 }, { key: 'nama', label: 'Nama' }, { key: 'jenis', label: 'Jenis' },
-      { key: 'suhu_min', label: 'Rentang suhu', format: (v, b) => (v !== null && v !== undefined ? `${jumlah(v as string)} s.d. ${jumlah(b.suhu_max as string)} °C` : '–') },
-      { key: 'wajib_log_suhu', label: 'Log suhu', format: ya }, { key: 'lokasi_kerja', label: 'Lokasi kerja', format: ya }, { key: 'aktif', label: 'Aktif', format: ya },
+      { key: 'kode', label: 'Kode', lebar: 90 }, { key: 'nama', label: 'Nama' }, { key: 'jenis', label: 'Jenis', lebar: 110 },
+      { key: 'suhu_min', label: 'Rentang suhu', lebar: 150, format: (v, b) => (v !== null && v !== undefined ? `${jumlah(v as string)} s.d. ${jumlah(b.suhu_max as string)} °C` : '–') },
+      { key: 'wajib_log_suhu', label: 'Log suhu', format: ya, lebar: 90 }, { key: 'lokasi_kerja', label: 'Lokasi kerja', format: ya, lebar: 100 },
+      { key: 'aktif', label: 'Aktif', format: ya, lebar: LEBAR.yaTidak },
     ],
     field: [
       { key: 'kode', label: 'Kode', jenis: 'teks', wajib: true }, { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true },
@@ -121,7 +123,8 @@ const ENTITAS = computed<Entitas[]>(() => [
   },
   {
     nama: 'supplier', label: 'Supplier', url: '/inventory/master/supplier',
-    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'jenis', label: 'Jenis' }, { key: 'kontak', label: 'Kontak' }, { key: 'no_hp', label: 'No. HP' }, { key: 'aktif', label: 'Aktif', format: ya }],
+    kolom: [{ key: 'nama', label: 'Nama' }, { key: 'jenis', label: 'Jenis', lebar: 130 }, { key: 'kontak', label: 'Kontak', lebar: 180 },
+      { key: 'no_hp', label: 'No. HP', lebar: 140 }, { key: 'aktif', label: 'Aktif', format: ya, lebar: LEBAR.yaTidak }],
     field: [
       { key: 'nama', label: 'Nama', jenis: 'teks', wajib: true },
       { key: 'jenis', label: 'Jenis', jenis: 'pilih', wajib: true, opsi: pilihan([['DISTRIBUTOR', 'Distributor'], ['KSO', 'Vendor KSO'], ['FARMASI_RS', 'Farmasi RS'], ['GUDANG_RS', 'Gudang RS']]) },
@@ -131,7 +134,8 @@ const ENTITAS = computed<Entitas[]>(() => [
   },
   {
     nama: 'kategori', label: 'Kategori', url: '/inventory/master/kategori',
-    kolom: [{ key: 'kode', label: 'Kode' }, { key: 'nama', label: 'Nama' }, { key: 'wajib_coa', label: 'Wajib COA saat diterima', format: ya }],
+    kolom: [{ key: 'kode', label: 'Kode', lebar: 130 }, { key: 'nama', label: 'Nama' },
+      { key: 'wajib_coa', label: 'Wajib COA saat diterima', format: ya, lebar: 130 }],
     field: [
       { key: 'kode', label: 'Kode', jenis: 'pilih', wajib: true, opsi: pilihan([['REAGEN', 'REAGEN'], ['KONTROL', 'KONTROL'], ['KALIBRATOR', 'KALIBRATOR'],
         ['BMHP', 'BMHP'], ['RAPID_TEST', 'RAPID_TEST'], ['KIMIA', 'KIMIA'], ['MEDIA', 'MEDIA'], ['LAINNYA', 'LAINNYA']]) },

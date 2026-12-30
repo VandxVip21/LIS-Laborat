@@ -1,9 +1,9 @@
 import { test as dasar, expect, type BrowserContext } from '@playwright/test'
 
 /**
- * Pengaman e2e tanpa backend. Dipakai ketiga config Playwright yang TIDAK boleh menyentuh backend asli:
- * playwright.kritis-wa.config.ts, playwright.koneksi-alat.config.ts, playwright.dashboard.config.ts
- * (lewat `test` di e2e/<fitur>/lis.ts, yang diturunkan dari `test` di sini).
+ * Pengaman e2e tanpa backend. Dipakai keempat config Playwright yang TIDAK boleh menyentuh backend asli:
+ * playwright.kritis-wa.config.ts, playwright.koneksi-alat.config.ts, playwright.dashboard.config.ts,
+ * playwright.tata-letak.config.ts (lewat `test` di e2e/<fitur>/lis.ts, yang diturunkan dari `test` di sini).
  *
  * Pengecualian, sengaja memakai backend: playwright.config.ts (e2e/alur-lengkap.spec.ts, full-stack, backend di port
  * 8010 dan database lis_test). Spec itu memakai `test` bawaan Playwright, bukan file ini.

@@ -69,3 +69,51 @@ peran ADMIN, halaman Dashboard skenario `dashboard_ramai`) pada 1024x768 dan 144
     baru dengan skenario `alat_lambat`, yang tahap menyimpannya 3 detik.
   - Hasil: 60/60 lulus (kedua test, masing-masing diulang 30 kali). Uji mutasi (tahap menyimpan tidak pernah
     "berjalan") menggagalkan test baru.
+
+## 2026-12-29 · API pengguna, dicatat di branch `feature/dokter-no-wa`
+
+### 4. `PUT /users/{id}` dengan `"peran": null` menghasilkan 500
+
+- Yang terlihat: `PUT /api/v1/users/{id}` dengan badan `{"peran": null}` dijawab **500**, bukan 422. Frontend tidak
+  pernah mengirim `null` untuk peran (dropdown Peran selalu terisi), jadi layar Pengguna tidak terkena. Klien lain
+  yang memanggil API langsung bisa terkena.
+- Sudah ada sebelum `feature/dokter-no-wa`: kode yang sama ada di `081fa76` (`feature/dashboard-baru`).
+- Penyebab (`backend/lis/api/users.py`):
+  - `UserUbah.peran` bertipe `Peran | None`, jadi `null` lolos validasi.
+  - `model_dump(exclude_unset=True)` tetap menyimpan kunci `peran` bernilai `None`, sehingga `"peran" in d` benar.
+  - `_role_id(db, None)` mencari `Role.kode IS NULL`; tidak ada barisnya, dan `scalar_one()` melempar
+    `NoResultFound`, yang tidak ditangani.
+- Kemungkinan bernasib sama (belum dicoba): `"nama": null` (kolom `nama` wajib terisi), `"aktif": null`, dan
+  `"password": null` (`cek_kekuatan` menerima `None`).
+- Usulan untuk branch tersendiri:
+  - tolak `null` untuk isian yang tidak boleh kosong (`nama`, `peran`, `aktif`, `password`) dengan 422 di skema,
+    tetapi tetap izinkan `null` untuk `no_sip` dan `no_wa` (artinya dikosongkan);
+  - `_role_id` menjawab 422 bila kode peran tidak dikenal, bukan melempar galat yang tidak ditangani;
+  - tambahkan test backend untuk tiap isian bernilai `null`.
+
+## 2026-12-30 · e2e dashboard, dicatat di branch `fix/tata-letak`
+
+### 5. Test "satu kasus dengan rincian: Laporkan sekarang membuka order kasus itu" sekali gagal
+
+- Test: `e2e/dashboard/kritis-wa-mati.spec.ts:25`, proyek `kritis-wa-mati-1024`. Server 5198 (flag kritis-wa
+  mati), data diteruskan dari halaman mode mock dengan skenario `dashboard_ramai_rinci`. Test membuka dashboard
+  sebagai ANALIS, mengeklik "Laporkan sekarang", lalu menunggu alamat `/hasil/order/9001`.
+- Yang terlihat: gagal satu kali pada run pertama seluruh suite dashboard di `fix/tata-letak`, sesudah branch itu
+  ditumpuk di atas `feature/dokter-no-wa`: 115 lulus, 1 gagal, 2 dilewati. Pesan galatnya tidak tercatat, karena
+  dari keluaran run itu hanya ringkasannya yang dibaca.
+- Diulang:
+  - test itu saja: lulus;
+  - seluruh suite: 116 lulus, 2 dilewati;
+  - berkasnya diulang 10 kali (`--repeat-each=10`): 40/40 lulus;
+  - di `feature/dokter-no-wa`, seluruh suite juga 116 lulus, 2 dilewati.
+- Penyebab: **belum diketahui.** Dugaan bahwa server Vite mengoptimasi ulang dependensi lalu memuat ulang halaman
+  tidak terbukti, karena cache `node_modules/.vite/deps` terakhir ditulis 29-12-2026, sebelum run itu.
+- Jejak: `playwright.dashboard.config.ts` sudah memakai `trace: 'retain-on-failure'` dan
+  `screenshot: 'only-on-failure'`, jadi run yang gagal itu sempat meninggalkan trace di
+  `frontend/test-results/dashboard/`. Trace itu hilang karena Playwright mengosongkan `outputDir` setiap kali run
+  dimulai, dan suite langsung dijalankan ulang.
+- Bila gagal lagi, sebelum menjalankan ulang:
+  - salin `frontend/test-results/dashboard/` ke luar repo;
+  - simpan keluaran reporter selengkapnya, bukan hanya ringkasan;
+  - buka trace-nya dengan `npx playwright show-trace <folder test>/trace.zip`.
+- Status: belum diperbaiki. Test, aplikasi, dan konfigurasi tidak diubah.

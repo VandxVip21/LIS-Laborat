@@ -235,7 +235,8 @@ const sambungan = (a: StatusAlat) =>
 
 <style scoped>
 .mati { background: var(--critical-bg); border-left: 4px solid var(--critical); color: var(--critical); padding: 0.7rem 1rem; margin-bottom: 1rem; }
-.mati .kode { color: var(--ink); }
+/* T-11: perintah disalin apa adanya ke terminal, jadi tidak boleh terbelah ke dua baris. */
+.mati .kode { color: var(--ink); white-space: nowrap; }
 
 .kartu-alat { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 0.8rem; }
 .alat { padding: 0.8rem 1rem; display: flex; flex-direction: column; gap: 0.2rem; border-top: 4px solid var(--rule); }

@@ -6,17 +6,27 @@ import { catatApi, expect, test } from './lis'
  * Semua flag mati (server 5199, mode development, seperti build biasa): halaman Dashboard dan sidebar harus tampil
  * persis seperti SEBELUM fitur dashboard baru, tanpa permintaan endpoint baru (termasuk /alat/status dari AppLayout).
  *
- * Pembanding: docs/screenshots/dashboard/23-sebelum-fitur-analis-1440.png dan 24-sebelum-fitur-analis-1024.png,
- * dibuat dari kode commit sebelum fitur ini (4fd8d87), dengan data dan jam yang sama.
+ * Pembanding: docs/screenshots/dashboard/25-flag-mati-tata-letak-analis-1440.png dan
+ * 26-flag-mati-tata-letak-analis-1024.png, dengan data dan jam yang sama.
  *
- * Membuat ulang pembanding (hanya bila halaman lama memang berubah):
- *   1. git archive --format=tar -o <tmp>/lama.tar 4fd8d87 frontend, ekstrak, tautkan node_modules;
- *   2. di folder hasil ekstrak: npx vite --port 5196 --strictPort --bypass-lock (tanpa variabel flag);
- *   3. REFERENSI_LAMA=http://localhost:5196 npx playwright test -c playwright.dashboard.config.ts -g "pembanding".
- * Test perbandingan sendiri tidak pernah menulis screenshot (updateSnapshots: 'none' di config).
+ * Riwayat pembanding:
+ * - 23–24 dibuat dari kode commit sebelum fitur ini (4fd8d87). Disimpan sebagai arsip, tidak dipakai lagi.
+ * - 25–26 (29-12-2026, fix/tata-letak): audit tata letak T-01 mengganti banner global menjadi satu jalur chip dan
+ *   T-02 memadatkan menu samping di layar setinggi 800 px ke bawah, untuk semua pengguna (juga tanpa flag). Jadi
+ *   halaman lama memang berubah. Sebelum dibuat ulang, selisihnya terhadap 23–24 diperiksa: hanya jalur notifikasi
+ *   (1440 dan 1024) dan jarak antarmenu (1024); isi Dashboard sama, hanya bergeser naik.
+ *
+ * Membuat ulang pembanding (hanya bila halaman lama memang berubah), dari kode yang sedang diuji:
+ *   REFERENSI_LAMA=http://localhost:5199 npx playwright test -c playwright.dashboard.config.ts -g "pembanding"
+ * (5199 = server tanpa flag yang dinyalakan config ini). Untuk membuat dari kode lama: git archive commit lama ke
+ * folder lain, tautkan node_modules, jalankan `npx vite --port 5196 --strictPort --bypass-lock` di sana, lalu isi
+ * REFERENSI_LAMA=http://localhost:5196. Lalu kompres lossless (oxipng). Test perbandingan sendiri tidak pernah
+ * menulis screenshot (updateSnapshots: 'none' di config).
  */
 const JAM = new Date('2026-12-24T08:05:00+07:00')
-const PEMBANDING: Record<number, string> = { 1440: '23-sebelum-fitur-analis-1440.png', 1024: '24-sebelum-fitur-analis-1024.png' }
+const PEMBANDING: Record<number, string> = {
+  1440: '25-flag-mati-tata-letak-analis-1440.png', 1024: '26-flag-mati-tata-letak-analis-1024.png',
+}
 /** Endpoint yang dipanggil halaman Dashboard dan AppLayout lama untuk peran ANALIS. */
 const ENDPOINT_LAMA = ['/auth/saya', '/hasil/peringatan', '/inventory/peringatan', '/laporan/dashboard', '/order']
 

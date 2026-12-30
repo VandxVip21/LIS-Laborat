@@ -147,14 +147,14 @@ const simulasi = import.meta.env.MODE === 'mock'
               <span class="hasil-baris"><strong class="kode nilai">{{ c.value }}</strong> <span class="kode">{{ c.unit }}</span></span>
               <small class="sub kode hasil-baris">Batas {{ batasKritis(c) }}</small>
             </td>
-            <td><span class="kode">{{ jam(c.resulted_at) }}</span></td>
-            <td v-for="(w, i) in [c.handled_at, c.reported_at, c.doctor_validated_at]" :key="i">
+            <td class="waktu"><span class="kode">{{ jam(c.resulted_at) }}</span></td>
+            <td v-for="(w, i) in [c.handled_at, c.reported_at, c.doctor_validated_at]" :key="i" class="waktu">
               <template v-if="w"><span class="kode">{{ jam(w) }}</span><small class="sub">{{ selisih(c.resulted_at, w) }}</small></template>
               <span v-else class="redup">-</span>
               <!-- Status WhatsApp ke dokter, hanya baca. Tindakan kirim ulang ada di Hasil > Perlu validasi. -->
               <span v-if="i === 2 && c.wa_status" class="wa-kecil"><WaStatusBadge :status="c.wa_status" /></span>
             </td>
-            <td>
+            <td class="waktu">
               <span class="kode">{{ total(c).teks }}</span>
               <small v-if="total(c).berjalan" class="sub">masih berjalan</small>
             </td>
@@ -183,11 +183,15 @@ const simulasi = import.meta.env.MODE === 'mock'
 .kepala p { margin: 0.2rem 0 0; }
 .kosong { color: var(--ink-2); margin: 0; }
 .teks-kritis { color: var(--critical); font-weight: 700; }
-.gulir { overflow-x: auto; }
+/* position: relative menahan label .sr (position: absolute) di dalam wadah gulir; tanpa itu label ikut melebarkan
+   seluruh dokumen (audit tata letak T-03). */
+.gulir { overflow-x: auto; position: relative; }
 .tabel { width: 100%; border-collapse: collapse; min-width: 1000px; }
 .tabel th { text-align: left; font-weight: 700; color: var(--ink-2); border-bottom: 1px solid var(--rule); padding: 0.4rem 0.5rem; font-size: 0.86rem; }
 .tabel td { padding: 0.5rem; border-bottom: 1px solid var(--rule-2); vertical-align: top; font-size: 0.92rem; }
 .tabel td.kode { white-space: nowrap; font-size: 0.86rem; }
+/* T-10: jam dan selisihnya ("+5 menit", "masih berjalan") dibaca sebagai satu kesatuan; tidak dilipat per kata. */
+.tabel td.waktu .kode, .tabel td.waktu .sub { white-space: nowrap; }
 .sub { display: block; color: var(--ink-3); font-size: 0.8rem; margin-top: 0.1rem; }
 .nilai { color: #a42526; }
 .k-status { width: 13rem; }

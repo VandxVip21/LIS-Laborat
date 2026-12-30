@@ -36,12 +36,17 @@ let w: VueWrapper | null = null
 beforeEach(() => { flag.dashboard = false })
 afterEach(() => { w?.unmount(); w = null; document.body.innerHTML = '' })
 
-async function pasang() {
+async function pasang(path = '/lain') {
   const pinia = createPinia()
   setActivePinia(pinia)
   useSesi().pengguna = { id: 7, username: 'contoh', nama: 'Analis Contoh', peran: 'ANALIS', wajib_ganti_password: false, alasan_ganti_password: null }
-  const router = createRouter({ history: createMemoryHistory(), routes: [{ path: '/:p(.*)*', name: 'lain', component: { render: () => null } }] })
-  await router.push('/lain')
+  const kosong = { render: () => null }
+  const router = createRouter({ history: createMemoryHistory(), routes: [
+    { path: '/nilai-kritis', name: 'nilai-kritis', component: kosong },
+    { path: '/hasil', name: 'hasil', component: kosong },
+    { path: '/:p(.*)*', name: 'lain', component: kosong },
+  ] })
+  await router.push(path)
   await router.isReady()
   const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   w = mount(AppLayout, {
@@ -72,5 +77,24 @@ describe('lencana nilai kritis, flag kritis-wa menyala', () => {
     const wr = await pasang()
     expect(lencana(wr, 'hasil')).toEqual({ angka: '3', nada: 'kritis', judul: '1 nilai kritis terlambat, 2 koreksi belum disampaikan' })
     expect(lencana(wr, 'nilai-kritis')).toBeNull()
+  })
+})
+
+/** Chip "nilai kritis terlambat" di jalur notifikasi (T-01) mengikuti tempat lencananya. */
+const chipKritis = (wr: VueWrapper) => wr.findAllComponents(RouterLinkStub).find((l) => l.attributes('data-isi') === 'kritis_terlambat')
+
+describe('chip nilai kritis terlambat, flag kritis-wa menyala', () => {
+  it('flag dashboard menyala: mengarah ke Nilai kritis dan tidak diulang di halaman itu', async () => {
+    flag.dashboard = true
+    expect(chipKritis(await pasang())!.props('to')).toEqual({ name: 'nilai-kritis' })
+    w!.unmount(); w = null
+    expect(chipKritis(await pasang('/nilai-kritis'))).toBeUndefined()
+    w!.unmount(); w = null
+    // Hasil › Perlu diisi bukan lagi tujuannya: tetap tampil di sana.
+    expect(chipKritis(await pasang('/hasil?tahap=isi'))).toBeDefined()
+  })
+
+  it('flag dashboard mati: tetap ke Hasil › Perlu diisi seperti sebelumnya', async () => {
+    expect(chipKritis(await pasang())!.props('to')).toEqual({ name: 'hasil', query: { tahap: 'isi' } })
   })
 })

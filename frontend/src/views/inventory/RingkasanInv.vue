@@ -1,5 +1,6 @@
 <script setup lang="ts">
 import { computed, onMounted, ref } from 'vue'
+import { NButton } from 'naive-ui'
 import { get } from '@/api/client'
 import type { Dashboard } from '@/api/inventory'
 import { NAMA_JENIS_MUTASI } from '@/api/inventory'
@@ -25,6 +26,10 @@ const suhuKosong = computed(() => {
   return [...per.entries()]
 })
 const ed30 = computed(() => (d.value?.akan_kedaluwarsa ?? []).filter((x) => x.sisa_hari <= 30).length)
+/** T-08: ringkasan hanya memuat 5 pemakaian tertunda terbaru; daftar lengkap ada di tab Stok. */
+const TERTUNDA_DITAMPILKAN = 5
+const tertundaTerbaru = computed(() => [...(d.value?.pemakaian_tertunda ?? [])]
+  .sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at)).slice(0, TERTUNDA_DITAMPILKAN))
 </script>
 
 <template>
@@ -56,31 +61,37 @@ const ed30 = computed(() => (d.value?.akan_kedaluwarsa ?? []).filter((x) => x.si
       <section>
         <h2>Stok di bawah minimum</h2>
         <p v-if="!d.stok_menipis.length" class="kosong">Semua barang di atas stok minimum.</p>
-        <table v-else class="tabel">
-          <thead><tr><th>Barang</th><th class="angka">Tersedia</th><th class="angka">Minimum</th></tr></thead>
-          <tbody>
-            <tr v-for="b in d.stok_menipis" :key="b.barang_id">
-              <td>{{ b.nama }} <span class="kode redup">{{ b.kode }}</span></td>
-              <td class="angka"><span class="status" :class="Number(b.tersedia) ? 'waspada' : 'kritis'">{{ jumlah(b.tersedia) }} {{ b.satuan }}</span></td>
-              <td class="angka">{{ jumlah(b.minimum) }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="gulir">
+          <table class="tabel">
+            <thead><tr><th>Barang</th><th class="angka">Tersedia</th><th class="angka">Minimum</th></tr></thead>
+            <tbody>
+              <tr v-for="b in d.stok_menipis" :key="b.barang_id">
+                <td>{{ b.nama }} <span class="kode redup">{{ b.kode }}</span></td>
+                <td class="angka"><span class="status" :class="Number(b.tersedia) ? 'waspada' : 'kritis'">{{ jumlah(b.tersedia) }} {{ b.satuan }}</span></td>
+                <td class="angka">{{ jumlah(b.minimum) }}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
       <section>
         <h2>Mendekati kedaluwarsa (≤ 90 hari)</h2>
         <p v-if="!d.akan_kedaluwarsa.length" class="kosong">Tidak ada batch yang mendekati ED.</p>
-        <table v-else class="tabel">
-          <thead><tr><th>Barang / lot</th><th>Lokasi</th><th class="angka">Sisa</th><th>ED</th></tr></thead>
-          <tbody>
-            <tr v-for="b in d.akan_kedaluwarsa" :key="b.batch_id">
-              <td>{{ b.barang }} <span class="kode redup">{{ b.no_lot }}</span></td>
-              <td>{{ b.lokasi }}</td>
-              <td class="angka">{{ jumlah(b.qty) }} {{ b.satuan }}</td>
-              <td><span class="status" :class="nadaEd(b.sisa_hari)">{{ tanggal(b.tgl_expired) }} ({{ b.sisa_hari < 0 ? 'lewat' : `${b.sisa_hari} hari` }})</span></td>
-            </tr>
-          </tbody>
-        </table>
+        <div v-else class="gulir">
+          <table class="tabel">
+            <thead><tr><th>Barang / lot</th><th>Lokasi</th><th class="angka">Sisa</th><th>ED</th></tr></thead>
+            <tbody>
+              <tr v-for="b in d.akan_kedaluwarsa" :key="b.batch_id">
+                <td>{{ b.barang }} <span class="kode redup">{{ b.no_lot }}</span></td>
+                <td>{{ b.lokasi }}</td>
+                <td class="angka">{{ jumlah(b.qty) }} {{ b.satuan }}</td>
+                <!-- T-08: tanggal di chip; sisa hari boleh turun ke baris berikutnya bila kolom sempit. -->
+                <td><span class="status" :class="nadaEd(b.sisa_hari)">{{ tanggal(b.tgl_expired) }}</span>
+                  <span class="sisa-hari">({{ b.sisa_hari < 0 ? 'lewat' : `${b.sisa_hari} hari` }})</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
 
@@ -104,15 +115,22 @@ const ed30 = computed(() => (d.value?.akan_kedaluwarsa ?? []).filter((x) => x.si
         <h2>Pemakaian tertunda</h2>
         <p class="bantuan">Hasil tetap tersimpan. Stok dipotong otomatis saat penerimaan barang berikutnya, atau ditutup oleh opname.</p>
         <p v-if="!d.pemakaian_tertunda.length" class="kosong">Tidak ada pemakaian tertunda.</p>
-        <table v-else class="tabel">
-          <thead><tr><th>Waktu</th><th>Barang</th><th class="angka">Kurang</th><th>Jenis</th></tr></thead>
-          <tbody>
-            <tr v-for="t in d.pemakaian_tertunda" :key="t.id">
-              <td>{{ tanggalJam(t.created_at) }}</td><td>{{ t.barang }}</td>
-              <td class="angka">{{ jumlah(t.qty) }} {{ t.satuan }}</td><td>{{ NAMA_JENIS_MUTASI[t.jenis] ?? t.jenis }}</td>
-            </tr>
-          </tbody>
-        </table>
+        <template v-else>
+          <div class="gulir">
+            <table class="tabel">
+              <thead><tr><th>Waktu</th><th>Barang</th><th class="angka">Kurang</th><th>Jenis</th></tr></thead>
+              <tbody>
+                <tr v-for="t in tertundaTerbaru" :key="t.id">
+                  <td class="waktu">{{ tanggalJam(t.created_at) }}</td><td>{{ t.barang }}</td>
+                  <td class="angka">{{ jumlah(t.qty) }} {{ t.satuan }}</td><td>{{ NAMA_JENIS_MUTASI[t.jenis] ?? t.jenis }}</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+          <NButton v-if="d.pemakaian_tertunda.length > TERTUNDA_DITAMPILKAN" text type="primary" class="lihat-semua" @click="emit('buka', 'stok')">
+            Lihat semua ({{ d.pemakaian_tertunda.length }}) di Stok
+          </NButton>
+        </template>
       </section>
     </div>
 
@@ -135,7 +153,12 @@ button.kotak:hover { background: var(--rule-2); }
 .kotak.kritis strong { color: var(--critical); }
 .kotak.waspada { border-left-color: var(--warning); }
 .kotak.waspada strong { color: var(--warning-ink); }
-.dua-kolom { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.6rem; margin-bottom: 1.4rem; }
+/* T-08: dua kolom hanya bila masing-masing paling sedikit 22rem; di layar 1024 px kolom bertumpuk supaya tabel muat. */
+.dua-kolom { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 22rem), 1fr)); gap: 1.6rem; margin-bottom: 1.4rem; }
+.dua-kolom > section { min-width: 0; }
+.gulir { overflow-x: auto; position: relative; }
+.tabel .kode, .waktu, .sisa-hari { white-space: nowrap; }
+.lihat-semua { margin-top: 0.6rem; }
 .daftar { margin: 0; padding-left: 1.1rem; display: flex; flex-direction: column; gap: 0.3rem; }
 .sela { margin-top: 1.2rem !important; }
 </style>

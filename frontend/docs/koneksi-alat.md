@@ -355,13 +355,14 @@ dikompres lossless (oxipng).
 | 21 | `21-dibatalkan.png` | Tes dibatalkan lewat tombol Batalkan. |
 | 22 | `22-tes-lain-berjalan.png` | 409: tes lain sedang berjalan (pemberitahuan netral). |
 | 23 | `23-popup-hp.png` | Pop-up di jendela 390x844, tes berjalan. |
-| 24 | `24-alat-lab-sebelum-fitur.png` | Halaman Alat lab sebelum fitur ini (pembanding e2e flag mati). |
+| 24 | `24-alat-lab-sebelum-fitur.png` | Halaman Alat lab sebelum fitur ini. Pembanding e2e flag mati sampai audit tata letak 29-12-2026; sekarang arsip, diganti 31. |
 | 25 | `25-baris-baru-terhubung.png` | Baris yang baru tersambung: sorotan, penanda "Baru terhubung", toast. |
 | 26 | `26-keyboard-form.png` | Keyboard saja: fokus terlihat di pilihan jenis koneksi pada form. |
 | 27 | `27-keyboard-popup-fokus-judul.png` | Keyboard saja: pop-up dibuka dengan Enter, fokus di judul. |
 | 28 | `28-popup-hp-gagal-detail-teknis.png` | Jendela 390x844, hasil gagal digulir sampai Detail teknis dan tombol. |
 | 29 | `29-analis-gagal-tanpa-ubah.png` | ANALIS: hasil gagal tanpa Ubah pengaturan, Coba lagi tetap ada. |
 | 30 | `30-dokter-pk-lihat-saja.png` | DOKTER_PK hanya melihat (diambil ulang untuk uji hak akses). |
+| 31 | `31-alat-lab-flag-mati-tata-letak.png` | Pembanding e2e flag mati sejak audit tata letak 29-12-2026: sama dengan 24 ditambah tanda "menu masih bisa digulir" di bawah menu samping (T-02). |
 
 Rekaman di `frontend/docs/screenshots/_rekaman/` (diabaikan git, tidak ikut repo; dibuat dengan screencast Chrome
 dan `ffmpeg`):

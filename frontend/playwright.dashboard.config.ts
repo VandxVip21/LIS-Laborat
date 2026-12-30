@@ -11,7 +11,8 @@ import { defineConfig, type PlaywrightTestConfig } from '@playwright/test'
  * - 5198: mode development, flag dashboard menyala, kritis-wa mati (kritis-wa-mati.spec.ts). Server ini tanpa MSW;
  *   permintaan API diteruskan ke halaman mode mock 5197 dengan skenario yang sama (lis.ts, teruskanKeMock).
  * - 5199: mode development tanpa flag apa pun, seperti build biasa (flag-mati.spec.ts). Dashboard dan sidebar
- *   dibandingkan piksel dengan screenshot versi SEBELUM fitur ini (docs/screenshots/dashboard/23–24).
+ *   dibandingkan piksel dengan screenshot tanpa fitur ini (docs/screenshots/dashboard/25–26; sebelum audit tata letak
+ *   29-12-2026: 23–24).
  *
  * Tiap server diuji di 1440x900 dan 1024x768 (proyek `-1440` dan `-1024`).
  * Browser: Google Chrome yang terpasang (channel "chrome"). Ganti lewat PW_CHANNEL bila perlu.

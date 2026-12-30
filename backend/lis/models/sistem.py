@@ -1,6 +1,7 @@
 from datetime import date, datetime
 
-from sqlalchemy import BigInteger, Boolean, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text
+from sqlalchemy import (BigInteger, Boolean, Date, DateTime, ForeignKey, Index, Integer, SmallInteger, String, Text,
+                        text)
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
@@ -33,8 +34,15 @@ class User(Base):
     terkunci_sampai: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     password_diganti_at: Mapped[datetime] = waktu_sekarang()
     aktif_sejak: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))  # diaktifkan lagi oleh admin
+    # 62xxxxxxxxxx (lis/core/telepon.py), hanya akun DOKTER_PK, unik antar akun (migrasi 0013).
+    # Dibaca service WhatsApp; NULL = tidak bisa dikirimi WA.
+    no_wa: Mapped[str | None] = mapped_column(String(20))
 
     role: Mapped[Role] = relationship(lazy="joined")
+
+    __table_args__ = (
+        Index("uq_users_no_wa", "no_wa", unique=True, postgresql_where=text("no_wa IS NOT NULL")),
+    )
 
     @property
     def peran(self) -> str:

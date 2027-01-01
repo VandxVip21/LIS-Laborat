@@ -5,11 +5,12 @@ import { Volume2, VolumeX } from 'lucide-vue-next'
 import { useAlarmSound } from '@/hooks/useAlarmSound'
 
 /**
- * Browser memblokir suara sampai pengguna menekan sesuatu. Setelah login analis melihat banner ini;
- * bila ditunda, banner mengecil menjadi peringatan kecil yang tetap terlihat di atas halaman.
+ * Browser memblokir suara sampai pengguna menekan sesuatu. Setelah login analis melihat banner ini.
+ * Bila ditunda ("Nanti"), banner hilang dan pengingatnya menjadi chip di jalur notifikasi global (AlarmProvider,
+ * audit tata letak T-01), supaya tidak menambah baris banner sendiri.
  */
+const ditunda = defineModel<boolean>('ditunda', { default: false })
 const { aktif, didukung, aktifkan } = useAlarmSound()
-const ditunda = ref(false)
 const ditolak = ref(false)
 
 async function klik() {
@@ -35,11 +36,6 @@ async function klik() {
         <NButton quaternary @click="ditunda = true">Nanti</NButton>
       </div>
     </section>
-    <button v-else type="button" class="kecil" :disabled="!didukung" @click="klik">
-      <VolumeX :size="16" aria-hidden="true" />
-      <span>Suara alarm nilai kritis belum aktif.</span>
-      <strong v-if="didukung">Aktifkan</strong>
-    </button>
   </template>
 </template>
 
@@ -54,11 +50,4 @@ async function klik() {
 .teks p { margin: 0.15rem 0 0; color: var(--ink-2); font-size: 0.9rem; }
 .ditolak { color: var(--critical) !important; font-weight: 700; }
 .aksi { display: flex; gap: 0.4rem; flex: none; }
-.kecil {
-  display: inline-flex; align-items: center; gap: 0.45rem; padding: 0.3rem 0.7rem; min-height: 32px;
-  background: var(--warning-bg); color: var(--warning-ink); border: 1px solid #f1d38a; border-radius: 4px;
-  font: inherit; font-size: 0.86rem; cursor: pointer;
-}
-.kecil strong { text-decoration: underline; }
-.kecil:hover { border-color: var(--warning); }
 </style>

@@ -45,6 +45,20 @@ export function tanggalSerahTerima(sekarang: Date): [string, string] {
   return [iso(new Date(sekarang.getTime() - 86_400_000)), iso(sekarang)]
 }
 
+const tanggalWib = (iso: string) => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Jakarta' }).format(new Date(iso))
+
+/**
+ * Jumlah pasien dengan order bertanggal `kemarin` (YYYY-MM-DD, WIB) yang belum selesai dan tidak batal.
+ * Pasien dikenali dari No. RM (tanpa spasi di tepi). Order tanpa No. RM tidak bisa dipastikan pasiennya,
+ * jadi dihitung satu per satu menurut id order.
+ */
+export function belumSelesaiKemarin(data: OrderRingkas[], kemarin: string): number {
+  const pasien = data
+    .filter((o) => !SELESAI.includes(o.status) && tanggalWib(o.tgl_order) === kemarin)
+    .map((o) => (o.no_rm ?? '').trim() ? `rm:${o.no_rm.trim()}` : `order:${o.id}`)
+  return new Set(pasien).size
+}
+
 /** "25 menit" atau "2 j 5 m" sejak order dibuat. */
 export function lamaMenunggu(tglOrder: string, sekarang: Date): string {
   const m = Math.max(0, Math.floor((sekarang.getTime() - new Date(tglOrder).getTime()) / 60_000))

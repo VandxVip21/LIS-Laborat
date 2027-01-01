@@ -1,3 +1,4 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import { GalatApi } from '@/api/client'
 import type { Decision, DoctorReply } from '@/api/types'

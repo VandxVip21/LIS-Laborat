@@ -16,7 +16,7 @@ async def test_masuk_berhasil_set_cookie(client):
     saya = await client.get("/auth/saya")
     assert saya.status_code == 200
     assert saya.json() == {"id": 1, "username": "u_analis", "nama": "Pengguna ANALIS", "peran": "ANALIS",
-                           "wajib_ganti_password": False, "alasan_ganti_password": None}
+                           "wajib_ganti_password": False, "alasan_ganti_password": None, "no_wa": None}
 
 
 async def test_password_salah_401(client):

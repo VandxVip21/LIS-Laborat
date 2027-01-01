@@ -1,6 +1,7 @@
+// @vitest-environment node
 import { describe, expect, it } from 'vitest'
 import type { OrderRingkas } from '@/api/tipe'
-import { kelompokkan, lamaMenunggu, tanggalSerahTerima } from './serahTerima'
+import { belumSelesaiKemarin, kelompokkan, lamaMenunggu, tanggalSerahTerima } from './serahTerima'
 
 let urut = 0
 function order(status: string, ubah: Partial<OrderRingkas> = {}): OrderRingkas {
@@ -19,6 +20,47 @@ describe('tanggalSerahTerima', () => {
   })
   it('melewati pergantian bulan dan tahun', () => {
     expect(tanggalSerahTerima(new Date('2027-01-01T03:00:00Z'))).toEqual(['2026-12-31', '2027-01-01'])
+  })
+})
+
+describe('belumSelesaiKemarin', () => {
+  const KEMARIN = '2026-12-19'
+  const jamKemarin = { tgl_order: '2026-12-19T02:00:00Z' }
+
+  it('order kemarin (WIB) yang belum selesai dan tidak batal, order yang sama terbawa dua kali dihitung sekali', () => {
+    const kemarin = order('PROSES', { tgl_order: '2026-12-18T18:00:00Z' }) // 19 Des 01.00 WIB
+    const data = [
+      kemarin, kemarin, order('ORDER', { tgl_order: '2026-12-19T10:00:00Z' }),
+      order('SELESAI', jamKemarin), order('BATAL', jamKemarin),
+      order('ORDER', { tgl_order: '2026-12-19T17:30:00Z' }), // 20 Des 00.30 WIB: hari ini
+    ]
+    expect(belumSelesaiKemarin(data, KEMARIN)).toBe(2)
+  })
+  it('menghitung pasien, bukan order: dua order kemarin dengan No. RM yang sama dihitung satu', () => {
+    const data = [
+      order('PROSES', { ...jamKemarin, no_rm: '000123' }), order('ORDER', { ...jamKemarin, no_rm: '000123' }),
+      order('DITERIMA', { ...jamKemarin, no_rm: '000456' }),
+    ]
+    expect(belumSelesaiKemarin(data, KEMARIN)).toBe(2)
+  })
+  it('No. RM dibandingkan tanpa spasi di tepi', () => {
+    const data = [order('PROSES', { ...jamKemarin, no_rm: '000123' }), order('ORDER', { ...jamKemarin, no_rm: ' 000123 ' })]
+    expect(belumSelesaiKemarin(data, KEMARIN)).toBe(1)
+  })
+  it('pasien yang order kemarinnya sudah selesai tidak dihitung walau punya order lain hari ini', () => {
+    const data = [
+      order('SELESAI', { ...jamKemarin, no_rm: '000123' }),
+      order('ORDER', { tgl_order: '2026-12-20T02:00:00Z', no_rm: '000123' }),
+    ]
+    expect(belumSelesaiKemarin(data, KEMARIN)).toBe(0)
+  })
+  it('order tanpa No. RM dihitung satu per satu, tidak digabung satu sama lain', () => {
+    const tanpaRm = { ...order('PROSES', jamKemarin), no_rm: undefined } as unknown as OrderRingkas
+    const data = [
+      order('PROSES', { ...jamKemarin, no_rm: '' }), order('ORDER', { ...jamKemarin, no_rm: '   ' }), tanpaRm, tanpaRm,
+      order('DITERIMA', { ...jamKemarin, no_rm: '000123' }),
+    ]
+    expect(belumSelesaiKemarin(data, KEMARIN)).toBe(4)
   })
 })
 

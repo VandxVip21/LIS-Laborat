@@ -141,20 +141,23 @@ async function simpanForm() {
         <p v-if="galat" class="galat" role="alert">{{ galat }}</p>
         <GrafikLeveyJennings v-if="titik.length" :titik="titik" :satuan="satuan[dipilih.test_id]" />
         <p v-else class="redup">Belum ada hasil QC untuk bahan ini.</p>
-        <table v-if="riwayat.length" class="tabel">
-          <thead><tr><th>Waktu</th><th class="kanan">Nilai</th><th class="kanan">z</th><th>Status</th><th>Tindakan</th><th>Oleh</th><th></th></tr></thead>
-          <tbody>
-            <tr v-for="q in riwayat.slice(0, 15)" :key="q.id">
-              <td>{{ tanggalJam(q.waktu) }}</td>
-              <td class="kanan">{{ Number(q.nilai) }}</td>
-              <td class="kanan">{{ Number(q.z_score).toFixed(2) }}</td>
-              <td><span class="status" :class="q.status">{{ NAMA[q.status] }}{{ q.aturan_westgard ? ` ${q.aturan_westgard}` : '' }}</span></td>
-              <td>{{ q.tindakan ?? '' }}</td>
-              <td>{{ q.user_nama }}</td>
-              <td><NButton v-if="q.status === 'DITOLAK'" size="tiny" quaternary @click="lihatTerdampak(q)">Hasil pasien</NButton></td>
-            </tr>
-          </tbody>
-        </table>
+        <!-- T-07: tabel riwayat bergulir di dalam panelnya sendiri, tidak mendorong halaman melebar. -->
+        <div v-if="riwayat.length" class="gulir">
+          <table class="tabel">
+            <thead><tr><th>Waktu</th><th class="kanan">Nilai</th><th class="kanan">z</th><th>Status</th><th>Tindakan</th><th>Oleh</th><th></th></tr></thead>
+            <tbody>
+              <tr v-for="q in riwayat.slice(0, 15)" :key="q.id">
+                <td class="satu-baris">{{ tanggalJam(q.waktu) }}</td>
+                <td class="kanan">{{ Number(q.nilai) }}</td>
+                <td class="kanan">{{ Number(q.z_score).toFixed(2) }}</td>
+                <td><span class="status satu-baris" :class="q.status">{{ NAMA[q.status] }}{{ q.aturan_westgard ? ` ${q.aturan_westgard}` : '' }}</span></td>
+                <td>{{ q.tindakan ?? '' }}</td>
+                <td class="oleh">{{ q.user_nama }}</td>
+                <td><NButton v-if="q.status === 'DITOLAK'" size="tiny" quaternary @click="lihatTerdampak(q)">Hasil pasien</NButton></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
       </section>
     </div>
     <NModal :show="!!terdampak" preset="card" title="Hasil pasien yang perlu ditinjau" style="width: min(760px, 96vw)"
@@ -195,7 +198,12 @@ async function simpanForm() {
 </template>
 
 <style scoped>
-.tata { display: grid; grid-template-columns: 280px 1fr; gap: 1rem; align-items: start; }
+/* T-07: minmax(0, 1fr) supaya kolom rinci boleh lebih sempit dari isi tabelnya (1fr = minmax(auto, 1fr) ikut melebar). */
+.tata { display: grid; grid-template-columns: 280px minmax(0, 1fr); gap: 1rem; align-items: start; }
+.gulir { overflow-x: auto; position: relative; margin-top: 1rem; }
+.gulir .tabel { margin-top: 0; }
+.satu-baris { white-space: nowrap; }
+.oleh { min-width: 9rem; }
 .panel { padding: 1rem; }
 .judul { display: flex; justify-content: space-between; align-items: center; gap: 0.5rem; margin-bottom: 0.6rem; }
 .judul h2 { font-size: 1.05rem; margin: 0; }
@@ -217,5 +225,12 @@ async function simpanForm() {
 .kanan { text-align: right !important; font-variant-numeric: tabular-nums; }
 .galat { color: var(--critical); }
 .tombol { display: flex; justify-content: flex-end; gap: 0.5rem; }
-@media (max-width: 900px) { .tata { grid-template-columns: 1fr; } }
+/* T-07: di bawah 1100 px panel rinci terlalu sempit untuk tabel riwayat (tombol "Hasil pasien" tersembunyi di balik gulir).
+   Panel ditumpuk; daftar bahan kontrol menjadi kisi supaya tidak memanjang ke bawah. */
+@media (max-width: 1100px) {
+  .tata { grid-template-columns: minmax(0, 1fr); }
+  .daftar-material { display: grid; grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr)); gap: 0.4rem; }
+  .daftar-material > .judul, .daftar-material > p { grid-column: 1 / -1; }
+  .daftar-material .material { margin-bottom: 0; }
+}
 </style>

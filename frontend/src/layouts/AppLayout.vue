@@ -1,14 +1,22 @@
 <script setup lang="ts">
-import { computed, onBeforeUnmount, onMounted, ref, watch } from 'vue'
+import { computed, nextTick, onBeforeUnmount, onMounted, provide, ref, watch } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import { KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, TestTubes } from 'lucide-vue-next'
+import { ChevronDown, KeyRound, LogOut, PanelLeftClose, PanelLeftOpen, TestTubes } from 'lucide-vue-next'
+import { useQuery } from '@tanstack/vue-query'
 import { useSesi } from '@/stores/sesi'
 import { get } from '@/api/client'
+import { instrumentApi, statusDari } from '@/api/instruments'
 import type { Peringatan } from '@/api/tipe'
 import type { PeringatanInventory } from '@/api/inventory'
 import { menuUntuk } from '@/router/menu'
 import { NAMA_PERAN } from '@/lib/peran'
 import AlarmProvider from '@/features/critical/AlarmProvider.vue'
+import { FITUR_KRITIS_WA } from '@/features/critical/flag'
+import { FITUR_DASHBOARD_BARU } from '@/features/dashboard/flag'
+import { sembunyikanDiBanner, type IsiBanner } from '@/features/dashboard/sinyal'
+import { KUNCI_STATUS_ALAT } from '@/features/koneksi-alat/useStatusAlat'
+import JalurNotifikasi from './JalurNotifikasi.vue'
+import { diHalamanTujuan, KUNCI_NOTIFIKASI_ALARM, urutkan, type ButirNotifikasi } from './jalurNotifikasi'
 
 const sesi = useSesi()
 const router = useRouter()
@@ -36,13 +44,48 @@ watch([peran, () => rute.fullPath], ([v]) => { if (v) muatPeringatan() }, { imme
 onMounted(() => { jedaPeringatan = setInterval(muatPeringatan, 60_000) })
 onBeforeUnmount(() => clearInterval(jedaPeringatan))
 
-const adaPeringatan = computed(() => {
+// Keputusan 5 (24-12-2026): dengan flag dashboard dan menu "Nilai kritis" (kritis-wa), kritis terlambat pindah ke sana
+// (lencana dan, sejak T-01, tujuan chip-nya).
+const KRITIS_PINDAH = FITUR_DASHBOARD_BARU && FITUR_KRITIS_WA
+
+// Jalur notifikasi satu baris (audit tata letak T-01, 29-12-2026): chip dari AlarmProvider (lewat provide) dan dari
+// /hasil/peringatan di sini. Kalimat lengkap = teks banner lama apa adanya. Butir tampil bila ada isinya, kecuali
+// (1) di Dashboard baru yang sudah menampilkannya (flag mati: selalu tampil) dan (2) di halaman tujuannya sendiri.
+const dariAlarm = ref<ButirNotifikasi[]>([])
+provide(KUNCI_NOTIFIKASI_ALARM, dariAlarm)
+const tampilDiBanner = (isi: IsiBanner) => !!peringatan.value?.[isi] && !sembunyikanDiBanner(isi, rute.name)
+const butirPeringatan = computed<ButirNotifikasi[]>(() => {
   const p = peringatan.value
-  return !!p && !!(p.kritis_terlambat || p.revisi_belum_disampaikan || p.layanan_alat_mati || p.pesan_alat_perlu_tindakan)
+  if (!p) return []
+  const semua: ButirNotifikasi[] = [
+    { kunci: 'kritis_terlambat', isi: 'kritis_terlambat', nada: 'kritis', ringkas: `Nilai kritis terlambat (${p.kritis_terlambat})`,
+      kalimat: `${p.kritis_terlambat} nilai kritis belum dilaporkan lebih dari ${p.batas_menit} menit`,
+      ke: KRITIS_PINDAH ? { name: 'nilai-kritis' } : { name: 'hasil', query: { tahap: 'isi' } } },
+    { kunci: 'revisi_belum_disampaikan', isi: 'revisi_belum_disampaikan', nada: 'waspada',
+      ringkas: `Koreksi belum disampaikan (${p.revisi_belum_disampaikan})`,
+      kalimat: `${p.revisi_belum_disampaikan} koreksi hasil belum disampaikan ke pengirim`, ke: { name: 'hasil', query: { tahap: 'revisi' } } },
+    { kunci: 'layanan_alat_mati', isi: 'layanan_alat_mati', nada: 'kritis', ringkas: 'Layanan alat mati',
+      kalimat: 'Layanan alat tidak berjalan: hasil dari analyzer tidak masuk ke LIS', ke: { name: 'alat' } },
+    { kunci: 'pesan_alat_perlu_tindakan', isi: 'pesan_alat_perlu_tindakan', nada: 'waspada',
+      ringkas: `Pesan alat perlu tindakan (${p.pesan_alat_perlu_tindakan})`,
+      kalimat: `${p.pesan_alat_perlu_tindakan} pesan dari alat perlu ditindaklanjuti`, ke: { name: 'alat' } },
+  ]
+  return semua.filter((b) => tampilDiBanner(b.isi!))
 })
+const butirJalur = computed(() => urutkan([...dariAlarm.value, ...butirPeringatan.value]).filter((b) => !diHalamanTujuan(b.ke, rute)))
+
+// Flag dashboard baru: titik Alat lab juga untuk alat aktif yang terputus, dibaca dengan aturan halaman Alat lab
+// (statusDari). Kunci query sama dengan halaman itu, jadi di sana tidak ada permintaan ganda. Flag mati: tidak dimuat.
+const pantauAlat = computed(() => FITUR_DASHBOARD_BARU && lab.value)
+const qAlat = useQuery({
+  queryKey: KUNCI_STATUS_ALAT, queryFn: () => instrumentApi.status(true), enabled: pantauAlat, refetchInterval: 60_000, retry: 1,
+})
+const alatTerputus = computed(() => (pantauAlat.value
+  ? (qAlat.data.value ?? []).filter((a) => a.aktif && statusDari(a).status === 'offline').length
+  : 0))
 
 interface Lencana { jumlah: number; nada: 'kritis' | 'waspada'; judul: string }
-/** Angka di samping menu: pekerjaan yang menunggu di halaman itu. */
+/** Angka di samping menu: pekerjaan yang menunggu di halaman itu. Satu angka tidak pernah tampil di dua menu. */
 const lencana = computed<Record<string, Lencana | undefined>>(() => {
   const p = peringatan.value
   const i = inv.value
@@ -54,21 +97,50 @@ const lencana = computed<Record<string, Lencana | undefined>>(() => {
       + `${i.suhu_belum_diisi} log suhu belum diisi, ${i.pemakaian_tertunda} pemakaian tertunda`,
   } : undefined
   if (!p) return { inventory }
-  const hasil = p.kritis_terlambat + p.revisi_belum_disampaikan
+  const kritisDiHasil = KRITIS_PINDAH ? 0 : p.kritis_terlambat
+  const hasil = kritisDiHasil + p.revisi_belum_disampaikan
+  const putus = alatTerputus.value
+  const pesan = p.pesan_alat_perlu_tindakan
   return {
     inventory,
     hasil: hasil ? {
       jumlah: hasil,
-      nada: p.kritis_terlambat ? 'kritis' : 'waspada',
-      judul: `${p.kritis_terlambat} nilai kritis terlambat, ${p.revisi_belum_disampaikan} koreksi belum disampaikan`,
+      nada: kritisDiHasil ? 'kritis' : 'waspada',
+      judul: KRITIS_PINDAH
+        ? `${p.revisi_belum_disampaikan} koreksi belum disampaikan`
+        : `${p.kritis_terlambat} nilai kritis terlambat, ${p.revisi_belum_disampaikan} koreksi belum disampaikan`,
     } : undefined,
-    alat: p.layanan_alat_mati || p.pesan_alat_perlu_tindakan ? {
-      jumlah: p.pesan_alat_perlu_tindakan,
-      nada: p.layanan_alat_mati ? 'kritis' : 'waspada',
-      judul: p.layanan_alat_mati ? 'Layanan alat tidak berjalan' : `${p.pesan_alat_perlu_tindakan} pesan alat perlu tindakan`,
+    'nilai-kritis': KRITIS_PINDAH && p.kritis_terlambat ? {
+      jumlah: p.kritis_terlambat, nada: 'kritis', judul: `${p.kritis_terlambat} nilai kritis terlambat dilaporkan`,
+    } : undefined,
+    alat: p.layanan_alat_mati || pesan || putus ? {
+      jumlah: pesan,
+      nada: p.layanan_alat_mati || putus ? 'kritis' : 'waspada',
+      judul: p.layanan_alat_mati
+        ? 'Layanan alat tidak berjalan'
+        : [putus ? `${putus} alat terputus` : '', pesan ? `${pesan} pesan alat perlu tindakan` : ''].filter(Boolean).join(', '),
     } : undefined,
   }
 })
+
+// Tanda "menu masih berlanjut di bawah" (audit tata letak T-02): tampil hanya bila menu bisa digulir ke bawah.
+const nav = ref<HTMLElement | null>(null)
+const lanjutBawah = ref(false)
+function periksaGulirMenu() {
+  const n = nav.value
+  lanjutBawah.value = !!n && n.scrollTop + n.clientHeight < n.scrollHeight - 2
+}
+let pengamatMenu: ResizeObserver | undefined
+onMounted(() => {
+  periksaGulirMenu()
+  if (typeof ResizeObserver !== 'undefined' && nav.value) {
+    pengamatMenu = new ResizeObserver(periksaGulirMenu)
+    pengamatMenu.observe(nav.value)
+  }
+})
+onBeforeUnmount(() => pengamatMenu?.disconnect())
+// Menu berubah (peran dimuat, lencana muncul): tinggi isi berubah tanpa mengubah ukuran nav.
+watch([grup, lencana], () => nextTick(periksaGulirMenu), { deep: true })
 
 // Menu ringkas (hanya ikon) di layar lebar; pilihan disimpan per peramban.
 const KUNCI_RINGKAS = 'lis.menu.ringkas'
@@ -101,23 +173,27 @@ async function keluar() {
         </button>
       </div>
 
-      <nav aria-label="Menu utama">
-        <section v-for="g in grup" :key="g.kelompok" class="grup" :aria-labelledby="`grup-${g.kelompok}`">
-          <h2 :id="`grup-${g.kelompok}`" class="judul-grup">{{ g.judul }}</h2>
-          <RouterLink v-for="m in g.item" :key="m.nama" :to="{ name: m.nama }" class="tautan"
-            :title="`${m.label}: ${m.keterangan}`">
-            <component :is="m.ikon" class="ikon" :size="20" :stroke-width="1.75" aria-hidden="true" />
-            <span class="teks">
-              <span class="label">{{ m.label }}</span>
-              <span class="ket">{{ m.keterangan }}</span>
-            </span>
-            <span v-if="lencana[m.nama]" class="lencana" :class="[lencana[m.nama]!.nada, { titik: !lencana[m.nama]!.jumlah }]" :title="lencana[m.nama]!.judul">
-              <template v-if="lencana[m.nama]!.jumlah">{{ lencana[m.nama]!.jumlah > 99 ? '99+' : lencana[m.nama]!.jumlah }}</template>
-              <span class="sr">{{ lencana[m.nama]!.judul }}</span>
-            </span>
-          </RouterLink>
-        </section>
-      </nav>
+      <div class="wadah-menu">
+        <nav ref="nav" aria-label="Menu utama" @scroll.passive="periksaGulirMenu">
+          <section v-for="g in grup" :key="g.kelompok" class="grup" :aria-labelledby="`grup-${g.kelompok}`">
+            <h2 :id="`grup-${g.kelompok}`" class="judul-grup">{{ g.judul }}</h2>
+            <RouterLink v-for="m in g.item" :key="m.nama" :to="{ name: m.nama }" class="tautan"
+              :title="`${m.label}: ${m.keterangan}`">
+              <component :is="m.ikon" class="ikon" :size="20" :stroke-width="1.75" aria-hidden="true" />
+              <span class="teks">
+                <span class="label">{{ m.label }}</span>
+                <span class="ket">{{ m.keterangan }}</span>
+              </span>
+              <span v-if="lencana[m.nama]" class="lencana" :class="[lencana[m.nama]!.nada, { titik: !lencana[m.nama]!.jumlah }]" :title="lencana[m.nama]!.judul">
+                <template v-if="lencana[m.nama]!.jumlah">{{ lencana[m.nama]!.jumlah > 99 ? '99+' : lencana[m.nama]!.jumlah }}</template>
+                <span class="sr">{{ lencana[m.nama]!.judul }}</span>
+              </span>
+            </RouterLink>
+          </section>
+        </nav>
+        <!-- Tanda bahwa menu masih berlanjut di bawah (T-02). Menu tetap bisa digulir dan dicapai dengan Tab. -->
+        <div v-if="lanjutBawah" class="lanjut-menu" aria-hidden="true"><ChevronDown :size="16" /></div>
+      </div>
 
       <div class="akun">
         <div class="siapa">
@@ -140,20 +216,7 @@ async function keluar() {
 
     <main class="isi">
       <AlarmProvider />
-      <div v-if="adaPeringatan && peringatan" class="eskalasi" role="alert">
-        <RouterLink v-if="peringatan.kritis_terlambat" :to="{ name: 'hasil', query: { tahap: 'isi' } }" class="butir kritis">
-          {{ peringatan.kritis_terlambat }} nilai kritis belum dilaporkan lebih dari {{ peringatan.batas_menit }} menit
-        </RouterLink>
-        <RouterLink v-if="peringatan.revisi_belum_disampaikan" :to="{ name: 'hasil', query: { tahap: 'revisi' } }" class="butir revisi">
-          {{ peringatan.revisi_belum_disampaikan }} koreksi hasil belum disampaikan ke pengirim
-        </RouterLink>
-        <RouterLink v-if="peringatan.layanan_alat_mati" :to="{ name: 'alat' }" class="butir kritis">
-          Layanan alat tidak berjalan: hasil dari analyzer tidak masuk ke LIS
-        </RouterLink>
-        <RouterLink v-if="peringatan.pesan_alat_perlu_tindakan" :to="{ name: 'alat' }" class="butir revisi">
-          {{ peringatan.pesan_alat_perlu_tindakan }} pesan dari alat perlu ditindaklanjuti
-        </RouterLink>
-      </div>
+      <JalurNotifikasi :butir="butirJalur" />
       <slot />
     </main>
   </div>
@@ -185,7 +248,18 @@ async function keluar() {
 }
 .ikon-tombol:hover { background: rgba(255, 255, 255, 0.08); color: #fff; }
 
-nav { display: flex; flex-direction: column; gap: 0.8rem; flex: 1; overflow-y: auto; overflow-x: hidden; padding-right: 2px; }
+.wadah-menu { position: relative; flex: 1; min-height: 0; display: flex; flex-direction: column; }
+nav {
+  display: flex; flex-direction: column; gap: 0.8rem; flex: 1; overflow-y: auto; overflow-x: hidden; padding-right: 2px;
+  /* Tautan yang difokus dengan Tab tidak berhenti di bawah tanda gulir. */
+  scroll-padding-bottom: 28px;
+}
+/* Gradasi + panah di tepi bawah menu selama masih ada menu di bawahnya (T-02). Tidak bisa diklik: menu di
+   bawahnya tetap bisa diklik dan digulir. */
+.lanjut-menu {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 28px; display: grid; place-items: end center; padding-bottom: 2px;
+  background: linear-gradient(to bottom, rgba(29, 43, 42, 0), var(--ink) 80%); color: #9fb0ad; pointer-events: none;
+}
 .grup { display: flex; flex-direction: column; gap: 2px; }
 .judul-grup { font-size: 0.74rem; font-weight: 700; color: #8fa3a0; padding: 0 0.65rem 0.2rem; letter-spacing: 0.01em; }
 
@@ -247,16 +321,22 @@ nav { display: flex; flex-direction: column; gap: 0.8rem; flex: 1; overflow-y: a
   .tautan { min-height: 40px; padding-block: 0.4rem; }
   nav { gap: 0.55rem; }
 }
+/* Layar setinggi 768 px dengan semua menu fitur baru (T-02): tautan dan jarak antargrup dirapatkan supaya menu
+   berlencana (Inventory) tetap terlihat tanpa menggulir. Sisanya (Administrasi) ditandai lanjut-menu. */
+@media (max-height: 800px) {
+  .samping { padding-top: 0.7rem; gap: 0.3rem; }
+  .kepala { padding-bottom: 0.4rem; }
+  .tautan { min-height: 36px; padding-block: 0.3rem; }
+  nav { gap: 0.4rem; }
+  .judul-grup { padding-bottom: 0.1rem; }
+}
 
 .isi { padding: 1.5rem 2rem 3rem; min-width: 0; }
-.eskalasi { display: flex; flex-wrap: wrap; gap: 0.5rem; margin: -0.5rem 0 1rem; }
-.butir { padding: 0.45rem 0.8rem; border-radius: 4px; font-weight: 700; text-decoration: none; border-left: 4px solid; }
-.butir.kritis { background: var(--critical-bg); color: var(--critical); border-color: var(--critical); }
-.butir.revisi { background: var(--warning-bg); color: var(--warning-ink); border-color: var(--warning); }
 
-/* Halaman yang dicetak langsung (mis. Laporan): hanya isi, tanpa menu dan banner. */
+/* Halaman yang dicetak langsung (mis. Laporan): hanya isi, tanpa menu dan banner (jalur notifikasi menyembunyikan
+   dirinya sendiri saat dicetak). */
 @media print {
   .kerangka { display: block; min-width: 0; }
-  .samping, .eskalasi { display: none !important; }
+  .samping { display: none !important; }
 }
 </style>

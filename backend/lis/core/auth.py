@@ -45,7 +45,7 @@ async def pengguna_dari(db: AsyncSession, user: User):
     from lis.schemas.auth import Pengguna
 
     return Pengguna(id=user.id, username=user.username, nama=user.nama, peran=user.peran,
-                    wajib_ganti_password=user.wajib_ganti_password,
+                    wajib_ganti_password=user.wajib_ganti_password, no_wa=user.no_wa,
                     alasan_ganti_password=(("KEDALUWARSA" if await password_kedaluwarsa(db, user) else "AWAL")
                                            if user.wajib_ganti_password else None))
 

@@ -187,6 +187,8 @@ class UserBuat(BaseModel):
     peran: Peran
     password: str = Field(min_length=8, max_length=128)
     no_sip: str | None = None
+    # Bentuk bebas (08xx, +62xx, 62xx, berspasi/berstrip); dinormalkan ke 62xx di endpoint (lis/core/telepon.py).
+    no_wa: str | None = None
 
 
 class UserUbah(BaseModel):
@@ -194,15 +196,18 @@ class UserUbah(BaseModel):
     peran: Peran | None = None
     aktif: bool | None = None
     no_sip: str | None = None
+    no_wa: str | None = None  # tidak dikirim = tetap; "" atau null = dikosongkan
     password: str | None = Field(None, min_length=8, max_length=128)
 
 
 class UserBaca(_Baca):
+    """Hanya untuk ADMIN (GET/POST/PUT /users), jadi no_wa dikirim lengkap."""
     id: int
     username: str
     nama: str
     peran: str
     no_sip: str | None
+    no_wa: str | None
     aktif: bool
     wajib_ganti_password: bool
     terakhir_login: datetime | None

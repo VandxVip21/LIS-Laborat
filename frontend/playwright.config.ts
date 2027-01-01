@@ -2,13 +2,18 @@ import { defineConfig } from '@playwright/test'
 
 // Uji ujung ke ujung: backend melayani frontend/dist di satu origin, sama seperti produksi.
 // Jalankan `npm run build` dulu. Database lis_test dikosongkan dan diisi ulang setiap kali.
+//
+// PENGECUALIAN PENGAMAN BACKEND: hanya config ini yang SENGAJA memakai backend asli (port 8010, database lis_test).
+// Spec-nya (e2e/alur-lengkap.spec.ts) memakai `test` bawaan Playwright, tanpa e2e/pengaman-backend.ts.
+// Config lain (kritis-wa, koneksi-alat, dashboard) berjalan tanpa backend; permintaan ke backend menggagalkan test.
 const PORT = 8010
 const DB = process.env.E2E_DATABASE_URL ?? 'postgresql+asyncpg://lis:devpass@127.0.0.1:5434/lis_test'
 
 export default defineConfig({
   testDir: './e2e',
-  // e2e/kritis-wa/ berjalan tanpa backend lewat playwright.kritis-wa.config.ts (`npm run test:e2e`).
-  testIgnore: 'kritis-wa/**',
+  // Folder fitur berjalan tanpa backend lewat config masing-masing: `npm run test:e2e` (kritis-wa),
+  // `npm run test:e2e:koneksi-alat`, `npm run test:e2e:dashboard`.
+  testIgnore: ['kritis-wa/**', 'koneksi-alat/**', 'dashboard/**'],
   timeout: 300_000,
   expect: { timeout: 10_000 },
   workers: 1,

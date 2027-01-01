@@ -55,10 +55,10 @@ const kolom: DataTableColumns<OrderRingkas> = [
       <p>Cari order per tanggal, atau ketik no. lab, no. RM, atau nama untuk mencari di semua tanggal.</p>
     </header>
     <div class="filter">
-      <NInput v-model:value="q" placeholder="No. lab, No. RM, atau nama" clearable style="width: 280px" />
-      <NDatePicker v-model:value="tgl" type="date" format="dd-MM-yyyy" :disabled="!!q.trim()" style="width: 160px" />
-      <NSelect v-model:value="status" :options="opsiStatus" placeholder="Semua status" clearable style="width: 190px" />
-      <NSelect v-model:value="prioritas" :options="[{ label: 'CITO', value: 'CITO' }, { label: 'Rutin', value: 'RUTIN' }]" placeholder="Semua prioritas" clearable style="width: 170px" />
+      <NInput v-model:value="q" placeholder="No. lab, No. RM, atau nama" clearable class="f-cari" />
+      <NDatePicker v-model:value="tgl" type="date" format="dd-MM-yyyy" :disabled="!!q.trim()" class="f-tanggal" />
+      <NSelect v-model:value="status" :options="opsiStatus" placeholder="Semua status" clearable class="f-status" />
+      <NSelect v-model:value="prioritas" :options="[{ label: 'CITO', value: 'CITO' }, { label: 'Rutin', value: 'RUTIN' }]" placeholder="Semua prioritas" clearable class="f-prioritas" />
     </div>
     <section class="panel">
       <NDataTable :columns="kolom" :data="data" :loading="memuat" size="small" :row-key="(r: OrderRingkas) => r.id"
@@ -70,6 +70,13 @@ const kolom: DataTableColumns<OrderRingkas> = [
 
 <style scoped>
 .filter { display: flex; gap: 0.6rem; flex-wrap: wrap; margin-bottom: 0.9rem; }
+/* T-12: baris dipatah berdasarkan basis yang kecil (muat di 1024 px), lalu tiap filter melebar sampai lebar semula
+   (280/160/190/170 px) di layar lebar. Basis besar + flex-shrink tidak cukup: dengan flex-wrap, item pindah baris
+   lebih dulu sebelum sempat menyusut. */
+.f-cari { flex: 1 1 14rem; max-width: 280px; }
+.f-tanggal { flex: 1 1 8.5rem; max-width: 160px; }
+.f-status { flex: 1 1 8.5rem; max-width: 190px; }
+.f-prioritas { flex: 1 1 9rem; max-width: 170px; }
 .kosong { padding: 0.8rem 1rem; margin: 0; }
 :deep(.status) { font-size: 0.86rem; }
 :deep(.s-SELESAI) { color: var(--good); font-weight: 700; }

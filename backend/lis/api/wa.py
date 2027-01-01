@@ -40,6 +40,36 @@ async def send_wa(to: str, text: str, db: AsyncSession = Depends(get_db)):
     return {"status": "success", "message": f"WA terkirim ke {to}"}
 
 
+async def kirim_wa_kritis(laporan: NilaiKritisLapor, nomor_dokter: str, pesan: str) -> str | None:
+    """Kirim notifikasi WA nilai kritis via gateway MultiWA dan catat hasilnya ke laporan.
+
+    Tidak melempar exception: kegagalan dicatat sebagai wa_status=GAGAL supaya pelaporan kritis di layar lab
+    tetap tersimpan (temuan: WA mati tidak boleh menahan serah-terima nilai kritis).
+    """
+    from lis.core.config import get_settings
+
+    st = get_settings()
+    gateway = MultiWAGateway(
+        base_url=st.wa_gateway_url,
+        api_key=st.wa_api_key,
+        profile_id=st.wa_profile_id,
+    )
+    try:
+        resp = await gateway.send_message(nomor_dokter, pesan)
+    except TidakValid:
+        laporan.wa_phone = nomor_dokter
+        laporan.wa_status = "GAGAL"
+        return None
+    mid = None
+    if isinstance(resp, dict):
+        data = resp.get("data") if isinstance(resp.get("data"), dict) else {}
+        mid = data.get("messageId") or resp.get("messageId")
+    laporan.wa_phone = nomor_dokter
+    laporan.wa_status = "TERKIRIM"
+    laporan.wa_message_id = str(mid) if mid else None
+    return mid
+
+
 def _normalisasi_nomor(wa_from: str) -> str:
     """Normalisasi nomor WA ke format 62xxxxxxxxxx (tanpa + / @c.us)."""
     s = (wa_from or "").strip()
@@ -109,7 +139,7 @@ async def wa_webhook(payload: dict = Body(...), db: AsyncSession = Depends(get_d
     stmt = (
         select(NilaiKritisLapor)
         .where(NilaiKritisLapor.wa_phone == sender)
-        .where(NilaiKritisLapor.wa_status == "TERKIRIM")
+        .where(NilaiKritisLapor.wa_status.in_(("TERKIRIM", "CATATAN")))
         .order_by(NilaiKritisLapor.waktu_lapor.desc(), NilaiKritisLapor.id.desc())
     )
     lapor = (await db.execute(stmt)).scalars().first()

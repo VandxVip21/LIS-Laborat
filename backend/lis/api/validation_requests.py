@@ -174,8 +174,8 @@ async def resend_wa(
         raise TidakValid("TIDAK_DITEMUKAN", "Permintaan validasi tidak ditemukan.")
     if not p.doctor_wa and p.doctor_user_id:
         u = await db.get(User, p.doctor_user_id)
-        if u and u.wa_phone:
-            p.doctor_wa = u.wa_phone
+        if u and u.no_wa:
+            p.doctor_wa = u.no_wa
     if not p.doctor_wa:
         raise TidakValid("TIDAK_VALID", "Tidak ada nomor WA doctor yang tersedia.")
 
@@ -217,8 +217,8 @@ async def _dokter_wa_dari_jadwal(db: AsyncSession, hari: date, token: User | Non
     jadwal = (await db.execute(stmt)).scalars().all()
     for j in jadwal:
         u = await db.get(UserModel, j.user_id)
-        if u and u.wa_phone:
-            return u.wa_phone
+        if u and u.no_wa:
+            return u.no_wa
     return None
 
 @router.post("/escalate")

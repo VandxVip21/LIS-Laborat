@@ -8,8 +8,10 @@ from sqlalchemy.orm import aliased
 
 from lis.core.audit import catat_audit
 from lis.core.errors import AturanDilanggar, TidakDitemukan, TidakValid
+from lis.core.config import get_settings
 from lis.core.waktu import tanggal_lokal
 from lis.services.wa_gateway import MultiWAGateway
+from lis.api.wa import kirim_wa_kritis
 from lis.models import (
     Alat, Dokter, InstrumentMessage, Hasil, HasilRiwayat, LabKategori, LabOrder, LabOrderItem, LabTest, NilaiKritisLapor, Pasien,
     PemberitahuanRevisi, Spesimen, SpesimenTipe, Unit, User,
@@ -43,8 +45,8 @@ async def _doktor_wa_jaga(db: AsyncSession) -> str | None:
     jadwal = (await db.execute(stmt)).scalars().all()
     for j in jadwal:
         u = await db.get(User, j.user_id)
-        if u and u.wa_phone:
-            return u.wa_phone
+        if u and u.no_wa:
+            return u.no_wa
     return None
 
 
@@ -481,42 +483,19 @@ async def lapor_kritis(db: AsyncSession, hasil_id: int, data, user: User) -> int
         raise AturanDilanggar("BUKAN_KRITIS", f"{t.kode} bukan nilai kritis.")
     cek_read_back(data)
     payload = data.model_dump(exclude_none=True)
-    lapor = NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id, nilai=h.nilai,
-                            wa_status="TERKIRIM" if payload.get("via") == "WA" else None,
-                            **payload)
+    lapor = NilaiKritisLapor(hasil_id=h.id, petugas_id=user.id, nilai=h.nilai, wa_status=None, **payload)
     db.add(lapor)
     await catat_audit(db, user.id, "LAPOR_KRITIS", "hasil", h.id, {"no_lab": o.no_lab, "kode": t.kode})
 
     # Trigger WA notification hanya bila laporan via WA (jangan gagalkan laporan bila WA gagal)
     if payload.get("via") == "WA":
-        try:
-            from lis.core.config import get_settings
-
-            settings = get_settings()
-            pn = (await db.execute(
-                select(Pasien.nama).where(Pasien.id == o.pasien_id)
-            )).scalar_one_or_none()
-            gateway = MultiWAGateway(
-                base_url=settings.wa_gateway_url,
-                api_key=settings.wa_api_key,
-                profile_id=settings.wa_profile_id
-            )
-            nomor_dokter = await _doktor_wa_jaga(db)
-            if not nomor_dokter:
-                nomor_dokter = settings.nomor_dokter_e164()
-            msg = f"LIS: Nilai Kritis! {o.no_lab} ({pn or '-'}) - {t.kode}: {h.nilai} {h.satuan}. Balas SETUJU atau ULANG."
-            wa_resp = await gateway.send_message(nomor_dokter, msg)
-            lapor.wa_phone = nomor_dokter
-            # Respons MultiWA: {"success": true, "data": {"messageId": "...", ...}}
-            if isinstance(wa_resp, dict):
-                data_resp = wa_resp.get("data") if isinstance(wa_resp.get("data"), dict) else {}
-                mid = data_resp.get("messageId") or wa_resp.get("messageId")
-            else:
-                mid = None
-            lapor.wa_message_id = str(mid) if mid else None
-        except Exception as e:
-            # Jangan gagalkan laporan meski WA gagal
-            print(f"Gagal kirim WA kritis: {e}")
+        pn = (await db.execute(select(Pasien.nama).where(Pasien.id == o.pasien_id))).scalar_one_or_none()
+        nomor_dokter = await _doktor_wa_jaga(db)
+        if not nomor_dokter:
+            nomor_dokter = get_settings().nomor_dokter_e164()
+        msg = f"LIS: NILAI KRITIS! No. Lab: {o.no_lab}, Pasien: {pn or '-'}. {t.kode}: {h.nilai} {h.satuan}. Balas 'SETUJU' untuk konfirmasi atau 'ULANG' jika ragu."
+        _ = await kirim_wa_kritis(lapor, nomor_dokter, msg)
+        # Note: kirim_wa_kritis mengubah wa_status jadi GAGAL bila gagal, tetapi laporan tetap tersimpan
 
     return o.id
 

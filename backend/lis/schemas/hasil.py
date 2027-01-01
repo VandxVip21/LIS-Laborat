@@ -83,6 +83,9 @@ class LaporKritis(BaseModel):
     via: Literal["TELEPON", "WA", "LANGSUNG", "SISTEM"]
     read_back: bool = False
     waktu_lapor: datetime | None = None
+    actions: list[str] | None = None
+    receiver_role: str | None = Field(None, max_length=60)
+    note: str | None = Field(None, max_length=500)
 
 
 class Kembalikan(BaseModel):

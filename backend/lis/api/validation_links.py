@@ -170,7 +170,7 @@ async def send_otp(
     if not wa_phone and p.doctor_user_id:
         user = await db.get(User, p.doctor_user_id)
         if user:
-            wa_phone = user.wa_phone
+            wa_phone = user.no_wa
 
     if not wa_phone:
         raise TidakValid("TIDAK_VALID", "Dokter tidak memiliki nomor WA yang terdaftar.")

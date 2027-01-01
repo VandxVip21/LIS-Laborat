@@ -97,3 +97,29 @@ def test_webhook_event_lain_diabaikan(client):
     r = c.post("/wa/webhook", json={"event": "connection.ready", "data": {}})
     assert r.status_code == 200
     assert r.json()["status"] == "ignored"
+
+
+def test_webhook_ulang(client, lapor):
+    c, sesi = client
+    r = c.post("/wa/webhook", json={
+        "event": "message.received",
+        "data": {"from": "6289660688594@c.us", "body": "ULANG", "id": "msg-2"},
+    })
+    assert r.status_code == 200
+    assert r.json()["wa_status"] == "ULANG"
+    assert lapor.wa_status == "ULANG"
+    assert lapor.wa_message_id == "msg-2"
+    assert sesi.committed is True
+
+
+def test_webhook_catatan_diterima(client, lapor):
+    """Setiap balasan diproses; CATATAN artinya dokter menerima tapi tidak memberi keputusan."""
+    c, sesi = client
+    r = c.post("/wa/webhook", json={
+        "event": "message.received",
+        "data": {"from": "6289660688594@c.us", "body": "terima kasih, hasil normal", "id": "msg-3"},
+    })
+    assert r.status_code == 200
+    assert r.json()["wa_status"] == "CATATAN"
+    assert lapor.wa_status == "CATATAN"
+    assert sesi.committed is True

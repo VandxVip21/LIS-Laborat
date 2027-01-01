@@ -70,9 +70,9 @@ class NilaiKritisLapor(Base):
     read_back: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     waktu_lapor: Mapped[datetime] = waktu_sekarang()
     petugas_id: Mapped[int] = mapped_column(ForeignKey("users.id"))
-    # WA fields for doctor confirmation
+    # Konfirmasi dokter lewat WA MultiWA: wa_phone = nomor tujuan pesan; wa_status = TERKIRIM/SETUJU/ULANG/CATATAN/GAGAL.
     wa_phone: Mapped[str | None] = mapped_column(String(30), nullable=True, comment="Nomor WA dokter penerima")
-    wa_status: Mapped[str | None] = mapped_column(String(20), nullable=True, server_default="TERKIRIM", comment="Status konfirmasi WA: TERKIRIM, SETUJU, ULANG")
+    wa_status: Mapped[str | None] = mapped_column(String(20), nullable=True, comment="Status konfirmasi WA: TERKIRIM, SETUJU, ULANG, CATATAN, GAGAL")
     wa_message_id: Mapped[str | None] = mapped_column(String(100), nullable=True, comment="ID pesan WA untuk tracking reply")
     # New fields for critical case workflow
     actions: Mapped[list | None] = mapped_column(JSONB, nullable=True)

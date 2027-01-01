@@ -10,6 +10,7 @@ from lis.core.db import get_db
 from lis.core.errors import TidakValid
 from lis.models import Hasil, LabOrder, Pasien, Unit, LabTest, NilaiKritisLapor, User
 from lis.schemas.hasil import LaporKritis
+from lis.services.hasil import lapor_kritis
 
 router = APIRouter(prefix="/critical-cases", tags=["critical-cases"])
 
@@ -78,7 +79,7 @@ async def acknowledge(
     if not h:
         raise TidakValid("TIDAK_DITEMUKAN", "Hasil tidak ditemukan.")
     lapor = (await db.execute(select(NilaiKritisLapor).where(NilaiKritisLapor.hasil_id == h.id))).scalar_one_or_none()
-    if lapor and lapor.wa_status in ("approved", "rerun_requested"):
+    if lapor and lapor.wa_status in ("SETUJU", "ULANG"):
         raise TidakValid("SUDAH_VALIDASI", "Kasus sudah divalidasi dokter.")
     now = datetime.now()
     if lapor:
@@ -112,18 +113,6 @@ async def report(
         raise TidakValid("BUKAN_KRITIS", f"{h.flag} bukan nilai kritis.")
     if not data.read_back:
         raise TidakValid("READ_BACK_WAJIB", "Laporan wajib dibacakan ulang (read-back).")
-    lapor = (await db.execute(select(NilaiKritisLapor).where(NilaiKritisLapor.hasil_id == h.id))).scalar_one_or_none()
-    payload = data.model_dump(exclude_none=True)
-    if lapor is None:
-        lapor = NilaiKritisLapor(
-            hasil_id=h.id,
-            nilai=h.nilai,
-            petugas_id=user.id,
-            **payload,
-        )
-        db.add(lapor)
-    else:
-        for k, v in payload.items():
-            setattr(lapor, k, v)
+    lapor = await lapor_kritis(db, hasil_id, data, user)
     await db.commit()
     return {"ok": True, "lapor_id": lapor.id}
